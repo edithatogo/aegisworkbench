@@ -317,10 +317,47 @@ not confine memory, child processes or external effects. Review and qualify the
 selected binary and reference before use. Full format coverage, authenticated
 provider build provenance and other target platforms remain open.
 
-[Dapane](https://github.com/edithatogo/dapane/tree/b6aa4fae15a2b87654f9eab779fda19d24772fb9)
-owns observed-use/censoring and valuation contracts. [Kairos](https://github.com/edithatogo/kairos/tree/5562bbfc2da9a0149c94de60ace847809ebc103a)
-owns simulation. Neither is required to run this module. No numerical costing,
-simulation scheduler or MIME parser is duplicated here.
+[Dapane](https://github.com/edithatogo/dapane) owns quotation and valuation.
+`dapane-evaluate` consumes a caller-reviewed bundle containing an explicit
+Dapane 0.1 request, reviewer, session, exact source revision and one evidence
+binding per usage line. Each binding names a Motion task and its selected event
+IDs and states the basis for the separately supplied quantity. See the synthetic
+construction in `tests/test_costing.py`. The bundle's exact bytes and the
+selected Dapane executable must both match their supplied SHA-256s:
+
+```sh
+python motion.py dapane-evaluate SESSION --expect-revision REVISION \
+  --reference /private/reviewed-costing-bundle.json --reference-sha256 BUNDLE_SHA256 \
+  --executable /absolute/path/to/dapane --sha256 BINARY_SHA256 \
+  --data-root /private/aegis-data --run-id reviewed-costing
+```
+
+The adapter sends the request on stdin, checks source bindings, returned line and
+quotation identities and Dapane's output digest, and retains the complete report.
+Quantities, prices, source declarations and attribution remain caller-supplied;
+observed focus or elapsed time never becomes resource use automatically. Censored
+task status remains visible and coverage is unknown. Checking the digest is not
+independent valuation proof. The tested profile requires Dapane 0.1 and method
+`dapane-exact-v0.1.0`; other methods require separate qualification.
+
+[Kairos](https://github.com/edithatogo/kairos/tree/5562bbfc2da9a0149c94de60ace847809ebc103a)
+owns simulation. `kairos-handoff` creates a revision-bound file with selected
+source events, task status, caller-stated assumptions and exact scenario and seed
+file hashes. See `tests/test_simulation_handoff.py` for the selection shape.
+
+```sh
+python motion.py kairos-handoff SESSION --expect-revision REVISION \
+  --reference /private/reviewed-simulation-selection.json --reference-sha256 SELECTION_SHA256 \
+  --data-root /private/aegis-data --run-id simulation-handoff
+```
+
+This prepares evidence only; it does not validate or calibrate a scenario,
+execute Kairos or infer intervention effects. For an authorized execution, use
+Forge to bind the reviewed handoff, source revision, scenario, seed, executable
+and destination. The current Kairos CLI's qualified example is a fixed scheduler
+ordering smoke test and does not consume Motion's handoff as a process model.
+Neither provider is required to run Motion; no valuation engine or simulation
+scheduler is duplicated here.
 
 ## Formats and qualification
 

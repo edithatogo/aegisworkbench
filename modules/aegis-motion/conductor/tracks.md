@@ -33,7 +33,7 @@
 - [~] Process-mining conformance through Rust4PM's alignment API on explicit reviewed ordinary Petri nets; broader model validation and real-workflow acceptance remain open.
 - [ ] Independent root-cause identification and prospective intervention validation;
   descriptive variant comparisons and competing explanations delivered, not causal proof.
-- [ ] Optional Dapane observed-use/valuation and Kairos simulation adapters.
+- [~] Dapane explicit-usage valuation adapter passes one fictional native known answer; Kairos evidence handoff and native scheduler smoke exist, but a Motion process-model adapter and actual workflow simulation remain open.
 - [ ] Resolve the user's precise meaning of CES; preserve XES/OCEL names meanwhile.
 
 ## Parent-owned capabilities
@@ -55,5 +55,5 @@ right-censoring, and use explicitly selected provider binaries and data roots.
 - [x] Generate revision-bound temporal candidates and accept caller-attested review; evaluate a one-person public boundary baseline without treating focus as a task or completion.
 - [!] Semantic task classification and independently reviewed multi-person task inference remain unqualified: the retained signals omit application and window content.
 - [~] Rust4PM conformance and selected XES/OCEL roundtrips pass fictional native known answers on one Mac; empty-string OCEL XML loss is refused, broader formats and native targets remain open.
-- [ ] Qualify optional Dapane costing and Kairos simulation against explicit inputs and synthetic known answers, with observation and simulation kept distinct.
+- [~] Dapane explicit usage/valuation passed a fictional native known answer. Kairos handoff separates evidence from assumptions; its existing fixed scheduler replay passed, but the CLI cannot yet consume a Motion process model.
 - [ ] Record exact tests, provider hashes, target-device limits and remaining acceptance gaps in Conductor.

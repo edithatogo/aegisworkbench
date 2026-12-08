@@ -241,3 +241,37 @@ the provider's imported object after export and reimport, so content already
 discarded by the initial import is not detected. These cases do not establish full
 XES/OCEL standards coverage, SQLite, authentication, Windows, or real-workflow
 acceptance. The complete Motion suite passed 22 tests on Python 3.15.2.
+
+## Optional costing and simulation handoff — 9 December 2026
+
+The exact selected local Dapane executable had SHA-256
+`2fceb8a536c402853c984e253640861e49ba39974820e7f37605287af73a6871`.
+Its caller-supplied fictional quantity of five minutes and quotation of AUD 2.00
+per minute produced AUD 10.00; the CLI matched direct invocation and a duplicate
+component was refused. The separately inspected Dapane checkout was at
+`2656ca475b521fc0559dd2fc1fba784e31cacc9e`; this does not authenticate the
+pre-existing binary's build. The aggregate receipt at
+`~/.aegis-workbench/evaluations/motion-optional-20261209/dapane-receipt.json`
+has SHA-256 `5e54285186ecd4df681e83b836df9e90e52c871693d6bd70fafbf4eebeacef3a`.
+Synthetic negative tests reject altered source selections, usage quantities,
+quotations, output digests and stale bindings. Output digest/identity checks are
+not independent verification of economic rates or numerical valuation.
+
+Kairos source revision `5562bbfc2da9a0149c94de60ace847809ebc103a` built with
+`cargo build --locked -p kairo-ecs-cli -j 2` on Rust 1.100.1; the workspace
+emitted manifest lint-inheritance warnings. Its selected executable SHA-256 was
+`304966692ce7c10ab97178573275c28757b7b58eaa088cfc5ec696d60a51e2bf`.
+The fixed fictional scheduler fixture, scenario, seed, executable, source ref and
+new output destination were bound in Forge plan
+`cf8c3ebc37b5f5549deaef752f18fa632a38966d5b8db564871d71a1b8825fb9`;
+the single recorded execution succeeded with event order `[1,2,4,3]`. The plan,
+receipt and summary are retained under
+`~/.aegis-workbench/evaluations/motion-optional-20261209/`; their SHA-256s are
+`c9705e2a895aabb88c0127568b8972c752724b97dffd2620c43b89dacc08fbb6`,
+`29eb014a0063311e74ac139a55837149645d72b810b323b33ec7feba92481a66`, and
+`177cb39f89ae83909f7c8a4a4d2bcaca7e8df1311b76c2f4ee859fbc5f46f7fa`.
+Source inspection shows the CLI replay uses fixed in-code scheduler events and
+does not consume a Motion process model. Its success is not a domain simulation,
+model validation, calibration or intervention result. A separate synthetic
+handoff preserves selected source events, assumptions, hashes and censoring.
+The complete Motion suite passed 27 tests on repository-local Python 3.15.2.

@@ -5,6 +5,7 @@ import argparse
 from collections import Counter, defaultdict
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from fractions import Fraction
 import hashlib
 import http.client
 import json
@@ -1077,10 +1078,186 @@ def rust4pm_conformance(root, session, revision, reference_path, reference_hash,
             'scope':'Caller-attested model and case selection; standard alignment costs; independently replayed moves do not prove optimality, model validity, process closure or causation.'}
 
 
+def exact_quantity(value):
+    """Read Dapane's bounded nonnegative exact quantity without pricing it."""
+    if isinstance(value,str) and re.fullmatch(r'[0-9]+(?:\.[0-9]+)?',value) and len(value) <= 97:
+        return Fraction(value)
+    if isinstance(value,dict) and set(value) == {'numerator','denominator'}:
+        numerator, denominator = value['numerator'], value['denominator']
+        if (isinstance(numerator,str) and isinstance(denominator,str) and
+                re.fullmatch(r'[0-9]{1,96}',numerator) and re.fullmatch(r'[0-9]{1,96}',denominator) and int(denominator) > 0):
+            return Fraction(int(numerator),int(denominator))
+    raise ValueError('invalid explicit exact quantity')
+
+
+def dapane_evaluate(root, session, revision, bundle_path, bundle_hash, executable, executable_hash):
+    """Price explicitly supplied usage; never derive quantities from observations."""
+    if session_health(root,session)['head'] != revision: raise ValueError('stale session revision')
+    document = load_session(root,session,revision)
+    events,_ = prepare(document)
+    report = analyse(events,document.get('snapshot_at'))
+    raw = provider_bytes(bundle_path,4*1024*1024)
+    if not re.fullmatch(r'[a-f0-9]{64}',bundle_hash or '') or digest(raw) != bundle_hash:
+        raise ValueError('costing bundle SHA256 mismatch')
+    bundle = provider_json(raw)
+    if (set(bundle) != {'schema_version','session','source_revision','reviewer','request','bindings'} or
+            bundle['schema_version'] != 'aegis-motion-dapane-bundle/1' or
+            bundle['session'] != session or bundle['source_revision'] != revision):
+        raise ValueError('costing bundle does not bind selected session revision')
+    reviewer = token(bundle['reviewer'])
+    request, bindings = bundle['request'], bundle['bindings']
+    if not isinstance(request,dict) or request.get('schema_version') != '0.1' or not isinstance(bindings,list):
+        raise ValueError('require Dapane 0.1 request and evidence bindings')
+    usage, quotes = request.get('usage'), request.get('quotes')
+    if (not isinstance(usage,list) or not 1 <= len(usage) <= 1000 or
+            not isinstance(quotes,list) or not 1 <= len(quotes) <= 1000 or len(bindings) != len(usage)):
+        raise ValueError('require bounded explicit usage and quotation lines')
+    lines = {}
+    for line in usage:
+        if not isinstance(line,dict) or not isinstance(line.get('id'),str) or not line['id'] or line['id'] in lines:
+            raise ValueError('invalid usage line identity')
+        exact_quantity(line.get('quantity'))
+        if not isinstance(line.get('unit'),str) or not line['unit']:
+            raise ValueError('usage requires explicit units')
+        lines[line['id']] = line
+    tasks = {row['task']:row for row in report['tasks']}
+    by_id = {event['id']:event for event in events}
+    selected, uses = {}, {}
+    for binding in bindings:
+        if not isinstance(binding,dict) or set(binding) != {'usage_id','task','event_ids','basis'}:
+            raise ValueError('invalid usage evidence binding')
+        identifier, task, ids, basis = binding['usage_id'], binding['task'], binding['event_ids'], binding['basis']
+        if (not isinstance(identifier,str) or identifier not in lines or identifier in selected or
+                not isinstance(task,str) or task not in tasks or not isinstance(ids,list) or not 1 <= len(ids) <= 1000 or
+                any(not isinstance(i,str) or i not in by_id or by_id[i].get('task') != task for i in ids) or
+                len(set(ids)) != len(ids) or not isinstance(basis,str) or not 1 <= len(basis) <= 256 or
+                any(ord(c) < 32 or 0xD800 <= ord(c) <= 0xDFFF for c in basis)):
+            raise ValueError('usage binding does not resolve to selected task evidence')
+        use_id = lines[identifier].get('use_id')
+        if not isinstance(use_id,str) or not use_id: raise ValueError('usage requires explicit use identity')
+        evidence = (task,tuple(sorted(ids)))
+        if use_id in uses and uses[use_id] != evidence:
+            raise ValueError('same use identity has inconsistent source evidence')
+        uses[use_id] = evidence
+        selected[identifier] = {**binding,'case':tasks[task]['case'],
+            'task_status':tasks[task].get('status','complete')}
+    quote_ids = [quote.get('id') for quote in quotes if isinstance(quote,dict)]
+    if len(quote_ids) != len(quotes) or any(not isinstance(q,str) or not q for q in quote_ids) or len(set(quote_ids)) != len(quote_ids):
+        raise ValueError('invalid quotation identity')
+    binary = trusted_executable(executable,executable_hash)
+    request_bytes = encoded(request)
+    if len(request_bytes) > 4*1024*1024: raise ValueError('Dapane request exceeds bound')
+    result = subprocess.run([str(binary),'evaluate','-'],input=request_bytes,stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL,timeout=30,check=False)
+    if result.returncode or len(result.stdout) > LIMIT:
+        raise ValueError('provider_failed_or_exceeded_output_bound')
+    response = provider_json(result.stdout)
+    if (set(response) != {'schema_version','run_id','status','engine_version','method_version','input_digest',
+                           'output_digest','policy','lines','quote_snapshots','context','totals','allocations','object_totals'} or
+            response.get('status') != 'complete' or response.get('schema_version') != '0.1' or
+            response.get('engine_version') != '0.1.0' or response.get('method_version') != 'dapane-exact-v0.1.0' or
+            response.get('run_id') != request.get('run_id') or response.get('policy') != request.get('policy') or
+            not isinstance(response.get('context'),dict) or not isinstance(response.get('totals'),dict) or
+            set(response['totals']) != {'exact','rounded','rounding_adjustment','directly_attributed','allocated','unattributed'} or
+            not isinstance(response.get('allocations'),list) or not isinstance(response.get('object_totals'),list) or
+            not re.fullmatch(r'sha256:[a-f0-9]{64}',str(response.get('input_digest',''))) or
+            not re.fullmatch(r'sha256:[a-f0-9]{64}',str(response.get('output_digest','')))):
+        raise ValueError('invalid Dapane response identity')
+    canonical = json.dumps({k:v for k,v in response.items() if k != 'output_digest'},
+                           ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+    if response['output_digest'] != 'sha256:'+digest(b'dapane:output:0.1\n'+canonical):
+        raise ValueError('Dapane output digest mismatch')
+    received = response.get('lines')
+    if not isinstance(received,list) or len(received) != len(lines): raise ValueError('Dapane usage identity mismatch')
+    seen = set()
+    for line in received:
+        if not isinstance(line,dict) or line.get('id') not in lines or line['id'] in seen:
+            raise ValueError('Dapane usage identity mismatch')
+        original = lines[line['id']]; seen.add(line['id'])
+        if (any(line.get(k) != original.get(k) for k in ('use_id','kind','target','unit','quote_id','service_date')) or
+                exact_quantity(line.get('quantity')) != exact_quantity(original['quantity']) or
+                not isinstance(original.get('source'),dict) or not isinstance(line.get('source'),dict) or
+                any(line['source'].get(k) != v for k,v in original['source'].items()) or
+                ('object_ids' in original and (not isinstance(original['object_ids'],list) or
+                 not isinstance(line.get('object_ids'),list) or sorted(line['object_ids']) != sorted(original['object_ids']))) or
+                any(k in original and line.get(k) != original[k] for k in ('event_id','process_id','activity_id','attribution_object_id'))):
+            raise ValueError('Dapane usage content mismatch')
+    snapshots = response.get('quote_snapshots')
+    if not isinstance(snapshots,list) or len(snapshots) != len(quotes): raise ValueError('Dapane quotation mismatch')
+    quote_map = {quote['id']:quote for quote in quotes}
+    seen = set()
+    for quote in snapshots:
+        if not isinstance(quote,dict) or quote.get('id') not in quote_map or quote['id'] in seen:
+            raise ValueError('Dapane quotation mismatch')
+        seen.add(quote['id']); original = quote_map[quote['id']]
+        for key,value in original.items():
+            if key == 'source':
+                if not isinstance(value,dict) or not isinstance(quote.get(key),dict) or any(quote[key].get(k) != v for k,v in value.items()):
+                    raise ValueError('Dapane quotation source mismatch')
+            elif key == 'components':
+                if not isinstance(value,list) or sorted(quote.get(key,[])) != sorted(value): raise ValueError('Dapane quotation mismatch')
+            elif quote.get(key) != value:
+                raise ValueError('Dapane quotation mismatch')
+    if session_health(root,session)['head'] != revision: raise ValueError('session changed during costing')
+    return {'schema_version':'aegis-motion-costing/1','session':session,'source_revision':revision,
+            'reviewer':reviewer,'bundle_sha256':bundle_hash,'request_sha256':digest(request_bytes),
+            'executable_sha256':executable_hash,'bindings':[selected[line['id']] for line in usage],
+            'result':response,'coverage':'caller-supplied usage only; completeness unknown',
+            'scope':'Quantities, prices and attribution are caller-attested; no quantity, rate, completion or cause inferred from Motion observations. Provider output digest is checked, not independent valuation proof.'}
+
+
+def kairos_handoff(root, session, revision, selection_path, selection_hash):
+    """Prepare a reviewed source/scenario manifest; do not run or calibrate a model."""
+    if session_health(root,session)['head'] != revision: raise ValueError('stale session revision')
+    document = load_session(root,session,revision)
+    events,_ = prepare(document)
+    report = analyse(events,document.get('snapshot_at'))
+    raw = provider_bytes(selection_path,LIMIT)
+    if not re.fullmatch(r'[a-f0-9]{64}',selection_hash or '') or digest(raw) != selection_hash:
+        raise ValueError('simulation selection SHA256 mismatch')
+    selection = provider_json(raw)
+    if (set(selection) != {'schema_version','session','source_revision','reviewer','event_ids',
+                            'scenario','seed_manifest','assumptions'} or
+            selection['schema_version'] != 'aegis-motion-kairos-selection/1' or
+            selection['session'] != session or selection['source_revision'] != revision):
+        raise ValueError('simulation selection does not bind selected session revision')
+    reviewer = token(selection['reviewer'])
+    ids, assumptions = selection['event_ids'], selection['assumptions']
+    by_id = {event['id']:event for event in events}
+    if (not isinstance(ids,list) or not 1 <= len(ids) <= 1000 or
+            any(not isinstance(i,str) or i not in by_id for i in ids) or len(set(ids)) != len(ids)):
+        raise ValueError('select distinct effective source event IDs')
+    if (not isinstance(assumptions,list) or not 1 <= len(assumptions) <= 100 or
+            any(not isinstance(a,str) or not 1 <= len(a) <= 500 or
+                any(ord(c)<32 or 0xD800<=ord(c)<=0xDFFF for c in a) for a in assumptions)):
+        raise ValueError('provide explicit model assumptions')
+    artifacts = {}
+    for key in ('scenario','seed_manifest'):
+        item = selection[key]
+        if (not isinstance(item,dict) or set(item) != {'path','sha256'} or
+                not isinstance(item['path'],str) or not Path(item['path']).is_absolute() or
+                not isinstance(item['sha256'],str) or not re.fullmatch(r'[a-f0-9]{64}',item['sha256'])):
+            raise ValueError('scenario and seed require absolute paths and SHA256s')
+        artifact = provider_bytes(item['path'],LIMIT)
+        if digest(artifact) != item['sha256']: raise ValueError('scenario or seed SHA256 mismatch')
+        artifacts[key] = dict(item)
+    selected = [by_id[identifier] for identifier in ids]
+    selected_tasks = {e.get('task') for e in selected if e.get('task')}
+    statuses = [{'task':row['task'],'case':row['case'],'status':row.get('status','complete')}
+                for row in report['tasks'] if row['task'] in selected_tasks]
+    if session_health(root,session)['head'] != revision: raise ValueError('session changed during handoff')
+    return {'schema_version':'aegis-motion-kairos-handoff/1','session':session,'source_revision':revision,
+            'selection_sha256':selection_hash,'reviewer':reviewer,'snapshot_at':document.get('snapshot_at'),
+            'source_events':selected,'task_statuses':statuses,'scenario':artifacts['scenario'],
+            'seed_manifest':artifacts['seed_manifest'],'assumptions':assumptions,
+            'simulated_results':None,'model_executed':False,'source_mutated':False,
+            'scope':'Caller-selected evidence and assumptions only; no automatic calibration, scenario validation, simulation, intervention effect or causal claim. Use Forge for any reviewed external execution.'}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "observe-activitywatch", "propose-tasks", "review-tasks", "mailweft", "rust4pm-stats", "rust4pm-conformance"])
+    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "observe-activitywatch", "propose-tasks", "review-tasks", "mailweft", "rust4pm-stats", "rust4pm-conformance", "dapane-evaluate", "kairos-handoff"])
     parser.add_argument("input")
     parser.add_argument("--data-root", default=os.environ.get("AEGIS_DATA_ROOT", str(Path.home() / ".aegis-workbench")))
     parser.add_argument("--run-id", default=uuid.uuid4().hex)
@@ -1132,6 +1309,16 @@ def main(argv=None):
             if not all((args.executable, args.sha256, args.envelope)):
                 raise ValueError("Mailweft requires --executable --sha256 --envelope")
             files = {"mailweft.json": encoded(mailweft(args.executable, args.sha256, args.input, args.envelope))}
+        elif args.command == "kairos-handoff":
+            if not all((args.expect_revision,args.reference,args.reference_sha256)):
+                raise ValueError("simulation handoff requires revision and reviewed selection SHA256")
+            files = {"kairos-handoff.json": encoded(kairos_handoff(args.data_root,args.input,args.expect_revision,
+                args.reference,args.reference_sha256))}
+        elif args.command == "dapane-evaluate":
+            if not all((args.expect_revision,args.reference,args.reference_sha256,args.executable,args.sha256)):
+                raise ValueError("costing requires revision, reviewed bundle and both SHA256s")
+            files = {"costing.json": encoded(dapane_evaluate(args.data_root,args.input,args.expect_revision,
+                args.reference,args.reference_sha256,args.executable,args.sha256))}
         elif args.command == "rust4pm-conformance":
             if not all((args.expect_revision,args.reference,args.reference_sha256,args.executable,args.sha256)):
                 raise ValueError("conformance requires revision, reviewed reference and both SHA256s")

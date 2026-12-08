@@ -110,6 +110,16 @@
       "id": "rust4pm-exchange-roundtrips",
       "status": "native_macos_selected_synthetic_profiles_only",
       "scope": "fictional multi-case XES/XES.GZ and typed OCEL JSON/XML with qualified links; reject known empty-string loss and dangling links; not full schema or format conformance"
+    },
+    {
+      "id": "dapane-explicit-usage-costing",
+      "status": "native_macos_fictional_known_answer_only",
+      "scope": "selected session revision, caller-supplied usage, quotes and event bindings; checked provider output identity/digest; no inferred quantities or independently validated prices"
+    },
+    {
+      "id": "kairos-simulation-handoff",
+      "status": "synthetic_selection_handoff_only",
+      "scope": "selected source events, task censoring, explicit assumptions and hashed scenario/seed; no automatic execution, model mapping, calibration or simulation result"
     }
   ],
   "providers": [
@@ -137,6 +147,20 @@
       "version": "0.6.0",
       "license": "MIT OR Apache-2.0",
       "status": "native_macos_fictional_alignment_and_selected_roundtrips_passed_other_platforms_unqualified"
+    },
+    {
+      "name": "Dapane",
+      "source": "https://github.com/edithatogo/dapane",
+      "license": "Apache-2.0",
+      "binary_sha256": "operator-supplied-required",
+      "status": "native_macos_fictional_contract_0_1_known_answer_only"
+    },
+    {
+      "name": "Kairos",
+      "source": "https://github.com/edithatogo/kairos",
+      "source_commit": "5562bbfc2da9a0149c94de60ace847809ebc103a",
+      "license": "Apache-2.0",
+      "status": "native_macos_fixed_scheduler_smoke_only_motion_model_integration_unqualified"
     }
   ]
 }
