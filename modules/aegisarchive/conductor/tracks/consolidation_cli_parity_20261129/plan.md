@@ -114,6 +114,12 @@
     - **Verify**: Confirm release version and source commit, check the existing repository and a synthetic missing-required-file control, and rerun hosted lint and workflow security checks.
     - **Done when**: The original rules run and reject the negative control, with hosted results recorded.
     - **Do not**: Disable the check, broaden exceptions, alter rules or bypass the wheel hash.
+  - [ ] T2l Repair Windows abandoned-session test cleanup.
+    - **Files**: `tests/js/archive_console.test.js`, this track's plan and evidence.
+    - **Change**: Wait for the owned fictional station to exit before removing the abandoned-session fixture directory.
+    - **Verify**: Reproduce the Windows writer-lock failure, then rerun the exact test and the focused console suite without forced process exit; retain capture and recovery assertions.
+    - **Done when**: The fixture exits normally on the Windows target and leaves no owned station process behind.
+    - **Do not**: Suppress the failure, retry the mutation, remove another process's lock or weaken the test timeout.
   - [x] T2e Verify the committed module and root integration.
     - **Files**: This track's plan, metadata and evidence; `conductor/lessons.md` and root `conductor/verification.md`.
     - **Change**: Record the final local baseline, cross-module acceptance, rollback and remaining native or hosted limits.

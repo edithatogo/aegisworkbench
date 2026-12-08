@@ -109,7 +109,12 @@ const stationCode = [
 
 async function station(t, directory, ...args) {
   const process = spawn(python, ['-u', '-c', stationCode, directory, ...args], {cwd: root, stdio: ['ignore', 'pipe', 'inherit']});
-  t.after(() => { if (process.exitCode === null) process.kill(); });
+  const exited = once(process, 'exit');
+  exited.catch(() => {});
+  t.after(async () => {
+    if (process.exitCode === null && process.signalCode === null) process.kill();
+    await exited;
+  });
   const lines = createInterface({input: process.stdout});
   const address = await Promise.race([
     once(lines, 'line'),
@@ -734,8 +739,9 @@ test('Archive CLI enforces selected robots policy and rejects browser credential
 
 test('Archive CLI recovers an abandoned native session before a new capture', fixtureGate, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'aegis-recover-'));
-  t.after(() => rm(directory, {recursive: true, force: true}));
-  const address = await station(t, directory);
+  let address;
+  try { address = await station(t, directory); }
+  finally { t.after(() => rm(directory, {recursive: true, force: true})); }
   let reached, release;
   const sawPage = new Promise(resolvePromise => { reached = resolvePromise; });
   const waitForRelease = new Promise(resolvePromise => { release = resolvePromise; });
