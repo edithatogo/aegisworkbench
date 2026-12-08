@@ -245,6 +245,25 @@ native capture, checkpoint recovery, and the off-origin rejection control. CLI
 help, profile and leak checks passed. The source parent remains the rollback
 point for this repair.
 
+## Workbench Conductor root — 8 December 2026
+
+Base `5284e42ab03af3b942de91e4ccfab120cd0c5174` was synchronised with remote
+`main`. The monorepo migration moved Archive's Conductor context into its
+module. The Workbench root still held a delivery roadmap and an accessibility
+track, so the root needed its own index, context and registry.
+
+The [root index](./index.md) now opens both the Workbench planning records and
+the existing module entry points. On repo-local CPython 3.15.2, the installed
+setup probe reported all five setup artifacts and no remaining setup step.
+The status read followed the registry to the [accessibility plan](./tracks/accessibility_statement_20261129/plan.md)
+and found one pending acceptance task. The Workbench and Archive index links
+resolved. The Archive issue form parsed with its existing field IDs and labels,
+and its backlog, contract and sample track paths resolved.
+
+The accessibility statement is on `main`. Its recorded acceptance still needs
+reconciliation against AC3. Reverting the documentation change restores the
+previous root layout while retaining the synced module trees.
+
 ## Offline calendar and provenance — 9 December 2026
 
 At `fa04375`, the committed Knowledge tree `6db33a8d50b5da43f88873becc1ed5e421a1cf02` passed all 46 module tests using repo-local CPython 3.15.2 and a separate hash-locked iCalendar provider; all 32 Workbench synthetic tests passed on the same source revision. Workbench tree verification returned `ok: true`. A later 47-test module run at `c204c52` included a fictional event beginning before the selected window. The tests cover DST, exclusions, moved and cancelled events, unknown coverage, revision changes, atomic source withdrawal, collection isolation and transitive removal from search/graph. The provider was also installed into a clean environment from cached hash-locked wheels using `uv` offline mode; this does not establish OS-level network isolation.
