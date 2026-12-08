@@ -30,16 +30,19 @@
     "authoritative_current_record_health",
     "read_only_retrieval_evaluation",
     "equal_budget_retrieval_metrics_and_synthetic_holdout",
-    "revision_aware_incremental_shared_encoder"
+    "revision_aware_incremental_shared_encoder",
+    "offline_ics_import_with_explicit_pinned_provider",
+    "revision_bound_source_withdrawal",
+    "transitive_same_collection_dependency_invalidation"
   ],
   "optional": [
     "local_bge_embeddings_via_archive",
-    "archive_document_processing_exact_pins"
+    "archive_document_processing_exact_pins",
+    "hash_locked_offline_icalendar_provider"
   ],
   "not_implemented": [
     "filesystem_mutations",
     "mailbox_or_calendar_mutations",
-    "ics_recurrence_expansion",
     "llm_entity_extraction",
     "multitenant_acl_enforcement",
     "unbounded_corpus_search",
@@ -47,7 +50,6 @@
     "live_provider_qualification",
     "expired_cursor_resync",
     "automatic_polling",
-    "offline_ics_recurrence",
     "local_answer_generation",
     "live_external_provider_acquisition"
   ],

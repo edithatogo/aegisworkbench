@@ -277,24 +277,42 @@ def verified_motion(data, motion_receipt):
     return run,receipt,report,json.loads(files["events.json"]),hashlib.sha256(raw).hexdigest()
 
 
-def index_evidence(data, collection, observed_at, motion_receipt=None, forge_plan_id=None):
+def knowledge_dependencies(values):
+    if not isinstance(values, (list,tuple)) or len(values) > 100:
+        raise ValueError('invalid_knowledge_dependencies')
+    result=[]
+    for value in values:
+        if not isinstance(value,str) or not re.fullmatch(r'[0-9a-f]{64}:[0-9a-f]{64}',value):
+            raise ValueError('invalid_knowledge_dependency')
+        identifier, revision = value.split(':')
+        result.append({'id':identifier,'revision':revision})
+    if len({item['id'] for item in result}) != len(result):
+        raise ValueError('duplicate_knowledge_dependency')
+    return result
+
+
+def index_evidence(data, collection, observed_at, motion_receipt=None, forge_plan_id=None, knowledge_refs=()):
     if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}',collection): raise ValueError('invalid_collection_name')
+    dependencies=knowledge_dependencies(knowledge_refs)
     records=[]
     if motion_receipt:
-        run,receipt,report,_,_=verified_motion(data,motion_receipt)
+        run,receipt,report,_,receipt_hash=verified_motion(data,motion_receipt)
         # Copy only selected observational summaries, not raw actor logs or source material.
         source='motion:'+run.name+':'+receipt['sha256']['report.json']
+        provenance={'producer':'aegis-motion','source_revision':receipt['sha256']['report.json'],
+                    'receipt_sha256':receipt_hash,'basis':'operator_selected_local_hashes_not_signed'}
+        if dependencies: provenance['dependencies']=dependencies
         for task in report['tasks']:
             metrics={key:task[key] for key in ('elapsed_seconds','active_seconds','idle_seconds','waiting_seconds','unknown_seconds','paused_seconds')}
             key=hashlib.sha256(json.dumps([source,task['task']],sort_keys=True).encode()).hexdigest()
             records.append({'id':key,'kind':'note','uri':(run/'report.json').as_uri()+'#'+key,
                 'title':str(task['label'])[:4096], 'text':json.dumps({'task_label':task['label'],'status':task.get('status','complete'),
                     'metrics':metrics,'basis':'observational_not_causal'},sort_keys=True),
-                'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json'],'task_id':task['task'],'case_id':task['case']},
+                'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json'],'task_id':task['task'],'case_id':task['case'],'provenance':provenance},
                 'edges':[{'source':key,'relation':'part_of_run','target':source}]})
         records.append({'id':'summary','kind':'note','uri':(run/'report.json').as_uri(),'title':'Motion run '+run.name,
                         'text':json.dumps({'event_count':report['event_count'],'global_active_seconds':report['global_active_seconds'],'scope':report['scope']},sort_keys=True),
-                        'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json']},'edges':[{'source':source,'relation':'produced','target':source+':summary'}]})
+                        'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json'],'provenance':provenance},'edges':[{'source':source,'relation':'produced','target':source+':summary'}]})
         if 'reference_check' in report:
             check=report['reference_check']
             counts={key:check[key] for key in ('matched','deviated','not_assessable')}
@@ -302,7 +320,7 @@ def index_evidence(data, collection, observed_at, motion_receipt=None, forge_pla
                 raise ValueError('invalid_motion_reference_summary')
             records.append({'id':'sequence-comparison','kind':'note','uri':(run/'report.json').as_uri()+'#reference_check',
                             'title':'Motion reviewed sequence comparison','text':json.dumps({**counts,'basis':'explicit reviewed sequence comparison, observational not causal'},sort_keys=True),
-                            'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json'],'reference_sha256':check['reference_sha256']},
+                            'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json'],'reference_sha256':check['reference_sha256'],'provenance':provenance},
                             'edges':[{'source':'sequence-comparison','relation':'part_of_run','target':source}]})
     else:
         if not isinstance(forge_plan_id,str) or not re.fullmatch(r'[0-9a-f]{64}',forge_plan_id): raise ValueError('invalid_forge_plan_id')
@@ -312,15 +330,19 @@ def index_evidence(data, collection, observed_at, motion_receipt=None, forge_pla
             raise ValueError('forge_receipt_invalid')
         source='forge:'+forge_plan_id
         summary={key:receipt[key] for key in ('plan_id','status','returncode','execution_attempted','started_at','finished_at','elapsed_seconds') if key in receipt}
+        provenance={'producer':'aegis-forge','source_revision':event['id'],'receipt_sha256':event['id'],'basis':'operator_selected_local_hashes_not_signed'}
+        if dependencies: provenance['dependencies']=dependencies
         records=[{'id':forge_plan_id,'kind':'note','uri':'urn:aegis:forge:'+forge_plan_id,'title':'Forge operation '+receipt['status'],
-                  'text':json.dumps(summary,sort_keys=True),'metadata':{'producer':'aegis-forge','receipt_sha256':event['id'],'receipt_hash_basis':'canonical_receipt'},'edges':[]}]
+                  'text':json.dumps(summary,sort_keys=True),'metadata':{'producer':'aegis-forge','receipt_sha256':event['id'],'receipt_hash_basis':'canonical_receipt',
+                      'provenance':provenance},'edges':[]}]
     result=ingest_evidence(data,collection,observed_at,source,records)
     return {**result,'producer':'motion' if motion_receipt else 'forge','source_data_mutated':False,'receipt_authentication':'local_operator_selected_not_signed'}
 
 
 def ingest_evidence(data,collection,observed_at,source,records):
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}",collection):raise ValueError("invalid_collection_name")
-    batch={'schema_version':1,'source':source,'observed_at':observed_at,'cursor_before':None,'cursor_after':None,'records':records,'tombstones':[]}
+    batch={'schema_version':1,'source':source,'observed_at':observed_at,'cursor_before':None,'cursor_after':None,'records':records,'tombstones':[],
+           'include_source_manifest':True}
     batch['batch_id']=hashlib.sha256(json.dumps(batch,sort_keys=True,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode()).hexdigest()
     with tempfile.TemporaryDirectory(prefix='aegis-evidence-') as temporary:
         path=Path(temporary)/'tranche.json';path.write_text(json.dumps(batch,ensure_ascii=False),encoding='utf-8')
@@ -458,6 +480,8 @@ def graph(data, collections, archive_catalogues=(), archive_query=None, links=No
                     elif meta.get('producer') == 'aegis-forge': kind = 'execution_receipt'
                     elif meta.get('producer') == 'aegis-workbench' and meta.get('entity_type') == 'repository': kind = 'repository'
                     nodes[identifier] = {'id':identifier,'revision':r['revision'],'scope':'knowledge:'+name,'type':kind,'uri':r['uri'],'title':r['title']}
+                    if isinstance(meta.get('provenance'),dict):
+                        nodes[identifier]['provenance'] = meta['provenance']
                     for alias in {key,r['id'],r['uri']}:
                         aliases.setdefault(alias,set()).add(identifier)
                 # A case identifier is scoped to its producing Motion report, not matched by label.
@@ -610,7 +634,7 @@ def module_owner(name):
     return module
 
 
-def index_repository(data, collection, workspace, observed_at, executable='git'):
+def index_repository(data, collection, workspace, observed_at, executable='git', knowledge_refs=()):
     path=Path(workspace).absolute()
     if not path.is_dir() or any(p.is_symlink() for p in (path,*path.parents)) or path.resolve().is_relative_to(ROOT):
         raise ValueError('explicit_external_repository_root_required')
@@ -619,9 +643,13 @@ def index_repository(data, collection, workspace, observed_at, executable='git')
     if not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})',head): raise ValueError('invalid_repository_revision')
     # Store exact selected checkout revision, not code, remote URLs, diff or file names.
     source='repository:'+canonical_hash(path.as_uri())
+    provenance={'producer':'aegis-workbench','source_revision':head,'basis':'operator_selected_local_hashes_not_signed'}
+    dependencies=knowledge_dependencies(knowledge_refs)
+    if dependencies: provenance['dependencies']=dependencies
     record={'id':'repository','kind':'note','uri':path.as_uri(),'title':'Repository '+path.name,
             'text':json.dumps({'head':head,'changed_entries':review['changed_entries'],'detached':review['detached']},sort_keys=True),
-            'metadata':{'producer':'aegis-workbench','entity_type':'repository','commit':head,'basis':'observed_checkout_snapshot'},'edges':[]}
+            'metadata':{'producer':'aegis-workbench','entity_type':'repository','commit':head,'basis':'observed_checkout_snapshot',
+                        'provenance':provenance},'edges':[]}
     return {**ingest_evidence(data,collection,observed_at,source,[record]),'repository_commit':head,'source_data_mutated':False}
 
 
@@ -701,6 +729,7 @@ def main(argv=None):
     search=commands.add_parser('search');search.add_argument('query');search.add_argument('--collection',action='append',default=[])
     search.add_argument('--archive-catalogue',action='append',default=[]);search.add_argument('--limit',type=int,default=10)
     evidence=commands.add_parser('index-evidence');evidence.add_argument('--collection',required=True);evidence.add_argument('--observed-at',required=True)
+    evidence.add_argument('--knowledge-ref',action='append',default=[])
     choice=evidence.add_mutually_exclusive_group(required=True);choice.add_argument('--motion-receipt');choice.add_argument('--forge-plan-id')
     run = commands.add_parser('run'); run.add_argument('module', choices=tuple(config()['modules']))
     run.add_argument('arguments', nargs=argparse.REMAINDER)
@@ -721,7 +750,7 @@ def main(argv=None):
     g.add_argument('--archive-query');g.add_argument('--links');g.add_argument('--expect-links');g.add_argument('--jsonld',action='store_true')
     comparison=commands.add_parser('benchmark-compare');comparison.add_argument('baseline');comparison.add_argument('candidate')
     ui=commands.add_parser('dashboard');ui.add_argument('--output',required=True);ui.add_argument('--collection',action='append',default=[])
-    repo=commands.add_parser('index-repository');repo.add_argument('--collection',required=True);repo.add_argument('--workspace',required=True);repo.add_argument('--observed-at',required=True);repo.add_argument('--git-executable',default='git')
+    repo=commands.add_parser('index-repository');repo.add_argument('--collection',required=True);repo.add_argument('--workspace',required=True);repo.add_argument('--observed-at',required=True);repo.add_argument('--git-executable',default='git');repo.add_argument('--knowledge-ref',action='append',default=[])
     proposal=commands.add_parser('intervention-propose');proposal.add_argument('--before-receipt',required=True);proposal.add_argument('--task',required=True);proposal.add_argument('--plan',required=True);proposal.add_argument('--min-reduction-seconds',required=True,type=float)
     evaluate=commands.add_parser('intervention-evaluate');evaluate.add_argument('--proposal',required=True);evaluate.add_argument('--expect-proposal',required=True);evaluate.add_argument('--after-receipt',required=True);evaluate.add_argument('--after-task',required=True)
     grounded_cmd=commands.add_parser('grounded');grounded_cmd.add_argument('query');grounded_cmd.add_argument('--collection',action='append',required=True);grounded_cmd.add_argument('--limit',type=int,default=10);grounded_cmd.add_argument('--links');grounded_cmd.add_argument('--expect-links');grounded_cmd.add_argument('--bundle');grounded_cmd.add_argument('--expect-manifest')
@@ -781,7 +810,7 @@ def main(argv=None):
             if args.jsonld:result=graph_jsonld(result)
         elif args.command=='benchmark':result=benchmark(data,args.collection,args.cases,args.limit,args.bundle,args.expect_manifest)
         elif args.command=='benchmark-compare':result=benchmark_compare(args.baseline,args.candidate)
-        elif args.command=='index-repository':result=index_repository(data,args.collection,args.workspace,args.observed_at,args.git_executable)
+        elif args.command=='index-repository':result=index_repository(data,args.collection,args.workspace,args.observed_at,args.git_executable,args.knowledge_ref)
         elif args.command=='intervention-propose':result=intervention_propose(data,args.before_receipt,args.task,args.plan,args.min_reduction_seconds)
         elif args.command=='intervention-evaluate':result=intervention_evaluate(data,args.proposal,args.expect_proposal,args.after_receipt,args.after_task)
         else:result=dashboard(data,args.output,args.collection)
@@ -791,7 +820,7 @@ def main(argv=None):
         if not verification['ok']:
             print(json.dumps(verification,indent=2));return 2
         result=(selected_search(data,args.query,args.collection,args.archive_catalogue,args.limit) if args.command=='search'
-                else index_evidence(data,args.collection,args.observed_at,args.motion_receipt,args.forge_plan_id))
+                else index_evidence(data,args.collection,args.observed_at,args.motion_receipt,args.forge_plan_id,args.knowledge_ref))
         print(json.dumps(result,indent=2));return 0
     if args.command == 'run':
         result = verify()

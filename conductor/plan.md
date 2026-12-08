@@ -68,7 +68,7 @@ User request: complete Knowledge, then identify and implement shared capabilitie
 - [x] Parent: receipt-bound Motion summaries and selected Forge outcome import via existing Knowledge tranche schema. No workflow execution or personal-source modification.
 - [x] Parent: read-only derived-index health and explicitly requested FTS rebuild; verification before repair and authoritative rows conserved.
 - [ ] Live consent/client setup, actual Graph/Gmail/Google Calendar acceptance and explicit resync/reconciliation.
-- [ ] Offline iCalendar recurrence and exception expansion through qualified provider packages (not available locally).
+- [x] Bounded offline iCalendar recurrence and exception expansion through a locally hash-locked optional provider; hosted and target-device qualification remain separate.
 - [ ] Exact Archive document parser wheelhouse, real local embedding/reranking/generation, and retrieval evaluation on held-out representative corpora.
 - [ ] Reviewed file/mail/calendar writes with provider-specific compensation; UI/browser automation and native Windows acceptance remain outside this local tranche.
 - [ ] Hosted publication / CI remain open.

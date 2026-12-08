@@ -2,7 +2,7 @@
 
 Understand an explicitly selected local collection and produce evidence-linked organisation proposals. This module reuses AegisArchive's text extraction, BM25/vector rank fusion, local BGE adapter and sourced graph. It adds transactional source records and incremental tranche state; it does not implement a second model or process-mining engine.
 
-Python 3.12+ standard library supports the core. Place the AegisArchive checkout beside this module, or pass `--archive-root /path/to/aegisarchive`. Within Aegis Workbench, the parent supplies that path. All state lives under `<data-root>/knowledge/<collection>/` outside application source.
+Use the repo-local Python 3.15.2 interpreter for the standard-library core. Place the AegisArchive checkout beside this module, or pass `--archive-root /path/to/aegisarchive`. Within Aegis Workbench, the parent supplies that path. All state lives under `<data-root>/knowledge/<collection>/` outside application source.
 
 ## Run a bounded file tranche
 
@@ -55,7 +55,20 @@ The page must carry exactly one Graph `nextLink` or `deltaLink`. Sparse updates 
 
 **Bounded compatibility:** repeated versions of the same entity within one page require explicit reconciliation; the importer stops without advancing instead of guessing their order. Cross-page records are merged by ID. Keep source exports and review conflicting versions; this is not an independently qualified full Outlook synchroniser. The exported-page path accepts no credentials. The previously proposed live acquisition commands now refuse with `live_provider_deferred` before opening a collection, reading a profile or consuming credentials.
 
-Calendar suggestions use known timezone-aware event instances. Floating times, all-day events and unexpanded series masters are excluded from overlap analysis. The offline `calendar-window` report includes merged UTC busy and buffer-blocked intervals, candidate gaps, explicit revision-bound citations for unexpanded/invalid events, coverage counts and an active-calendar identity/revision digest. Candidate gaps never confirm availability, even in an empty collection; the digest describes the selected current records, not publisher authentication or provider completeness. This module does not implement RFC 5545 recurrence, DST rules, free/busy consent or calendar edits. Use an isolated `icalendar`/`recurring-ical-events` provider for future ICS support. Mail rules are frequency-based category proposals, not intent classifications; evaluate them on a held-out tranche. At most 100 proposals are returned with a truncation marker.
+Calendar suggestions use known timezone-aware event instances. Floating times, all-day events and unexpanded series masters are excluded from overlap analysis. The offline `calendar-window` report includes merged UTC busy and buffer-blocked intervals, candidate gaps, explicit revision-bound citations for unexpanded/invalid events, coverage counts and an active-calendar identity/revision digest. Candidate gaps never confirm availability, even in an empty collection; the digest describes the selected current records, not publisher authentication or provider completeness. The optional iCalendar provider below expands a selected local ICS source. Mail rules are frequency-based category proposals, not intent classifications; evaluate them on a held-out tranche. At most 100 proposals are returned with a truncation marker.
+
+## Offline iCalendar
+
+Prepare the provider separately using Python 3.15.2. The hash-locked dependencies include `icalendar` (BSD-2-Clause) and `recurring-ical-events` (LGPL-3.0-or-later); they remain separately installed upstream packages.
+
+```sh
+uv venv --python /path/to/python3.15 /private/aegis-ical
+uv pip install --python /private/aegis-ical/bin/python --require-hashes --no-deps --only-binary=:all: -r modules/aegis-knowledge/optional/ical/requirements.lock
+.venv/bin/python -I -B modules/aegis-knowledge/knowledge.py --data-root /private/aegis-data --collection work import-ics /private/calendar.ics --observed-at 2026-03-01T00:00:00Z --ics-python /private/aegis-ical/bin/python
+.venv/bin/python -I -B modules/aegis-knowledge/knowledge.py --data-root /private/aegis-data --collection work calendar-window 2026-03-01T00:00:00Z 2026-04-01T00:00:00Z --ics-python /private/aegis-ical/bin/python
+```
+
+On Windows, select the provider's `Scripts/python.exe`. Import retains the bounded original ICS bytes in the private collection and uses the existing transactional record revision and withdrawal rules. Expansion runs in the selected provider process, with pinned timezone data, a one-year query window, a 2,000-occurrence limit and a time limit. DST, exclusions, moved instances and cancellations have fictional tests. Floating or all-day times, unsupported free/busy components, unavailable providers, invalid intervals and exceeded limits are reported as unknown rather than confirmed free time. The provider makes no live calendar request; process isolation is not an OS sandbox. Native target qualification remains separate.
 
 ## Local hybrid retrieval and graph context
 
@@ -86,6 +99,10 @@ python knowledge.py --data-root /private/aegis-data --collection documents withd
 
 A stale revision refuses in the same transaction that applies the tombstone; the source cursor is unchanged. Exact retries with unchanged cursor replay the receipt. A fresh explicit acquisition can reactivate a withdrawn source; this is withdrawal of a selected revision, not a permanent provider denylist. Historical records remain private; withdrawal removes search eligibility, not the historical bytes. This is not a physical-erasure workflow.
 
+`source-manifest SOURCE` returns the current selected source's record IDs, source IDs and revisions with a snapshot digest. Save that output privately, then use `withdraw-source MANIFEST.json --expect-snapshot DIGEST --observed-at TIME` to withdraw the whole exact snapshot atomically. A changed source refuses; unrelated sources and their original files remain untouched. Exact retries with an unchanged cursor replay the receipt. A source with more than 2,000 active records must be handled in bounded tranches.
+
+Cross-module imports can carry explicit same-collection Knowledge dependencies. When an input revision changes or is withdrawn, dependent imported records are made ineligible in the same transaction, including transitive dependants; their historical bytes remain. References are explicit, not inferred from text, and do not remove already exported files or change Motion, Forge or external sources.
+
 Never automatically reset the database or a provider checkpoint. A corrupted database needs a verified backup or reimport from retained sources. Rebuilding optional vectors is explicit. Suggested self-improvements need evidence, a holdout comparison and rollback; they cannot relax source scope or host policy.
 
 ```sh
@@ -102,7 +119,7 @@ License: Apache-2.0. The local tranche envelope is a versioned Aegis contract, n
 
 The offline-first delivery does not expose live Graph, Gmail or Google Calendar acquisition. The legacy `sync-graph`, `sync-gmail` and `sync-google-calendar` command names explicitly refuse; their injected-response protocol helpers remain for synthetic regression only. The live HTTPS transport was removed. Future integration must be separately admitted and meet then-current provider access, purpose, retention, identity, quota and consent requirements. Google Workspace agentic access must not be implemented by restoring direct REST. Previously exported Graph pages and independently eligible local files remain supported.
 
-`calendar-window START END --buffer-minutes 15` computes unioned observed busy intervals and candidate gaps. It does not certify free/busy coverage or availability; all-day, floating, malformed and unexpanded events are explicitly unknown, and transparent/cancelled events are excluded. No calendar edits are performed.
+`calendar-window START END --buffer-minutes 15` computes unioned observed busy intervals and candidate gaps. It does not certify free/busy coverage or availability; all-day, floating, malformed and unexpanded events are explicitly unknown, and transparent/cancelled events are excluded. Use `--ics-python` for imported ICS sources. No calendar edits are performed.
 
 R7: the parent can select one reviewed Archive GGUF package for `model-embed`
 and `model-search` across explicitly selected collections. Matching vectors are

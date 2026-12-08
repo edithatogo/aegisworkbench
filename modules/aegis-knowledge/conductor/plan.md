@@ -10,7 +10,7 @@ Accepted scope: the user requested reusable modular local search, hybrid GraphRA
 - [x] Exercise actual SQLite transactions, file scanning, graph expansion and calendar delta deletion with synthetic acceptance tests.
 - [ ] Qualify optional local BGE model and sentence-transformers wheelhouse on native target devices.
 - [ ] Add provider-owned consent/authentication and bounded delta fetch using maintained SDKs; reuse this state contract. Treat expired delta tokens as explicit resync, never silent cursor reset.
-- [ ] Add RFC 5545 import/recurrence through `icalendar` and `recurring-ical-events` in an isolated pinned provider, including DST and exceptions.
+- [x] Add bounded offline timed-event RFC 5545 import/recurrence through an isolated hash-locked `icalendar` and `recurring-ical-events` provider, including fictional DST and exception cases. Native target qualification remains separate.
 - [ ] Qualify a larger corpus provider against citation, deletion, scope and retrieval-quality tests before raising the 2,000-record bound.
 - [ ] Add a reviewed execution adapter for proposals only after destination-specific preconditions and reversible operations are defined.
 
@@ -36,7 +36,7 @@ Red: `python3 -B -m unittest discover -s tests -v` ran ten tests before implemen
 - [x] Calendar interval union and candidate gaps with buffers.
 - [ ] Qualify actual approved OAuth client, account/tenant identity, native provider requests, bounded resync and live pagination; expired tokens stop.
 - [ ] Qualify exact Archive optional document wheelhouse and native inference; installed local versions do not match the declared Archive parser pins.
-- [ ] RFC 5545 offline recurrence: `icalendar`/`recurring-ical-events` not available in this environment; no bespoke parser introduced.
+- [x] RFC 5545 offline recurrence: originally unavailable at R4; the later isolated provider increment below supplies bounded local expansion without a bespoke recurrence parser.
 - [ ] Model extraction/reranking/generative GraphRAG evaluation and held-out relevance benchmarks; current graph is explicit sourced metadata.
 - [ ] Destination-specific approved actions, reversibility, and native account/device acceptance.
 
@@ -70,6 +70,16 @@ Tests: preimplementation 5 new cases failed; after local additions 18 total test
 - Regression cases: offsets, overlapping intervals, buffer union, free/cancelled records, floating/all-day/series-master unknowns, explicit revision-bound withdrawal, revised intervals and empty collections. Reuse the existing transactional state rather than a second calendar store.
 - Local focused check: extracted exact baseline `calendar_window` and `active` methods with synthetic SQLite rows, Python 3.13.5/Linux. Two new tests failed for absent interval/snapshot fields before the change and passed after. Repository integration tests using real Collection.ingest/withdraw are added; the qualified interpreter and whole checkout are unavailable locally, so full hosted module matrix is mandatory. No claim of recurrence or native qualification.
 - Next calendar increment remains the independently hash-locked optional `icalendar`/`recurring-ical-events` provider with actual DST and recurrence/exception tests. Neither provider is installed locally; no bespoke recurrence implementation or dependency promotion in this increment.
+
+## Offline calendars and revision-bound output — 9 December 2026
+
+- [x] Import a selected bounded ICS source as one transactional, revisioned private Knowledge record. Use a separately installed, hash-locked provider and pinned timezone data to expand timed events within the selected window. Floating/all-day events, unsupported free/busy components, provider failures and limit exhaustion remain explicit unknowns; candidate gaps never confirm availability.
+- [x] Exercise a fictional DST transition, exclusions, moved and cancelled instances, invalid-import rollback, high-frequency limits, missing providers and a withdrawal during expansion. The latter must refuse a stale report.
+- [x] Bind imported Motion, Forge and repository outputs to their selected producer revision and optional exact Knowledge input revisions. Source changes and explicit withdrawal transactionally make dependent records ineligible, including transitive dependants. A source manifest permits atomic, collection-bound withdrawal of the exact reviewed producer snapshot; original outputs and historical bytes remain.
+- [x] Prepare the optional provider in a clean Python 3.15.2 environment using the complete hash lock; no provider packages are vendored. The provider's upstream LGPL terms remain applicable.
+- [ ] Qualify the provider and the final integrated tree on the required hosted and actual target platforms. No live calendar acquisition, OS sandbox, accessibility, provider-completeness or personal-data acceptance is claimed.
+
+The first four recurrence cases failed before the importer existed. An initial macOS fixture used a symlinked temporary path and correctly hit the existing source guard; resolving the fixture's physical path fixed the test without changing the guard. A concurrent-withdrawal regression exposed a stale calendar report; the report now refuses if its selected calendar revisions change during expansion. The provenance regression initially returned a stale dependent result after a source revision changed; transactional invalidation now removes that eligibility. On local CPython 3.15.2, the full Knowledge suite passed 46 tests with the selected isolated provider; the final focused recurrence and provenance cases and workflow lint also passed. Parent cross-module and hosted checks remain separate.
 
 
 ### R12 receiving reconciliation — 1 December 2026

@@ -39,6 +39,17 @@ jobs:
           printf 'TMPDIR=%s\n' "$fixture_temp" >> "$GITHUB_ENV"
       - name: Verify committed module trees and contracts
         run: python -I -B workbench.py verify
+      - name: Prepare the isolated iCalendar provider
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/aegis-ical"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            calendar_python="$RUNNER_TEMP/aegis-ical/Scripts/python.exe"
+          else
+            calendar_python="$RUNNER_TEMP/aegis-ical/bin/python"
+          fi
+          "$calendar_python" -m pip install --no-deps --only-binary=:all: --require-hashes -r modules/aegis-knowledge/optional/ical/requirements.lock
+          printf 'AEGIS_ICS_PYTHON=%s\n' "$calendar_python" >> "$GITHUB_ENV"
       - name: Knowledge acceptance
         run: python -B -m unittest discover -s modules/aegis-knowledge/tests -v
       - name: Motion acceptance

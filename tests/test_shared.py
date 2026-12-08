@@ -114,10 +114,29 @@ class Shared(unittest.TestCase):
         after=motion('after',datetime.now(timezone.utc)+timedelta(seconds=1),20)
         result=self.call('intervention-evaluate','--proposal',pfile,'--expect-proposal',proposal['proposal_id'],'--after-receipt',after,'--after-task','after')
         self.assertEqual(result['elapsed_reduction_seconds'],10);self.assertTrue(result['timing_criterion_met']);self.assertFalse(result['causal_claim'])
-        self.call('index-evidence','--collection','evidence','--observed-at',WHEN,'--motion-receipt',before)
-        self.call('index-evidence','--collection','evidence','--observed-at',WHEN,'--forge-plan-id',plan['plan_id'])
-        types={node['type'] for node in self.call('graph','--collection','evidence')['nodes']}
+        self.put('evidence',[self.item('input','note','Input evidence','synthetic lineage source')])
+        hit=self.call('run','knowledge','--','--collection','evidence','search','lineage')['hits'][0]
+        reference=hit['id']+':'+hit['revision']
+        imported=self.call('index-evidence','--collection','evidence','--observed-at',WHEN,'--motion-receipt',before,
+                           '--knowledge-ref',reference)
+        forge_import=self.call('index-evidence','--collection','evidence','--observed-at',WHEN,'--forge-plan-id',plan['plan_id'])
+        graph=self.call('graph','--collection','evidence')
+        types={node['type'] for node in graph['nodes']}
         self.assertTrue({'repository','task','process_instance','execution_receipt'}<=types)
+        task=next(node for node in graph['nodes'] if node['type']=='task')
+        self.assertEqual(task['provenance']['producer'],'aegis-motion')
+        self.assertEqual(task['provenance']['dependencies'],[{'id':hit['id'],'revision':hit['revision']}])
+        self.assertTrue(imported['source_manifest']['records'])
+        self.call('run','knowledge','--','--collection','evidence','withdraw',hit['id'],
+                  '--expect-revision',hit['revision'],'--observed-at',WHEN)
+        remaining={node['type'] for node in self.call('graph','--collection','evidence')['nodes']}
+        self.assertNotIn('task',remaining);self.assertNotIn('process_instance',remaining)
+        self.assertIn('execution_receipt',remaining)
+        manifest=forge_import['source_manifest'];mf=self.base/'source-manifest.json';mf.write_text(json.dumps(manifest))
+        self.call('run','knowledge','--','--collection','evidence','withdraw-source',mf,
+                  '--expect-snapshot',manifest['snapshot_sha256'],'--observed-at',WHEN)
+        remaining={node['type'] for node in self.call('graph','--collection','evidence')['nodes']}
+        self.assertNotIn('execution_receipt',remaining)
         self.assertIn('proposal_digest_mismatch',self.call('intervention-evaluate','--proposal',pfile,'--expect-proposal','0'*64,'--after-receipt',after,'--after-task','after',expected=2))
 
     def test_model_batch_reuses_one_session(self):
