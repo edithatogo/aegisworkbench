@@ -102,24 +102,25 @@
     - **Done when**: Results identify exact revisions, comparable outcomes, WARC/CDX verification, and any platform or device gaps.
     - **Do not**: Treat hosted runners as target-device acceptance, weaken existing checks, write runtime captures into the source tree, or touch personal capture data.
     - **Local evidence**: At `7696423`, matching loopback GUI/CLI runs agreed on captured, HTTP 403, robots-excluded and resumed resource outcomes and payload hashes. Both recovered WARC/CDX pairs passed integrity verification; nine responses were recovered in each. The new browser tests are discovered but have not yet run on a hosted browser. The isolated station wrapper reported an external temporary data root. The Archive gate passed 405 Python tests (15 capability/artifact skips), 19 station checks and 128 JS tests. Hosted and Windows device checks remain open.
-  - [ ] T2j Repair security findings in parity test helpers.
+  - [x] T2j Repair security findings in parity test helpers.
     - **Files**: `tests/browser/gui_cli_parity.spec.js`, `tests/js/archive_console.test.js`, this track's plan and evidence.
     - **Change**: Serve only fixed fictional fixture bodies and compare guide text without a general tag-stripping expression.
     - **Verify**: Retain the existing GUI/CLI outcome and guide assertions, run focused tests and the hosted browser/security checks.
     - **Done when**: The original findings are resolved and the original behavior remains covered.
     - **Do not**: Suppress alerts or weaken the capture, guide, security or platform checks.
-  - [ ] T2k Restore the unavailable repository lint check.
+  - [x] T2k Restore the unavailable repository lint check.
     - **Files**: root and Archive `.github/workflows/repository-health.yml`, this track's plan and evidence.
     - **Change**: Replace the inaccessible action with its same-version PyPI release binary, installed with a pinned wheel hash in a repo-local Python environment. Keep `.alint.yml` and untrusted mode unchanged.
     - **Verify**: Confirm release version and source commit, check the existing repository and a synthetic missing-required-file control, and rerun hosted lint and workflow security checks.
     - **Done when**: The original rules run and reject the negative control, with hosted results recorded.
     - **Do not**: Disable the check, broaden exceptions, alter rules or bypass the wheel hash.
-  - [ ] T2l Repair Windows abandoned-session test cleanup.
+  - [x] T2l Repair Windows abandoned-session test cleanup.
     - **Files**: `tests/js/archive_console.test.js`, this track's plan and evidence.
     - **Change**: Wait for the owned fictional station to exit before removing the abandoned-session fixture directory.
     - **Verify**: Reproduce the Windows writer-lock failure, then rerun the exact test and the focused console suite without forced process exit; retain capture and recovery assertions.
     - **Done when**: The fixture exits normally on the Windows target and leaves no owned station process behind.
     - **Do not**: Suppress the failure, retry the mutation, remove another process's lock or weaken the test timeout.
+    - **Evidence**: On the user-selected Windows device, the original abandoned-session case produced `EBUSY` and left a test process open; the hosted Windows log subsequently reported the same lock failure before its job timed out. At `909a682`, the corrected target test exited normally, and the complete console file passed 18 tests with one POSIX-only capability skip. No candidate test processes or scratch entries remained. Hosted confirmation of the correction is pending.
   - [x] T2e Verify the committed module and root integration.
     - **Files**: This track's plan, metadata and evidence; `conductor/lessons.md` and root `conductor/verification.md`.
     - **Change**: Record the final local baseline, cross-module acceptance, rollback and remaining native or hosted limits.
