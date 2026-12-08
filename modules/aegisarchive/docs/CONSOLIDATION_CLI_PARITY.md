@@ -42,7 +42,7 @@ The terminal commands below are JSON requests to
 example, `profile {preset}` means `{"command":"profile","preset":"default_polite"}`.
 Use `--request` for a single request and `--stdio` for a persistent session;
 `start`, live controls and `viewer-*` require `--stdio`. State-dependent
-`status`, `assets`, `coverage`, `audit` and `report` must be read from the same
+`status`, `assets`, `activity`, `coverage`, `audit` and `report` must be read from the same
 session as the capture. `capture` may run as a one-shot request and returns its
 final state and, when available, its receipt. A local station requires a numeric
 loopback `--station` origin.
@@ -66,8 +66,8 @@ CPython 3.15.2 and Node 24.22.3. Its wizard comparison runs
 the GUI save function for one valid multi-tier profile. Other CLI fixtures and
 the browser tests listed below are separate evidence unless a row says
 otherwise. A first robots-policy fixture run timed out before later isolated
-and full runs passed; its cause was not established. Browser tests were not
-rerun for this inventory.
+and full runs passed; its cause was not established. Automated browser tests
+were not rerun for this inventory.
 
 ## Capture page: navigation and profile controls
 
@@ -129,7 +129,7 @@ rerun for this inventory.
 | --- | --- | --- |
 | Replay landing link to viewer | `viewer-open {archive}` selects the archive in `--stdio`; the landing-page link is GUI navigation. | Presentation plus the viewer actions above. |
 | Isolated replay page selector and archived links (`pages`, replay-frame anchors) | `python -B -m cli.replay_serve ARCHIVE` starts a private loopback replay server for a saved `.warc` or `.warc.gz`; `viewer-list`, `viewer-select` and `viewer-follow` provide terminal record navigation. | Local navigation fixtures; visual rendering belongs to the isolated browser surface. Browser and CLI fixtures exist separately, and browser acceptance has not been rerun. |
-| Stop isolated replay (`stop`) | The GUI clears displayed content, asks the server to stop and unregisters its worker. After Ctrl+C, active replay tabs detect server loss and invoke the same worker clear and unregister path. | Local: synthetic worker/client tests cover two tabs and server loss; an exact-origin server fixture checks the health endpoint. Browser suspension can delay cleanup, and the updated browser test remains unrun. |
+| Stop isolated replay (`stop`) | The GUI clears displayed content, asks the server to stop and unregisters its worker. After Ctrl+C, active replay tabs detect server loss and invoke the same worker clear and unregister path. | Local: synthetic worker/client tests cover two tabs and server loss; an exact-origin server fixture checks health. Two internal-browser tabs visibly cleared after Ctrl+C, but the inspection interface did not expose worker-registration readback. Browser suspension can delay cleanup; the updated automated browser test remains unrun. |
 | Browser-provided audio/video controls in a replayed record | `viewer-download {output}` or `record {archive,url,output}` saves the record bytes for a terminal user's chosen media player. | Presentation: playback controls belong to the chosen player; the fixture verifies extraction, not a particular player's behavior. |
 | Station status page | `station-status` requires a local station and returns its JSON or `station_unavailable`. The GUI renders the same endpoint or an unavailable message. | Local station-status fixture; formatting differs. |
 

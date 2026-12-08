@@ -271,3 +271,10 @@ A recording-start callback can precede the first usable window frame. Wait for a
 The Archive CLI fixtures timed out on macOS while the production station's
 numeric-loopback check passed. Reuse the production server in station fixtures
 and deny reverse DNS in the targeted regression.
+
+## 2026-12-08 — consolidation_cli_parity_20261129
+
+A terminal replay-server exit and a browser worker stop are separate events.
+Exercise both with the same fictional archive and more than one open tab, then
+record browser scheduling and worker-readback limits separately from process
+and synthetic-test results.

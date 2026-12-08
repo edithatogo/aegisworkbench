@@ -80,7 +80,7 @@
     - **Verify**: Use synthetic local server and worker/client fixtures for healthy and stopped servers, clearing and unregistering; retain browser acceptance as a separate qualification.
     - **Done when**: Terminal shutdown has a tested cleanup path and remaining browser scheduling limits are documented.
     - **Do not**: Depend on a live external browser, bypass the worker scope, or claim immediate cleanup while a browser has suspended a page.
-    - **Evidence**: Worker and local-server health fixtures failed before implementation and passed after it. Ten focused JS replay/navigation tests, seven Python replay/static tests, 19 station checks and the leak gate passed. The updated real-browser scenario has not been run. Active pages clear through the existing worker path after detecting server loss; browser suspension can delay it.
+    - **Evidence**: Worker and local-server health fixtures failed before implementation and passed after it. Ten focused JS replay/navigation tests, seven Python replay/static tests, 19 station checks and the leak gate passed. Two internal-browser tabs subsequently displayed a fictional WARC and visibly cleared after Ctrl+C. The browser inspection interface did not expose registration readback, and the updated automated browser scenario has not been run. Browser suspension can delay cleanup.
   - [x] T2g Expose live capture activity and reconcile empty reports.
     - **Files**: `optional/browser_capture/archive_console.js`, focused JS tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
     - **Change**: Expose the crawler's GUI activity messages in the current terminal session with a bounded, explicitly loss-aware buffer; describe an unavailable diagnostic report clearly.
@@ -88,12 +88,13 @@
     - **Done when**: The activity stream and report absence are available from terminal requests without silently writing sensitive source URLs to a new log.
     - **Do not**: Persist activity beyond the session, weaken debug privacy or treat an empty report as capture success.
     - **Evidence**: The new activity fixture failed before implementation. Twenty-five focused console, parity and debug tests then passed, including actual fictional capture messages, incremental reads, buffer loss and truncation, and explicit report absence. Nineteen station checks, CLI help and the leak gate passed. Activity is session-only and debug journal sanitization is unchanged.
-  - [ ] T2e Verify the committed module and root integration.
+  - [x] T2e Verify the committed module and root integration.
     - **Files**: This track's plan, metadata and evidence; `conductor/lessons.md` and root `conductor/verification.md`.
     - **Change**: Record the final local baseline, cross-module acceptance, rollback and remaining native or hosted limits.
     - **Verify**: Run the Archive baseline and leak gate, station checks, module integrity and root synthetic acceptance on the committed source.
     - **Done when**: Local results and exact tested revisions are recorded; receiving and platform gates stay separate.
     - **Do not**: Treat local fixtures as hosted or device acceptance.
+    - **Evidence**: At clean checkout `dff2474c3c4974e23256d9c63afe9a5c2b5ed2b1`, Archive passed 402 Python tests (12 capability skips), 19 station tests and 128 JS tests. All 32 root integration tests passed and Workbench tree verification returned `ok: true`. The later completion record changes documentation and Conductor evidence only. See root `conductor/verification.md` for log hashes, manual browser scope and document review.
 
 T2 is blocked on existing-owner implementation/qualification. The explicit user
 assignment owns T1's documentation slice; active backlog closeout remains with

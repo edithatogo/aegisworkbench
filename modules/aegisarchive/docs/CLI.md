@@ -93,8 +93,9 @@ station's `resume-settings.json`, checks its route and profile fingerprint, and
 then uses the existing checkpoint verification before resuming. An explicitly
 supplied or selected profile can provide current authentication settings; its
 authentication mode and scope must still match the fingerprint. Profile edit
-fields cannot be combined with restoration. Settings and credentials remain
-outside the command result and capture checkpoint.
+fields cannot be combined with restoration. Restoration does not put settings or
+credentials in its response or capture checkpoint; an explicit `profile`
+request returns the selected profile's contents.
 
 ### Capture and read back without a UI
 
@@ -176,6 +177,7 @@ An active replay tab checks its private server every two seconds, with a
 five-second request timeout. An unavailable response fails closed and starts
 the same cross-tab worker cleanup as the Stop replay button. Browser scheduling
 can delay this while a tab is suspended; terminal process exit alone is not
-proof that a browser has cleared its content. The local worker/client fixtures
-cover this path; the updated real-browser test remains to be run on an
-authorised target.
+proof that a browser has cleared its content. Local worker/client fixtures and
+a manual two-tab internal-browser check cover the visible cleanup. The browser
+inspection interface did not expose service-worker registration readback; the
+updated automated browser test and target-device acceptance remain open.

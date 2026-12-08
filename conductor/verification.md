@@ -319,3 +319,64 @@ tables, code fences and inline code. Link labels were retained. The guide's
 map's 94-word selection scored 29.83 and 12.99. These scores are advisory.
 The exact selections, extraction script, tool outputs and checksums are retained
 locally under the Git common directory in `aegis-cli-parity-20261208/`.
+
+## Archive parity functional closure — 8 December 2026
+
+The [current action inventory](../modules/aegisarchive/docs/CONSOLIDATION_CLI_PARITY.md)
+and [CLI guide](../modules/aegisarchive/docs/CLI.md) describe the local
+implementation and its presentation boundaries. The terminal can export
+receipt-backed or in-memory WARC/CDX bytes, select profiles, restore explicitly
+selected station settings, show bounded activity and diagnostics, and navigate
+saved records. GUI and terminal quick-target, preservation and CSV behavior
+share the documented checks. The consolidation receiving track remains open
+for its existing owner and hosted/device acceptance. The source-layout console
+is not in the standalone Python wheel.
+
+At clean checkout `dff2474c3c4974e23256d9c63afe9a5c2b5ed2b1`, CPython 3.15.2
+and Node 24.22.3 passed 402 Archive Python tests with 12 capability skips, 19
+station tests, 128 JavaScript tests and all 32 root integration tests. The
+Workbench integrity result was `ok: true` with Archive tree
+`8891e5d911bb51df445f20aa7b0f66a1f3d0a9f3`. The Archive and root test log
+SHA-256 values are `7593b3917e5f99a77e163a68262e5d618287d07ace402251954a56ff87703544`
+and `e25795ecab9b23120cd9e1a1e482562d59949dc029f6a5042b668bdcbb8a885b`.
+The completion record changes documentation and Conductor evidence only.
+
+For a separate native-interface check, two internal-browser tabs displayed the
+same fictional WARC and both visibly cleared after the replay server received
+Ctrl+C. The browser inspection interface did not expose service-worker
+registration readback; the worker/client fixture verifies the unregister call.
+The updated automated browser scenario, browser accessibility, hosted runs and
+other target-device checks remain unqualified. Background browser suspension can
+delay the cleanup. The rollback base for this local closure is `300ced9`.
+
+### Documentation catalogue and review
+
+The following locally authored, unissued editions were catalogued on 8 December
+2026; the date is the catalogue date, not an issue or publication date. Their
+maintained repository locations and saved-byte fingerprints are:
+
+| Document | SHA-256 |
+| --- | --- |
+| [Archive CLI guide](../modules/aegisarchive/docs/CLI.md) | `d6fe79bce199ae637b52a5f7847cb3cfbc66a94360bed5a9958596d496e4e0a7` |
+| [GUI to CLI action inventory](../modules/aegisarchive/docs/CONSOLIDATION_CLI_PARITY.md) | `7ffbda4a351cd987a19328ca2ce0f6b4d0e005bad8c2441d81c2ce50daf2d878` |
+
+CiteWeft's deterministic core at `e6a7fd88c4b1dc767953014c581abae21f8effa1`
+found no numbered references or callouts and reported `reference_section_not_found`
+for both Markdown files. It does not extract Markdown links. Sourceright 0.1.20
+detected no sources and reported 197 and 237 provenance issues; those machine
+diagnostics remain unresolved for this format. A separate local check found all
+17 relative link targets, with fragments reviewed in context. The Fetch Standard
+and PR 114 were checked through their official sources; implementation claims
+were compared with the linked source and synthetic tests. The inventory check
+matched 37 static IDs, 31 handlers, four links and seven generated-control markers.
+
+The AuthenText 3.3.0 technical guidance at
+`d4a5a6928bd5a7397f1947c130d71763375521c7` informed a contextual review of prose
+and technical literals. The review clarified that an explicit profile request
+returns profile contents and distinguished visible browser cleanup from worker
+registration readback. Repo-local Textstat 0.7.13 used `en_AU`, excluding
+headings, lists, tables, code fences and inline code while retaining link labels.
+The guide's 1,093-word selection scored 52.45 Flesch and 9.14 Flesch-Kincaid;
+the inventory's 564-word selection scored 45.32 and 10.12. Scores are advisory.
+Selections, scripts, tool outputs, links and test logs are retained in the Git
+common directory under `aegis-parity-closure-20261208/`.
