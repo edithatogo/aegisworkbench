@@ -9,9 +9,9 @@ destination preconditions, recovery and compensation through the existing
 plan/receipt boundary. Native qualification remains distinct from synthetic
 tests; never infer that an ambiguous effect failed or replay it automatically.
 
-- [~] Design and implement a bounded destination-specific simulation and reviewed recovery/compensation path without a new scheduler or ledger.
-- [ ] Prove stale destinations, changed inputs, duplicate execution, partial effects and uncertain recovery using fictional local fixtures.
-- [ ] Probe locally available sandbox/provider capabilities and retain target-device and browser/desktop limitations.
+- [x] Implement bounded local-file destination simulation and reviewed recovery/compensation using the existing plan and receipt ledger.
+- [x] Exercise stale destinations and receipts, duplicate execution, partial effects and uncertain recovery using fictional local fixtures.
+- [~] Probe locally available sandbox/provider capabilities and retain target-device and browser/desktop limitations.
 - [ ] Run the Forge suite and Workbench cross-module acceptance; record revisions, evidence and rollback.
 
 ## Scope

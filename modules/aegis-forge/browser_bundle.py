@@ -201,7 +201,7 @@ def prepare_bundle(downloads, destination, inputs=INPUTS):
                     raise ValueError(f"copied file SHA-256 mismatch for {name}")
             else:
                 raise ValueError(f"unsupported input format for {name}")
-        for name in ("browser_bundle.py", "forge.py", "providers.json", "LICENSE"):
+        for name in ("browser_bundle.py", "forge.py", "file_effects.py", "providers.json", "LICENSE", "LICENSE-MIT", "NOTICE"):
             copy_source_text(SOURCE / name, destination / name)
         copy_source_text(inputs, destination / INPUTS.name)
         template = destination / relative(catalog["components"]["model-template"])

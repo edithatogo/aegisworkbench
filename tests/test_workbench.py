@@ -1,4 +1,5 @@
 from contextlib import closing
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -181,6 +182,35 @@ class Integration(unittest.TestCase):
             report=call('maintain','--repair-derived',expected=2)
             self.assertFalse(report['forge_ledger']['ok'])
             self.assertEqual(ledger.read_bytes(),damaged)
+
+    def test_reviewed_file_receipt_flows_to_motion_and_knowledge(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory).resolve();data=base/'data';workspace=base/'workspace';workspace.mkdir()
+            destination=base/'fictional-output.txt';script=workspace/'effect.py'
+            script.write_text("from pathlib import Path\nimport sys\nPath(sys.argv[1]).write_bytes(b'fictional output\\n')\n")
+            def call(*args):
+                result=subprocess.run([sys.executable,'-I','-B',str(ROOT/'workbench.py'),'--data-root',str(data),*map(str,args)],
+                    capture_output=True,text=True,timeout=30)
+                self.assertEqual(result.returncode,0,result.stderr+result.stdout)
+                return json.loads(result.stdout)
+            planfile=base/'effect-plan.json'; expected=hashlib.sha256(b'fictional output\n').hexdigest()
+            plan=call('run','forge','--','effect-plan','--workspace',workspace,'--destination',destination,
+                      '--expected-after',expected,'--input','effect.py','--output',planfile,'--',sys.executable,'effect.py',destination)
+            self.assertEqual(call('run','forge','--','run',planfile)['simulation']['transition'],'create')
+            receipt=call('run','forge','--','run',planfile,'--execute','--expect-plan',plan['plan_id'])
+            self.assertEqual(receipt['destination']['postcondition'],'matched')
+            event=call('run','forge','--','receipt-event',plan['plan_id'])
+            self.assertEqual(event['data']['destination']['after']['sha256'],expected)
+            self.assertNotIn(str(destination),json.dumps(event))
+            attempt=call('run','forge','--','receipt-motion',plan['plan_id'])
+            self.assertEqual(attempt['provenance']['receipt_sha256'],event['id'])
+            source=base/'attempt.json';source.write_text(json.dumps(attempt))
+            self.assertEqual(call('run','motion','--','analyse',source,'--run-id','reviewed-attempt')['status'],'complete')
+            call('index-evidence','--collection','selected','--observed-at','2026-12-09T00:00:00Z','--forge-plan-id',plan['plan_id'])
+            hit=call('search','Forge operation succeeded','--collection','selected')['scopes'][0]['hits'][0]
+            self.assertEqual(hit['uri'],'urn:aegis:forge:'+plan['plan_id'])
+            self.assertNotIn(str(destination),json.dumps(hit))
+            self.assertEqual(destination.read_bytes(),b'fictional output\n')
 
     def test_federated_archive_uses_current_policy(self):
         with tempfile.TemporaryDirectory() as directory:
