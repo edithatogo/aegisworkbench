@@ -62,6 +62,8 @@ class ReplayHandler(BaseHTTPRequestHandler):
             return
         if name == 'archive':
             self._archive()
+        elif name == 'health':
+            self._respond(204, 0)
         elif name in _FILES:
             location, mime = _FILES[name]
             data = (_WEB / location).read_bytes()

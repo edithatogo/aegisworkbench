@@ -161,6 +161,14 @@ node optional/browser_capture/archive_console.js --request \
 | Index the text of saved WARC files | `.venv/bin/python -m portable.archive_search_intake --help` |
 | Search indexed documents | `.venv/bin/python -m portable.document_search --help` |
 | Read or update capture job metadata | The [headless job and MCP contract](HEADLESS_JOBS.md) |
-| Start and stop isolated replay | Run `.venv/bin/python -m cli.replay_serve ARCHIVE` and read the printed local URL. Send SIGINT to that process to stop it. Use `index` and `record` to navigate and extract without a browser. |
+| Start and stop isolated replay | Run `.venv/bin/python -m cli.replay_serve ARCHIVE` and read the printed local URL. Send SIGINT to stop the server. Controlled replay tabs check their server and clear the worker and displayed content when they detect its loss. Use `index` and `record` to navigate and extract without a browser. |
 
 Theme, native file dialogs, browser navigation history and OS permission prompts belong to the host presentation surface. Agents can use paths, exact URLs and existing OS permissions through the commands above.
+
+An active replay tab checks its private server every two seconds, with a
+five-second request timeout. An unavailable response fails closed and starts
+the same cross-tab worker cleanup as the Stop replay button. Browser scheduling
+can delay this while a tab is suspended; terminal process exit alone is not
+proof that a browser has cleared its content. The local worker/client fixtures
+cover this path; the updated real-browser test remains to be run on an
+authorised target.

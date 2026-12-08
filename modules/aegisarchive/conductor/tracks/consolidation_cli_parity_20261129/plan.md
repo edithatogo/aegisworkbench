@@ -74,12 +74,19 @@
     - **Done when**: Each changed action has a command-level fixture and every remaining difference has an explicit disposition.
     - **Do not**: Add a browser engine, weaken input validation or access private settings without an explicit selected station.
     - **Evidence**: Four new comparisons failed before implementation. The expanded selection passed 24 JS tests, including selected-profile retention, same-origin inputs and redirect/size refusal, checkpoint restore and mismatch refusal, fragment history and the rule limit. Nineteen station checks and the leak gate passed. Isolated replay shutdown is handled as a separate checkpoint below.
-  - [ ] T2f Clear open isolated replay tabs after terminal shutdown.
+  - [x] T2f Clear open isolated replay tabs after terminal shutdown.
     - **Files**: `cli/replay_serve.py`, `web/replay/app.js`, `web/replay/worker.js`, focused replay tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
     - **Change**: Let controlled replay pages detect loss of their local server and use the existing worker stop/clear path. Preserve the disposable origin and fail-closed behavior.
     - **Verify**: Use synthetic local server and worker/client fixtures for healthy and stopped servers, clearing and unregistering; retain browser acceptance as a separate qualification.
     - **Done when**: Terminal shutdown has a tested cleanup path and remaining browser scheduling limits are documented.
     - **Do not**: Depend on a live external browser, bypass the worker scope, or claim immediate cleanup while a browser has suspended a page.
+    - **Evidence**: Worker and local-server health fixtures failed before implementation and passed after it. Ten focused JS replay/navigation tests, seven Python replay/static tests, 19 station checks and the leak gate passed. The updated real-browser scenario has not been run. Active pages clear through the existing worker path after detecting server loss; browser suspension can delay it.
+  - [ ] T2g Expose live capture activity and reconcile empty reports.
+    - **Files**: `optional/browser_capture/archive_console.js`, focused JS tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
+    - **Change**: Expose the crawler's GUI activity messages in the current terminal session with a bounded, explicitly loss-aware buffer; describe an unavailable diagnostic report clearly.
+    - **Verify**: Exercise real fictional capture messages, incremental reads, overflow and the no-report case.
+    - **Done when**: The activity stream and report absence are available from terminal requests without silently writing sensitive source URLs to a new log.
+    - **Do not**: Persist activity beyond the session, weaken debug privacy or treat an empty report as capture success.
   - [ ] T2e Verify the committed module and root integration.
     - **Files**: This track's plan, metadata and evidence; `conductor/lessons.md` and root `conductor/verification.md`.
     - **Change**: Record the final local baseline, cross-module acceptance, rollback and remaining native or hosted limits.

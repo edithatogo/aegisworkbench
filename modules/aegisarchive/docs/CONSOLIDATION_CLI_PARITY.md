@@ -129,8 +129,8 @@ rerun for this inventory.
 | --- | --- | --- |
 | Replay landing link to viewer | `viewer-open {archive}` selects the archive in `--stdio`; the landing-page link is GUI navigation. | Presentation plus the viewer actions above. |
 | Isolated replay page selector and archived links (`pages`, replay-frame anchors) | `python -B -m cli.replay_serve ARCHIVE` starts a private loopback replay server for a saved `.warc` or `.warc.gz`; `viewer-list`, `viewer-select` and `viewer-follow` provide terminal record navigation. | Partial: the GUI uses an isolated service worker and inert rendered page; terminal metadata/navigation is not the same visual replay. Browser and CLI fixtures exist separately. |
-| Stop isolated replay (`stop`) | The GUI clears displayed content, asks the replay server to stop and unregisters its worker. The terminal server may be stopped with Ctrl+C. | Partial: process termination is available, but it is not demonstrated to perform the GUI's cross-tab clearing and worker-unregistration sequence. |
-| Browser-provided audio/video controls in a replayed record | `viewer-download {output}` or `record {archive,url,output}` saves the record bytes. | Partial: no terminal media playback controls are provided. |
+| Stop isolated replay (`stop`) | The GUI clears displayed content, asks the server to stop and unregisters its worker. After Ctrl+C, active replay tabs detect server loss and invoke the same worker clear and unregister path. | Local: synthetic worker/client tests cover two tabs and server loss; an exact-origin server fixture checks the health endpoint. Browser suspension can delay cleanup, and the updated browser test remains unrun. |
+| Browser-provided audio/video controls in a replayed record | `viewer-download {output}` or `record {archive,url,output}` saves the record bytes for a terminal user's chosen media player. | Presentation: playback controls belong to the chosen player; the fixture verifies extraction, not a particular player's behavior. |
 | Station status page | `station-status` requires a local station and returns its JSON or `station_unavailable`. The GUI renders the same endpoint or an unavailable message. | Local station-status fixture; formatting differs. |
 
 ## Evidence and remaining acceptance
@@ -142,10 +142,9 @@ viewer/reload behavior in [mirroring_acceptance.spec.js](../tests/browser/mirror
 and worker isolation in [isolated_worker_replay.spec.js](../tests/browser/isolated_worker_replay.spec.js).
 Their presence is not a same-input GUI/CLI comparison or a new hosted receipt.
 
-The remaining local functional follow-up is replay cleanup when its server is
-stopped from a terminal. Distribution scope and platform qualification remain
-separate. Compare GUI and CLI on
-shared fictional cases, run the applicable existing hosted and target-device
+Local fictional comparisons and cleanup fixtures are recorded above.
+Distribution scope and platform qualification remain separate. Run the
+applicable existing hosted and target-device
 checks for the receiving revision, and update the open
 [receiving track](../conductor/tracks/consolidation_cli_parity_20261129/plan.md).
 Search, indexing, WARC.gz/CDXJ/WACZ export and document-lifecycle APIs are
