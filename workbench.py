@@ -396,8 +396,11 @@ def models(bundle=None, expected=None):
               'model_downloads':0,'shared_consumers':['archive','knowledge','motion','forge']}
     if bundle is not None:
         path, fingerprint = verified_model_bundle(bundle, expected)
+        manifest=json.loads(path.read_text());assets=manifest['assets']
+        if len({a['id'] for a in assets})!=len(assets):raise ValueError('duplicate_model_assets')
         result.update(bundle_status='inventory_verified_not_native_qualified',model_sha256=fingerprint,
-                      available_asset_ids=sorted(a['id'] for a in json.loads(path.read_text())['assets']))
+                      available_asset_ids=sorted(a['id'] for a in assets),
+                      available_asset_sha256={a['id']:manifest['files']['runtime/'+a['id']+'/'+a['entrypoint']]['sha256'] for a in assets})
     elif expected is not None:
         raise ValueError('model_bundle_required')
     return result
@@ -407,8 +410,8 @@ def open_embedder(manifest, *, threads=None):
     return archive_import('gguf_embeddings').GGUFEmbedder(manifest, threads=threads)
 
 
-def open_reranker(manifest, *, threads=None):
-    return archive_import('gguf_embeddings').GGUFReranker(manifest, threads=threads)
+def open_reranker(manifest, *, threads=None, device='cpu'):
+    return archive_import('gguf_embeddings').GGUFReranker(manifest, threads=threads, device=device)
 
 
 def physical_memory_gib():
@@ -440,11 +443,16 @@ def model_plan(memory_budget_gib, threads, bundle=None, expected=None):
         if bundle is None: reasons.append('no_verified_bundle_selected')
         elif asset not in assets: reasons.append('model_asset_not_in_verified_bundle')
         elif runtime not in assets: reasons.append('model_runtime_not_in_verified_bundle')
+        else:
+            locked=[entry['sha256'] for entry in model['files'] if entry['path'].endswith(('.gguf','.bin'))]
+            if len(locked)!=1 or inventory['available_asset_sha256'][asset]!=locked[0]:
+                reasons.append('model_asset_does_not_match_lock')
         choices.append({'role':model['role'],'repo':model['repo'],'asset_id':asset,'runtime_asset_id':runtime,
                         'estimated_ram_gib':model['recommended_ram_gib'],'eligible_for_review':not reasons,'reasons':reasons})
     return {'physical_memory_gib':total,'memory_budget_gib':memory_budget_gib,'threads':threads,
             'models':choices,'basis':'single_model_engineering_estimates_not_free_memory_or_runtime_qualification',
-            'accelerator':'not_probed','automatic_install_or_promotion':False,'external_effects':False}
+            'accelerator':'not_probed','unprofiled_reranker':'reranker' in assets,
+            'automatic_install_or_promotion':False,'external_effects':False}
 
 
 @contextmanager
@@ -530,19 +538,23 @@ def rerank_candidates(collection, query, hits, reranker, *, limit=10, min_score=
             'scores':'model_logits_not_probabilities','external_effects':False}
 
 
-def model_rerank(data, query, collection, bundle, expected, limit=10, candidate_limit=20, threads=None, min_score=None):
+def model_rerank(data, query, collection, bundle, expected, limit=10, candidate_limit=20, threads=None, min_score=None, device='cpu'):
     if type(candidate_limit) is not int or not 1 <= candidate_limit <= 50 or type(limit) is not int or not 1 <= limit <= candidate_limit:
         raise ValueError('invalid_rerank_limits')
+    if device not in ('cpu','metal'):raise ValueError('unsupported_model_device')
     manifest, fingerprint = verified_model_bundle(bundle, expected)
     with selected_collections(data,[collection]) as selected:
         c=selected[0][1]
         provider=open_embedder(manifest) if threads is None else open_embedder(manifest,threads=threads)
         with provider as encoder:
             hits=c.search(query,candidate_limit,graph=False,encoder=encoder,model=fingerprint)['hits']
-        provider=open_reranker(manifest) if threads is None else open_reranker(manifest,threads=threads)
+        options={}
+        if threads is not None:options['threads']=threads
+        if device!='cpu':options['device']=device
+        provider=open_reranker(manifest,**options)
         with provider as reranker:
             result=rerank_candidates(c,query,hits,reranker,limit=limit,min_score=min_score)
-    return {'scope':'knowledge:'+collection,'model_sha256':fingerprint,**result}
+    return {'scope':'knowledge:'+collection,'model_sha256':fingerprint,'reranker_device':device,**result}
 
 
 def model_generate(bundle, expected, consumer, tier, prompt_file, allow_commandline_prompt):
@@ -840,6 +852,7 @@ def main(argv=None):
         if command=='model-rerank':
             item.add_argument('query');item.add_argument('--collection',required=True);item.add_argument('--limit',type=int,default=10)
             item.add_argument('--candidate-limit',type=int,default=20);item.add_argument('--min-score',type=float)
+            item.add_argument('--device',choices=('cpu','metal'),default='cpu')
         if command=='model-generate':
             item.add_argument('--consumer',required=True,choices=tuple(config()['modules']));item.add_argument('--tier',choices=('scout','general','deep'),default='scout')
             item.add_argument('--prompt-file',required=True);item.add_argument('--allow-commandline-prompt',action='store_true')
@@ -909,7 +922,7 @@ def main(argv=None):
         elif args.command=='model-plan':result=model_plan(args.memory_budget_gib,args.threads,args.bundle,args.expect_manifest)
         elif args.command=='model-embed':result=model_embed(data,args.collection,args.bundle,args.expect_manifest,args.threads)
         elif args.command=='model-search':result=model_search(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit,args.threads)
-        elif args.command=='model-rerank':result=model_rerank(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit,args.candidate_limit,args.threads,args.min_score)
+        elif args.command=='model-rerank':result=model_rerank(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit,args.candidate_limit,args.threads,args.min_score,args.device)
         elif args.command=='model-generate':result=model_generate(args.bundle,args.expect_manifest,args.consumer,args.tier,args.prompt_file,args.allow_commandline_prompt)
         elif args.command=='graph':
             result=graph(data,args.collection,args.archive_catalogue,args.archive_query,args.links,args.expect_links)

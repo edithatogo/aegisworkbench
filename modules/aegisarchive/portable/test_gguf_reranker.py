@@ -31,6 +31,15 @@ class RerankerContract(unittest.TestCase):
             with self.assertRaises(ValueError): self.reranker.rerank(query,docs)
         self.reranker._request.assert_not_called()
 
+    def test_long_candidate_list_uses_bounded_batches_and_global_indices(self):
+        self.reranker._request = Mock(side_effect=[
+            {'results':[{'index':i,'relevance_score':float(i)} for i in range(4)]},
+            {'results':[{'index':i,'relevance_score':float(i+4)} for i in range(3)]}])
+        result=self.reranker.rerank('question',[f'document {i}' for i in range(7)])
+        self.assertEqual([row['index'] for row in result],list(reversed(range(7))))
+        self.assertEqual([len(call.args[2]['documents']) for call in self.reranker._request.call_args_list],[4,3])
+        self.assertTrue(all(call.args[2]['return_documents'] is False for call in self.reranker._request.call_args_list))
+
 
 if __name__ == '__main__':
     unittest.main()

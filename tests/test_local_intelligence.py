@@ -87,5 +87,20 @@ class LocalIntelligence(unittest.TestCase):
             with self.assertRaises(ValueError):w.model_plan(float('nan'),2)
             opened.assert_not_called()
 
+    def test_budget_planner_requires_the_locked_model_hash(self):
+        manifest=self.root/'manifest.json'
+        item={'schema_version':1,'assets':[{'id':'bge','entrypoint':'model.gguf'},
+                                           {'id':'llama_server','entrypoint':'server'}],
+              'files':{'runtime/bge/model.gguf':{'sha256':'0'*64},
+                       'runtime/llama_server/server':{'sha256':'1'*64}}}
+        manifest.write_text(json.dumps(item))
+        with patch.object(w,'physical_memory_gib',return_value=8),patch.object(w,'verified_model_bundle',return_value=(manifest,'a'*64)):
+            candidate=lambda:next(row for row in w.model_plan(2,2,self.root,'b'*64)['models'] if row['role']=='embeddings')
+            self.assertIn('model_asset_does_not_match_lock',candidate()['reasons'])
+            locked=next(row for row in w.models()['locked_models'] if row['role']=='embeddings')
+            item['files']['runtime/bge/model.gguf']['sha256']=next(f['sha256'] for f in locked['files'] if f['path'].endswith('.gguf'))
+            manifest.write_text(json.dumps(item))
+            self.assertTrue(candidate()['eligible_for_review'])
+
 
 if __name__=='__main__':unittest.main()

@@ -20,11 +20,13 @@ class GGUFEmbedder:
     connection, ignoring proxy environment variables. OS egress policy is supplied
     by the operator during strict offline qualification.
     """
-    def __init__(self, manifest, startup_timeout=120, *, threads=None, task='embedding'):
+    def __init__(self, manifest, startup_timeout=120, *, threads=None, task='embedding', device='cpu'):
         if threads is not None and (type(threads) is not int or not 1 <= threads <= 64):
             raise ValueError('invalid_model_thread_budget')
         if task not in ('embedding', 'reranking'):
             raise ValueError('invalid_model_task')
+        if device not in ('cpu','metal') or (device != 'cpu' and task != 'reranking'):
+            raise ValueError('unsupported_model_device')
         self.tools = LocalTools(manifest)
         executable = self.tools.asset('llama_server')
         model = self.tools.asset('bge' if task == 'embedding' else 'reranker')
@@ -34,8 +36,8 @@ class GGUFEmbedder:
         self.log = tempfile.TemporaryFile()
         command = [str(executable), '-m', str(model),
             '--embedding' if task == 'embedding' else '--reranking', '--pooling', 'cls' if task == 'embedding' else 'rank', '--host', LOOPBACK_HOST,
-            '--port', str(self.port), '--offline', '-c', '512', '-ngl', '0',
-            '--device', 'none', '--no-repack']
+            '--port', str(self.port), '--offline', '-c', '512', '-ngl', '0' if device=='cpu' else '99',
+            '--device', 'none' if device=='cpu' else 'MTL0', '--no-repack']
         if threads is not None:
             command.extend(['-t', str(threads), '-tb', str(threads)])
         self.process = subprocess.Popen(command,
@@ -102,26 +104,31 @@ class GGUFEmbedder:
 
 class GGUFReranker(GGUFEmbedder):
     """Score only explicitly selected candidate passages on loopback."""
-    def __init__(self, manifest, startup_timeout=120, *, threads=None):
-        super().__init__(manifest, startup_timeout, threads=threads, task='reranking')
+    def __init__(self, manifest, startup_timeout=120, *, threads=None, device='cpu'):
+        super().__init__(manifest, startup_timeout, threads=threads, task='reranking', device=device)
 
     def rerank(self, query, documents):
         if (not isinstance(query, str) or not query.strip() or len(query) > 4096
                 or not isinstance(documents, list) or not 1 <= len(documents) <= 50
                 or any(not isinstance(text, str) or not text.strip() or len(text) > 16384 for text in documents)):
             raise ValueError('invalid_reranking_input')
-        response = self._request('POST', '/reranking', {'query':query, 'documents':documents, 'return_documents':False})
-        rows = response.get('results') if isinstance(response, dict) else None
-        if not isinstance(rows, list) or len(rows) != len(documents):
-            raise ValueError('invalid_reranker_response')
         scores = []
-        for row in rows:
-            if not isinstance(row, dict): raise ValueError('invalid_reranker_response')
-            index, score = row.get('index'), row.get('relevance_score')
-            if (type(index) is not int or not 0 <= index < len(documents)
-                    or type(score) not in (int, float) or not math.isfinite(score)):
+        # Keep each HTTP request bounded; a long list must not turn the 30-second
+        # per-request deadline into a timeout for otherwise processable inputs.
+        for offset in range(0,len(documents),4):
+            batch=documents[offset:offset+4]
+            response = self._request('POST', '/reranking', {'query':query, 'documents':batch, 'return_documents':False})
+            rows = response.get('results') if isinstance(response, dict) else None
+            if not isinstance(rows,list) or len(rows)!=len(batch):
                 raise ValueError('invalid_reranker_response')
-            scores.append({'index':index,'score':score})
-        if len({row['index'] for row in scores}) != len(documents):
-            raise ValueError('invalid_reranker_response')
+            chunk=[]
+            for row in rows:
+                if not isinstance(row,dict):raise ValueError('invalid_reranker_response')
+                index,score=row.get('index'),row.get('relevance_score')
+                if (type(index) is not int or not 0<=index<len(batch)
+                        or type(score) not in (int,float) or not math.isfinite(score)):
+                    raise ValueError('invalid_reranker_response')
+                chunk.append({'index':offset+index,'score':score})
+            if len({row['index'] for row in chunk})!=len(batch):raise ValueError('invalid_reranker_response')
+            scores.extend(chunk)
         return sorted(scores, key=lambda row:(-row['score'],row['index']))
