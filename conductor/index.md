@@ -1,0 +1,30 @@
+# Aegis Workbench Conductor
+
+This is the project context for the repository root. It covers Workbench
+integration, shared workflows and acceptance across the four modules.
+
+## Definition
+
+- [Product Definition](./product.md)
+- [Product Guidelines](./product-guidelines.md)
+- [Tech Stack](./tech-stack.md)
+
+## Workflow
+
+- [Workflow](./workflow.md)
+- [Code Style Guides](./code_styleguides/)
+- [Verification](./verification.md)
+
+## Tracks
+
+- [Tracks Registry](./tracks.md)
+- [Tracks Directory](./tracks/)
+- [Workbench delivery roadmap](./plan.md)
+- [Beta acceptance ledger](./beta-readiness.md)
+
+## Module planning
+
+- [Archive Conductor](../modules/aegisarchive/conductor/index.md)
+- [Knowledge plan](../modules/aegis-knowledge/conductor/plan.md)
+- [Motion Conductor](../modules/aegis-motion/conductor/index.md)
+- [Forge plan](../modules/aegis-forge/conductor/plan.md)
