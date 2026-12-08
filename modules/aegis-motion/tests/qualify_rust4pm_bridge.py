@@ -4,6 +4,7 @@ import copy
 from datetime import datetime
 import json
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -122,6 +123,19 @@ def qualify(executable, expected_hash):
         xml = pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(source))
         returned = json.loads(pipe(exe,['roundtrip-ocel','xml','json'],xml))
         require(ocel_content(source) == ocel_content(returned),'ocel_semantic_mismatch')
+        sqlite_source = copy.deepcopy(source)
+        sqlite_source['eventTypes'][0]['attributes'] = [a for a in sqlite_source['eventTypes'][0]['attributes'] if a['name'] != 'ok']
+        for event in sqlite_source['events']:
+            event['attributes'] = [a for a in event['attributes'] if a['name'] != 'ok']
+        sqlite_bytes = pipe(exe,['roundtrip-ocel','json','sqlite'],motion.encoded(sqlite_source))
+        with sqlite3.connect(':memory:') as db:
+            db.deserialize(sqlite_bytes)
+            require([db.execute('SELECT COUNT(*) FROM "'+name+'"').fetchone()[0] for name in
+                     ('event','object','event_object','object_object')] == [2,2,3,1],'sqlite_identity_or_link_mismatch')
+        sqlite_returned = json.loads(pipe(exe,['roundtrip-ocel','sqlite','json'],sqlite_bytes))
+        require(ocel_content(sqlite_source) == ocel_content(sqlite_returned),'sqlite_semantic_mismatch')
+        # The provider currently drops this explicit boolean on the SQLite path.
+        pipe(exe,['roundtrip-ocel','json','sqlite'],motion.encoded(source),accepted=False)
         missing = copy.deepcopy(source); missing['events'][0]['relationships'][0]['objectId'] = 'missing'
         pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(missing),accepted=False)
         empty = copy.deepcopy(source); empty['eventTypes'][0]['attributes'].append({'name':'empty','type':'string'})
@@ -132,7 +146,8 @@ def qualify(executable, expected_hash):
                 'missing_censored_tied_held':True,'cli_result_matches':True,
                 'xes':'multi-case scalar attributes, Unicode, xes.gz and lifecycle',
                 'ocel':'typed JSON/XML, qualified event-object and object-object links',
-                'dangling_link_refused':True,'lossy_empty_string_refused':True}
+                'ocel_sqlite':'selected string, integer, float and time attributes and qualified links',
+                'dangling_link_refused':True,'lossy_empty_string_refused':True,'lossy_sqlite_boolean_refused':True}
 
 
 def main():

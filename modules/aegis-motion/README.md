@@ -301,13 +301,14 @@ not global optimality, the reference model's validity, case closure or causation
 Review identity is caller-attested. Labels travel through stdin, not arguments.
 
 The bridge also accepts `roundtrip-xes xes xes.gz` (and the reverse) or
-`roundtrip-ocel json xml` (and the reverse), reading stdin and writing stdout.
+`roundtrip-ocel` between JSON, XML and SQLite, reading stdin and writing stdout.
 It verifies the imported provider object against a second import and checks OCEL
 type declarations, identities and links. This is not a complete schema validator:
 content discarded during the provider's initial import is outside that check.
-In particular, the current Rust4PM XML path changes empty strings to null; the
-bridge refuses that loss. The native fictional gate checks typed scalar values,
-Unicode, time, lifecycle, multiple cases and qualified object relationships:
+In particular, the current Rust4PM XML path changes empty strings to null and
+its SQLite path drops a tested boolean attribute; the bridge refuses these losses.
+The native fictional gate checks typed scalar values, Unicode, time, lifecycle,
+multiple cases and qualified object relationships:
 
 ```sh
 python tests/qualify_rust4pm_bridge.py --executable /absolute/path/to/aegis-motion-rust4pm-bridge \
@@ -318,6 +319,12 @@ The subprocess is trusted code, not sandboxed; its timeout and output bound do
 not confine memory, child processes or external effects. Review and qualify the
 selected binary and reference before use. Full format coverage, authenticated
 provider build provenance and other target platforms remain open.
+
+The bridge is **not qualified for deployment or real data**: its locked Rust4PM
+dependencies currently have unresolved RustSec advisories for `quick-xml` and
+bundled SQLite. The exact audit and dependency constraints are recorded in
+[verification](conductor/verification.md). Fictional known-answer results do not
+clear this security blocker; do not suppress it to obtain a passing gate.
 
 [Dapane](https://github.com/edithatogo/dapane) owns quotation and valuation.
 `dapane-evaluate` consumes a caller-reviewed bundle containing an explicit

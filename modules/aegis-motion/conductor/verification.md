@@ -288,3 +288,37 @@ passed. Portable temporary-directory selection replaces two macOS-only test path
 this does not constitute Windows native acceptance. Older data is not recovered
 automatically outside the explicitly selected lookback. The complete Motion suite
 then passed 28 tests on repository-local Python 3.15.2.
+
+## OCEL SQLite experiment and dependency blocker — 9 December 2026
+
+The later bridge build enabled Rust4PM's SQLite feature and passed a fictional
+JSON → SQLite → JSON roundtrip for string, integer, float and time attributes,
+event/object identities and qualified relationships; an independent in-memory
+SQLite read confirmed two events, two objects, three event/object links and one
+object/object link. A tested boolean was dropped on that provider path. The
+bridge compares the normalized imported object after reimport and refuses the
+loss; XML empty-string loss and dangling links remain refused. This is limited
+profile evidence, not full OCEL conformance. The new selected binary SHA-256 was
+`d8541aa10ea45185547d10fc8dd35c0b74d677d1e7818b0e0954512d309dd3e2`;
+`~/.aegis-workbench/evaluations/motion-rust4pm-20261209/synthetic-sqlite-receipt.json`
+has SHA-256 `0b70a2656c95b8e66dea28d58f01865bf05990320d10c5c46ebf38c7a17cfd47`.
+
+`cargo audit --file Cargo.lock` failed with three vulnerabilities: quick-xml
+0.37.5 [RUSTSEC-2026-0194](https://rustsec.org/advisories/RUSTSEC-2026-0194)
+and [RUSTSEC-2026-0195](https://rustsec.org/advisories/RUSTSEC-2026-0195), and
+bundled libsqlite3-sys 0.36.0
+[RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459). It also
+reported chrono 0.4.45 unmaintained. The pinned Rust4PM source requires the
+quick-xml 0.37 line and rusqlite 0.38, which brings libsqlite3-sys 0.36; moving to
+the advisory's fixed versions needs a compatible provider update and renewed
+interoperability checks. No advisory was suppressed. The audit used advisory DB
+revision `35cac1c5054654c38bccc4e77818412dd03f1f3d` and lock SHA-256
+`dcdb4f9772de612546bfda2e4e6343b0fdebd3ce28d607a5c9177afc73d728e5`.
+The failed machine-readable receipt SHA-256 is
+`621bf2788d396a92fb568ab37f3eab81784dc1a04aa900203d299da28a60397b`
+at `~/.aegis-workbench/evaluations/motion-rust4pm-20261209/dependency-audit.json`.
+This is a release/promotion blocker, not an operational approval. The branch
+remains local; native provider inputs used here were fictional. After this
+experiment, the complete 28-test Motion suite passed in 6.597 seconds on
+repository-local Python 3.15.2; the native bridge harness also passed its
+fictional known answers while retaining the failed dependency audit.

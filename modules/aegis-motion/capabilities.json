@@ -103,13 +103,13 @@
     },
     {
       "id": "rust4pm-petri-conformance",
-      "status": "native_macos_synthetic_known_answers_only",
-      "scope": "caller-attested ordinary Petri-net reference and selected current revision; checked alignment path and costs, censored or ambiguous cases held; no claim of optimality proof, model validity, real workflow or other device acceptance"
+      "status": "blocked_dependency_advisories_synthetic_known_answers_only",
+      "scope": "caller-attested ordinary Petri-net reference and selected current revision; checked alignment path and costs, censored or ambiguous cases held; unresolved dependency advisories block promotion, with no claim of optimality proof, model validity, real workflow or other device acceptance"
     },
     {
       "id": "rust4pm-exchange-roundtrips",
-      "status": "native_macos_selected_synthetic_profiles_only",
-      "scope": "fictional multi-case XES/XES.GZ and typed OCEL JSON/XML with qualified links; reject known empty-string loss and dangling links; not full schema or format conformance"
+      "status": "blocked_dependency_advisories_synthetic_known_answers_only",
+      "scope": "fictional multi-case XES/XES.GZ and selected OCEL JSON/XML/SQLite with qualified links; reject known empty-string, SQLite boolean and dangling-link losses; unresolved dependency advisories block promotion; not full format conformance"
     },
     {
       "id": "dapane-explicit-usage-costing",
@@ -146,7 +146,7 @@
       "source_commit": "85179f2aa80ba0be2bc0855c6c21d771c58264c9",
       "version": "0.6.0",
       "license": "MIT OR Apache-2.0",
-      "status": "native_macos_fictional_alignment_and_selected_roundtrips_passed_other_platforms_unqualified"
+      "status": "blocked_dependency_advisories_despite_macos_fictional_known_answers"
     },
     {
       "name": "Dapane",

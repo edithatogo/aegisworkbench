@@ -119,6 +119,34 @@ fn validate_ocel(log: &OCEL) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn normalize_ocel(log: &mut OCEL) {
+    log.event_types.sort_by(|a, b| a.name.cmp(&b.name));
+    log.object_types.sort_by(|a, b| a.name.cmp(&b.name));
+    for typ in log
+        .event_types
+        .iter_mut()
+        .chain(log.object_types.iter_mut())
+    {
+        typ.attributes.sort_by(|a, b| a.name.cmp(&b.name));
+    }
+    log.events.sort_by(|a, b| a.id.cmp(&b.id));
+    for event in &mut log.events {
+        event.attributes.sort_by(|a, b| a.name.cmp(&b.name));
+        event
+            .relationships
+            .sort_by(|a, b| (&a.object_id, &a.qualifier).cmp(&(&b.object_id, &b.qualifier)));
+    }
+    log.objects.sort_by(|a, b| a.id.cmp(&b.id));
+    for object in &mut log.objects {
+        object
+            .attributes
+            .sort_by(|a, b| (&a.name, a.time).cmp(&(&b.name, b.time)));
+        object
+            .relationships
+            .sort_by(|a, b| (&a.object_id, &a.qualifier).cmp(&(&b.object_id, &b.qualifier)));
+    }
+}
+
 fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut raw = Vec::new();
@@ -195,15 +223,18 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
         }
         [op, from, to]
             if op == "roundtrip-ocel"
-                && ["json", "xml"].contains(&from.as_str())
-                && ["json", "xml"].contains(&to.as_str()) =>
+                && ["json", "xml", "sqlite"].contains(&from.as_str())
+                && ["json", "xml", "sqlite"].contains(&to.as_str()) =>
         {
             let log = OCEL::import_from_bytes(&raw, from)?;
             validate_ocel(&log)?;
             let output = log.export_to_bytes(to)?;
-            let returned = OCEL::import_from_bytes(&output, to)?;
+            let mut returned = OCEL::import_from_bytes(&output, to)?;
             validate_ocel(&returned)?;
-            if log != returned {
+            let mut original = log;
+            normalize_ocel(&mut original);
+            normalize_ocel(&mut returned);
+            if original != returned {
                 return Err("OCEL roundtrip changed the imported log".into());
             }
             Ok(output)

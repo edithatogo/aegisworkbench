@@ -283,5 +283,5 @@ suite and the selected Knowledge–Motion–Forge exactly-once synthetic journey
 The latter took 7.747 seconds. No personal observation was collected. Exact
 provider binaries, source pins, fictional native receipts, the public one-person
 boundary baseline and the remaining standards and target-device limits are in
-`modules/aegis-motion/conductor/verification.md`. The only subsequent changes in
-this closeout are Conductor records; implementation code is unchanged.
+`modules/aegis-motion/conductor/verification.md`. A subsequent Rust4PM SQLite
+interchange experiment and its security audit are recorded there separately.
