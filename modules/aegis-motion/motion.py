@@ -639,19 +639,29 @@ def observe_activitywatch(root, session, expected, selection, actor, provider_ve
                     primary=list(document['events']);late=list(document.get('late_observations',[]))
                     corrections=list(document.get('corrections',[]))
                     known={event['id']:event for event in primary+late};additions=0
+                    coverage=defaultdict(list)
+                    for event in primary+late:
+                        if event['source']=='activitywatch':
+                            coverage[event['id'].rsplit(':',1)[0]].append((instant(event['at']),instant(event['until'])))
                     corrected_sources={entry['event_id'].rsplit(':',1)[0] for entry in corrections
                                        if entry['event_id'] in known and known[entry['event_id']]['source']=='activitywatch'}
                     for event in acquired['events']:
-                        previous=known.get(event['id'])
-                        if previous is not None:
-                            if previous!=event:raise ValueError("provider event changed; review source before continuing")
+                        source_id=event['id'].rsplit(':',1)[0]
+                        uncovered=difference([(instant(event['at']),instant(event['until']))],coverage[source_id])
+                        if not uncovered:
                             continue
-                        if event['id'].rsplit(':',1)[0] in corrected_sources:
+                        if source_id in corrected_sources:
                             raise ValueError("provider event with reviewed correction requires review")
-                        if instant(event['at'])<instant(document['snapshot_at']) or instant(event['at'])<instant(primary[-1]['at']):
-                            late.append(event)
-                        else:primary.append(event)
-                        known[event['id']]=event;additions+=1
+                        for left,right in uncovered:
+                            identifier=source_id+':'+digest((left.isoformat()+right.isoformat()).encode())[:16]
+                            piece={**event,'id':identifier,'at':left.isoformat().replace('+00:00','Z'),
+                                   'until':right.isoformat().replace('+00:00','Z')}
+                            if identifier in known:
+                                raise ValueError("provider interval identity collision; review source")
+                            if left<instant(document['snapshot_at']) or left<instant(primary[-1]['at']):
+                                late.append(piece)
+                            else:primary.append(piece)
+                            known[identifier]=piece;coverage[source_id].append((left,right));additions+=1
                 changed=document is None or additions>0 or merged_sources!=source_events
                 if changed:
                     provenance={'provider':'ActivityWatch','operator_declared_version':provider_version,

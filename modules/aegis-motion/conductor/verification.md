@@ -275,3 +275,16 @@ does not consume a Motion process model. Its success is not a domain simulation,
 model validation, calibration or intervention result. A separate synthetic
 handoff preserves selected source events, assumptions, hashes and censoring.
 The complete Motion suite passed 27 tests on repository-local Python 3.15.2.
+
+## Sliding-lookback repair — 9 December 2026
+
+A focused synthetic loopback reproduction showed that moving the lookback window
+could append overlapping slices of one unchanged provider event on successive
+polls. The collector now subtracts previously recorded intervals for that source
+identity and appends only uncovered portions. The reproducer failed before the
+repair and passed afterward, including a source event whose endpoint is initially
+beyond the poll horizon. Existing late-arrival, correction and conflict tests also
+passed. Portable temporary-directory selection replaces two macOS-only test paths;
+this does not constitute Windows native acceptance. Older data is not recovered
+automatically outside the explicitly selected lookback. The complete Motion suite
+then passed 28 tests on repository-local Python 3.15.2.

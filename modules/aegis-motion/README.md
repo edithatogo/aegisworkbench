@@ -203,8 +203,8 @@ python motion.py observe-activitywatch /private/window.json --session study \
 The foreground command stops at the selected end or poll limit. Each committed
 revision preserves its predecessor, selected source identity and minimised source
 intervals; repeated observations are deduplicated and late ones are appended.
-Increasing event duration can add overlapping evidence, which interval accounting
-unions. A changed state, shifted start, shrinking interval or new version of a
+Moving lookbacks and increasing durations append only previously unrecorded parts
+of each source event. A changed state, shifted start, shrinking interval or new version of a
 reviewed correction stops for review; source omission is not treated as deletion.
 No window titles, app names, URLs or typed content are retained. Coverage remains
 unknown; silence is not evidence of idleness or completion.
@@ -212,6 +212,8 @@ unknown; silence is not evidence of idleness or completion.
 Resume with the same selection, actor, provider version, port and lookback, and
 the latest `--expect-revision`. An interrupted or failed call may have committed
 earlier polls: inspect `health-session` and reconcile the head before continuing.
+Data arriving before the selected lookback remains outside that poll, and coverage
+is not assumed.
 The existing 100-revision/session and 10,000-event bounds apply. Start a new
 explicit session when a bound is reached; no rotation or data deletion is automatic.
 This path has synthetic loopback acceptance only; actual ActivityWatch watcher,

@@ -19,7 +19,7 @@ def obs(identifier,at,until,state,actor='analyst'):
 
 class TaskReview(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory(dir='/private/tmp');self.addCleanup(self.tmp.cleanup)
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name).resolve()
         doc={'schema_version':motion.SCHEMA,'events':[obs('a','00:00','00:10','active'),
             obs('idle','00:10','00:12','idle'),obs('b','00:12','00:20','focus'),

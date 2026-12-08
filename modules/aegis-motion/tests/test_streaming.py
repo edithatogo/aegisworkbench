@@ -23,7 +23,7 @@ def item(identifier,at,until,state='active'):
 
 class LateAndContinuous(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory(dir='/private/tmp')
+        self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name).resolve()
 
@@ -136,6 +136,30 @@ class LateAndContinuous(unittest.TestCase):
                 receipt=json.loads(p.stdout);self.assertEqual(receipt['new_events'],1)
                 doc=motion.load_session(self.root/'data','study',receipt['revision'])
                 self.assertNotIn('PRIVATE SENTINEL',json.dumps(doc))
+            finally:server.shutdown();thread.join()
+
+    def test_sliding_lookback_does_not_duplicate_already_recorded_intervals(self):
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self,*args):pass
+            def do_GET(self):
+                if urlsplit(self.path).path=='/api/0/buckets/demo':payload={'id':'demo','type':'afkstatus'}
+                else:payload=[{'id':1,'timestamp':'2026-01-01T09:00:02Z','duration':18,
+                               'data':{'status':'not-afk'}}]
+                self.send_response(200);self.end_headers();self.wfile.write(json.dumps(payload).encode())
+        with HTTPServer(('127.0.0.1',0),Handler) as server:
+            thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+            try:
+                selection={'buckets':['demo'],'start':'2026-01-01T09:00:00Z','end':'2026-01-01T09:01:00Z'}
+                ticks=iter(datetime.fromisoformat(x.replace('Z','+00:00')) for x in
+                           ['2026-01-01T09:00:10Z','2026-01-01T09:00:20Z','2026-01-01T09:00:25Z'])
+                result=motion.observe_activitywatch(self.root,'study','none',selection,'analyst','test',server.server_port,
+                    poll_seconds=1,max_polls=3,lookback_seconds=5,clock=lambda:next(ticks),sleep=lambda _:None)
+                doc=motion.load_session(self.root,'study',result['revision'])
+                intervals=sorted((e['at'],e['until']) for e in doc['events']+doc['late_observations'])
+                self.assertEqual(intervals,[('2026-01-01T09:00:02Z','2026-01-01T09:00:10Z'),
+                                            ('2026-01-01T09:00:10Z','2026-01-01T09:00:20Z')])
+                self.assertEqual(result['new_events'],2)
+                self.assertEqual(motion.session_health(self.root,'study')['revisions'],2)
             finally:server.shutdown();thread.join()
 
 
