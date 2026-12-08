@@ -217,6 +217,10 @@
   *Status: In progress. Documentation slice; migration and action qualification remain with existing owners.*
   *Link: [./tracks/consolidation_cli_parity_20261129/index.md](./tracks/consolidation_cli_parity_20261129/index.md)*
 
+- [~] **Track: Archive console parity**
+  *Status: In progress. Profile, lifecycle, diagnostics and viewer command verification.*
+  *Link: [./tracks/archive_console_parity_20261208/index.md](./tracks/archive_console_parity_20261208/index.md)*
+
 ---
 
 - [x] **Track: Aegis Study macOS pilot**

@@ -1,0 +1,2 @@
+{"ts":"2026-12-08T08:42:41Z","kind":"gate_authorized","gate":"G1_local","actor":"user","summary":"User requested Archive GUI/CLI parity implementation and synthetic verification."}
+{"ts":"2026-12-08T08:42:41Z","kind":"task_started","task":"T1","actor":"codex","summary":"Existing console adapter passes five fictional tests with a selected Python 3.15 interpreter; default monorepo profile validation reports python_unavailable."}

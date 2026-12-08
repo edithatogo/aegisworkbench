@@ -1,0 +1,24 @@
+# Archive console parity implementation plan
+
+## Status: IN PROGRESS
+
+- [ ] T1 Support Workbench-local Python and profile wizard fields. *(AC1)*
+  - **Files**: `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `docs/CLI.md`.
+  - **Change**: Detect the repo-local interpreter for the monorepo and expose the existing profile wizard fields through profile creation without changing existing requests. Validate using the existing profile schema and retain new-file-only output.
+  - **Verify**: `node --test --test-name-pattern='profile' tests/js/archive_console.test.js` with the repo-local Python 3.15 interpreter.
+  - **Done when**: A fictional monorepo resolves its local interpreter and valid profile edits round-trip; invalid edits are rejected.
+  - **Do not**: Write into application source during runtime, add runtime dependencies or change station controls.
+
+- [ ] T2 Add persistent viewer actions and explicit diagnostic export. *(AC1)*
+  - **Files**: `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `docs/CLI.md`.
+  - **Change**: Use the existing WARC reader for selected record navigation and fresh-path exports; provide diagnostic report export through the existing command protocol.
+  - **Verify**: `node --test --test-name-pattern='viewer|checkpoint' tests/js/archive_console.test.js` with the repo-local Python 3.15 interpreter.
+  - **Done when**: Fictional WARC selection, filtering, history and download work, and report export preserves its contents and refuses overwrite.
+  - **Do not**: Add another archive reader, execute captured content or weaken integrity checks.
+
+- [ ] T3 Verify lifecycle and reconcile the action map. *(AC1, AC2, AC3)*
+  - **Files**: `tests/js/archive_console.test.js`, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`, root `conductor/verification.md`.
+  - **Change**: Extend fictional end-to-end coverage for explicit capture routes, recovery and terminal outcomes, and update the stale action map to cite the actual CLI and remaining gaps.
+  - **Verify**: Run `node --test tests/js/archive_console.test.js`, the Archive `scripts/gate.py test` and `scripts/gate.py leak` gates, `cli/test_station_hardening.py`, the three CLI `--help` checks, profile validation and the root cross-module acceptance on the committed source.
+  - **Done when**: Requested actions have command-level evidence and all applicable checks are recorded with the runtime and remaining native or hosted limits.
+  - **Do not**: Test real targets, relax gate thresholds, or claim target-device acceptance from local fixtures.
