@@ -286,3 +286,7 @@ and editable environment. Those paths can resolve profile schemas differently,
 and a source distribution can include vendored files absent from the wheel.
 Verify the vendored notice and exercise relocation with the moved interpreter;
 generated virtual-environment scripts retain their original paths.
+
+## Windows fixture teardown
+
+A capture fixture can retain a writer lock after its client is deliberately terminated. On Windows, stop and await the owned station before removing that fixture's directory; deleting it first can fail with `EBUSY` and leave the test runner waiting. Keep the failure and recovery assertions intact.
