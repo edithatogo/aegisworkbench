@@ -4,6 +4,7 @@ No tool is downloaded or started automatically. Paths refer to a user-supplied
 portable bundle; optional embedding dependencies are imported only on use.
 """
 import argparse
+from collections import Counter
 import hashlib
 import json
 import math
@@ -200,12 +201,14 @@ class Memory:
         words = [_tokens(row[1]) for row in rows]
         terms = set(_tokens(query))
         average = sum(map(len, words))/len(words) or 1
+        frequencies = Counter(term for tokens in words for term in set(tokens) if term in terms)
         lexical = []
         for row, tokens in zip(rows, words):
             score = 0
+            counts = Counter(tokens)
             for term in terms:
-                count = tokens.count(term)
-                frequency = sum(term in doc for doc in words)
+                count = counts[term]
+                frequency = frequencies[term]
                 idf = math.log(1 + (len(rows)-frequency+0.5)/(frequency+0.5))
                 score += idf * count * 2.2/(count + 1.2*(0.25+0.75*len(tokens)/average))
             if score > 0:

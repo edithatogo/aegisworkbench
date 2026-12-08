@@ -13,13 +13,25 @@ _spec=importlib.util.spec_from_file_location('aegis_workbench',ROOT/'workbench.p
 w=importlib.util.module_from_spec(_spec);_spec.loader.exec_module(w)
 
 
+def evidence_passage(row,query):
+    """Select a verbatim, source-addressable extract; entailment is not inferred."""
+    terms=set(re.findall(r'\w+',query.casefold()))
+    passages=[s for s in re.split(r'(?<=[.!?])\s+|\n+',row['text'][:12000]) if s.strip()]
+    field='text' if passages else 'title'
+    quote=max(passages,key=lambda s:len(terms.intersection(re.findall(r'\w+',s.casefold()))),default=row['title'])[:1200]
+    if not quote.strip():return None
+    start=row[field].find(quote)
+    if start<0:raise ValueError('grounded_quote_not_in_source')
+    return {'quote':quote,'field':field,'start':start,'end':start+len(quote),
+            'quote_sha256':hashlib.sha256(quote.encode('utf-8')).hexdigest()}
+
+
 def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=None,model_manifest=None):
     """Extractive synthesis only; evidence passages are verbatim, not generated claims."""
     if not isinstance(query,str) or not query.strip() or len(query)>4096 or type(limit) is not int or not 1<=limit<=20:
         raise ValueError('invalid_grounded_query')
     before=w.graph(data,collections,links=links,expected=expected)
     nodes={n['id']:n for n in before['nodes']};records={};seeds=[]
-    terms=set(re.findall(r'\w+',query.casefold()))
     if bool(bundle)!=bool(model_manifest):raise ValueError('reviewed_model_bundle_required')
     model_hits={}
     if bundle:
@@ -46,10 +58,11 @@ def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=Non
     for key in chosen:
         row=records.get(key)
         if row is None:raise ValueError('missing_grounded_record')
-        # ponytail: literal bounded passage extraction; no unsupported semantic answer claims.
-        passages=[s for s in re.split(r'(?<=[.!?])\s+|\n+',row['text'][:12000]) if s.strip()]
-        quote=max(passages,key=lambda s:len(terms.intersection(re.findall(r'\w+',s.casefold()))),default=row['title'])[:1200]
-        evidence.append({'id':key,'revision':row['revision'],'uri':row['uri'],'title':row['title'],'quote':quote,'basis':'retrieval' if key in seeds else 'reviewed_or_source_link'})
+        # Literal bounded passage extraction; no unsupported semantic answer claims.
+        passage=evidence_passage(row,query)
+        if passage is None:continue
+        evidence.append({'id':key,'revision':row['revision'],'uri':row['uri'],'title':row['title'],**passage,
+                         'basis':'retrieval' if key in seeds else 'reviewed_or_source_link'})
     identity=[];mentions=[]
     for a,b in combinations(evidence,2):
         if a['uri']==b['uri'] and len(identity)<100:
@@ -60,8 +73,42 @@ def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=Non
     after=w.graph(data,collections,links=links,expected=expected)
     if any(before[k]!=after[k] for k in ('nodes','links','unresolved_source_edges')):
         raise ValueError('graph_source_changed')
-    return {'evidence':evidence,'reviewed_links':linked,'identity_candidates':identity,'relationship_candidates':mentions,
+    summary=[{'text':e['quote'],'citation':{k:e[k] for k in ('id','revision','field','start','end','quote_sha256')}} for e in evidence]
+    return {'evidence':evidence,'summary':summary,'abstained':not summary,'reviewed_links':linked,'identity_candidates':identity,'relationship_candidates':mentions,
             'basis':'extractive_current_scoped_evidence_not_generative_answer','retrieval':'shared_model_hybrid' if bundle else 'lexical','automatic_merge':False,'cross_scope_rank_calibration':False}
+
+
+def reviewed_entities(data,collections,links,expected):
+    """Project reviewed same-entity assertions; source records are never merged."""
+    if not links or not expected:raise ValueError('reviewed_links_file_required')
+    graph=w.graph(data,collections,links=links,expected=expected)
+    nodes={node['id']:node for node in graph['nodes']}
+    assertions=[edge for edge in graph['links'] if edge['basis']=='explicit_reviewed_manifest' and edge['relation']=='same_entity']
+    parent={}
+    def find(item):
+        parent.setdefault(item,item)
+        if parent[item]!=item:parent[item]=find(parent[item])
+        return parent[item]
+    for edge in assertions:
+        a,b=find(edge['source']),find(edge['target'])
+        if a!=b:parent[max(a,b)]=min(a,b)
+    groups={}
+    for item in parent:groups.setdefault(find(item),[]).append(item)
+    result=[]
+    for members in sorted((sorted(items) for items in groups.values() if len(items)>1)):
+        citations=[]
+        for edge in assertions:
+            if edge['source'] in members and edge['target'] in members:
+                citations.append({'source':{k:nodes[edge['source']][k] for k in ('id','revision')},
+                                  'target':{k:nodes[edge['target']][k] for k in ('id','revision')},
+                                  'evidence':{k:nodes[edge['evidence']][k] for k in ('id','revision')},
+                                  'manifest_sha256':edge['manifest_sha256']})
+        result.append({'members':[{k:nodes[item][k] for k in ('id','revision','scope','uri','title')} for item in members],
+                       'assertions':citations})
+    after=w.graph(data,collections,links=links,expected=expected)
+    if any(graph[k]!=after[k] for k in ('nodes','links','unresolved_source_edges')):raise ValueError('graph_source_changed')
+    return {'groups':result,'basis':'transitive_projection_of_explicit_reviewed_same_entity_links',
+            'automatic_merge':False,'external_effects':False}
 
 
 def guard(baseline,candidate,max_case_regressions=0,max_latency_ratio=2.0):

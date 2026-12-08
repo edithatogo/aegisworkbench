@@ -403,8 +403,48 @@ def models(bundle=None, expected=None):
     return result
 
 
-def open_embedder(manifest):
-    return archive_import('gguf_embeddings').GGUFEmbedder(manifest)
+def open_embedder(manifest, *, threads=None):
+    return archive_import('gguf_embeddings').GGUFEmbedder(manifest, threads=threads)
+
+
+def open_reranker(manifest, *, threads=None):
+    return archive_import('gguf_embeddings').GGUFReranker(manifest, threads=threads)
+
+
+def physical_memory_gib():
+    """A capacity observation, not a claim about memory currently available."""
+    try:
+        return os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') / 1024**3
+    except (AttributeError, OSError, ValueError):
+        return None
+
+
+def model_plan(memory_budget_gib, threads, bundle=None, expected=None):
+    """Compare explicit budgets to the existing engineering estimates; do not start anything."""
+    if (type(memory_budget_gib) not in (int, float) or not math.isfinite(memory_budget_gib)
+            or memory_budget_gib <= 0 or type(threads) is not int or not 1 <= threads <= 64):
+        raise ValueError('invalid_model_resource_budget')
+    total = physical_memory_gib()
+    if total is not None and memory_budget_gib > total:
+        raise ValueError('model_budget_exceeds_observed_physical_memory')
+    inventory = models(bundle, expected)
+    assets = set(inventory.get('available_asset_ids', []))
+    asset_for = {'embeddings':'bge','transcription':'whisper_model', 'scout':'scout', 'general':'general', 'deep':'deep'}
+    choices = []
+    for model in inventory['locked_models']:
+        asset = asset_for.get(model['role'])
+        runtime = {'embeddings':'llama_server','transcription':'whisper'}.get(model['role'],'llama')
+        reasons = []
+        if total is None: reasons.append('physical_memory_unknown')
+        if model['recommended_ram_gib'] > memory_budget_gib: reasons.append('estimate_exceeds_budget')
+        if bundle is None: reasons.append('no_verified_bundle_selected')
+        elif asset not in assets: reasons.append('model_asset_not_in_verified_bundle')
+        elif runtime not in assets: reasons.append('model_runtime_not_in_verified_bundle')
+        choices.append({'role':model['role'],'repo':model['repo'],'asset_id':asset,'runtime_asset_id':runtime,
+                        'estimated_ram_gib':model['recommended_ram_gib'],'eligible_for_review':not reasons,'reasons':reasons})
+    return {'physical_memory_gib':total,'memory_budget_gib':memory_budget_gib,'threads':threads,
+            'models':choices,'basis':'single_model_engineering_estimates_not_free_memory_or_runtime_qualification',
+            'accelerator':'not_probed','automatic_install_or_promotion':False,'external_effects':False}
 
 
 @contextmanager
@@ -433,19 +473,76 @@ def selected_collections(data, names, *, read_only=True):
 
 
 
-def model_embed(data, collections, bundle, expected):
+def model_embed(data, collections, bundle, expected, threads=None):
     manifest, fingerprint = verified_model_bundle(bundle, expected)
-    with selected_collections(data,collections,read_only=False) as selected, open_embedder(manifest) as encoder:
-        # One managed model process per invocation. No shared cross-scope vector cache.
-        result = [{'collection':name, **c.embed(encoder=encoder, model=fingerprint)} for name,c in selected]
+    with selected_collections(data,collections,read_only=False) as selected:
+        provider = open_embedder(manifest) if threads is None else open_embedder(manifest,threads=threads)
+        with provider as encoder:
+            # One managed model process per invocation. No shared cross-scope vector cache.
+            result = [{'collection':name, **c.embed(encoder=encoder, model=fingerprint)} for name,c in selected]
     return {'collections':result,'model_sha256':fingerprint,'native_qualification':'not_established_by_invocation'}
 
 
-def model_search(data, query, collections, bundle, expected, limit=10):
+def model_search(data, query, collections, bundle, expected, limit=10, threads=None):
     manifest, fingerprint = verified_model_bundle(bundle, expected)
-    with selected_collections(data,collections) as selected, open_embedder(manifest) as encoder:
-        scopes = [{'scope':'knowledge:'+name,**c.search(query,limit,encoder=encoder,model=fingerprint)} for name,c in selected]
+    with selected_collections(data,collections) as selected:
+        provider = open_embedder(manifest) if threads is None else open_embedder(manifest,threads=threads)
+        with provider as encoder:
+            scopes = [{'scope':'knowledge:'+name,**c.search(query,limit,encoder=encoder,model=fingerprint)} for name,c in selected]
     return {'scopes':scopes,'model_sha256':fingerprint,'ranking':'per_scope_not_cross_corpus_calibrated','external_effects':False}
+
+
+def rerank_candidates(collection, query, hits, reranker, *, limit=10, min_score=None):
+    """Reorder current search candidates only, retaining their Knowledge identities."""
+    if (not isinstance(query,str) or not query.strip() or len(query)>4096
+            or type(limit) is not int or not 1 <= limit <= 50 or not isinstance(hits,list) or len(hits)>50
+            or (min_score is not None and (type(min_score) not in (int,float) or not math.isfinite(min_score)))):
+        raise ValueError('invalid_rerank_request')
+    before = collection.active()
+    if len({h['id'] for h in hits}) != len(hits): raise ValueError('duplicate_rerank_candidate')
+    documents = []
+    for hit in hits:
+        record = before.get(hit['id'])
+        if record is None or record['revision'] != hit['revision']:
+            raise ValueError('rerank_candidate_not_current')
+        text = record['title'] + '\n' + record['text']
+        documents.append(text[:1600])
+    scores = reranker.rerank(query,documents) if documents else []
+    if (not isinstance(scores,list) or len(scores)!=len(hits)
+            or any(not isinstance(row,dict) or set(row)!={'index','score'} or type(row['index']) is not int
+                   or not 0<=row['index']<len(hits) or type(row['score']) not in (int,float)
+                   or not math.isfinite(row['score']) for row in scores)
+            or len({row['index'] for row in scores})!=len(hits)):
+        raise ValueError('invalid_reranker_response')
+    ordered = sorted(scores,key=lambda row:(-row['score'],row['index']))
+    ranked = []
+    for row in ordered:
+        if min_score is not None and row['score'] < min_score: continue
+        hit = hits[row['index']]
+        record = before[hit['id']]
+        ranked.append({**hit,'retrieval_score':hit['score'],'score':row['score'],
+                       'reranker_input_truncated':len(record['title']+'\n'+record['text'])>1600})
+    after = collection.active(metadata_only=True)
+    if {key:value['revision'] for key,value in before.items()} != {key:value['revision'] for key,value in after.items()}:
+        raise ValueError('records_changed_during_reranking')
+    return {'hits':ranked[:limit], 'candidate_count':len(hits), 'abstained':not ranked,
+            'threshold':min_score,'threshold_basis':'caller_supplied_uncalibrated' if min_score is not None else 'none_not_calibrated',
+            'scores':'model_logits_not_probabilities','external_effects':False}
+
+
+def model_rerank(data, query, collection, bundle, expected, limit=10, candidate_limit=20, threads=None, min_score=None):
+    if type(candidate_limit) is not int or not 1 <= candidate_limit <= 50 or type(limit) is not int or not 1 <= limit <= candidate_limit:
+        raise ValueError('invalid_rerank_limits')
+    manifest, fingerprint = verified_model_bundle(bundle, expected)
+    with selected_collections(data,[collection]) as selected:
+        c=selected[0][1]
+        provider=open_embedder(manifest) if threads is None else open_embedder(manifest,threads=threads)
+        with provider as encoder:
+            hits=c.search(query,candidate_limit,graph=False,encoder=encoder,model=fingerprint)['hits']
+        provider=open_reranker(manifest) if threads is None else open_reranker(manifest,threads=threads)
+        with provider as reranker:
+            result=rerank_candidates(c,query,hits,reranker,limit=limit,min_score=min_score)
+    return {'scope':'knowledge:'+collection,'model_sha256':fingerprint,**result}
 
 
 def model_generate(bundle, expected, consumer, tier, prompt_file, allow_commandline_prompt):
@@ -734,11 +831,15 @@ def main(argv=None):
     run = commands.add_parser('run'); run.add_argument('module', choices=tuple(config()['modules']))
     run.add_argument('arguments', nargs=argparse.REMAINDER)
     model_inventory = commands.add_parser('models')
-    for command in ('model-embed','model-search','model-generate','benchmark'):
+    for command in ('model-embed','model-search','model-rerank','model-generate','benchmark'):
         item=commands.add_parser(command)
         if command in ('model-embed','model-search'):
             item.add_argument('--collection',action='append',required=True)
         if command=='model-search': item.add_argument('query');item.add_argument('--limit',type=int,default=10)
+        if command in ('model-embed','model-search','model-rerank'):item.add_argument('--threads',type=int)
+        if command=='model-rerank':
+            item.add_argument('query');item.add_argument('--collection',required=True);item.add_argument('--limit',type=int,default=10)
+            item.add_argument('--candidate-limit',type=int,default=20);item.add_argument('--min-score',type=float)
         if command=='model-generate':
             item.add_argument('--consumer',required=True,choices=tuple(config()['modules']));item.add_argument('--tier',choices=('scout','general','deep'),default='scout')
             item.add_argument('--prompt-file',required=True);item.add_argument('--allow-commandline-prompt',action='store_true')
@@ -746,6 +847,7 @@ def main(argv=None):
             item.add_argument('--collection',required=True);item.add_argument('--cases',required=True);item.add_argument('--limit',type=int,default=10)
         item.add_argument('--bundle',required=command!='benchmark');item.add_argument('--expect-manifest',required=command!='benchmark')
     model_inventory.add_argument('--bundle');model_inventory.add_argument('--expect-manifest')
+    planning=commands.add_parser('model-plan');planning.add_argument('--memory-budget-gib',required=True,type=float);planning.add_argument('--threads',required=True,type=int);planning.add_argument('--bundle');planning.add_argument('--expect-manifest')
     g=commands.add_parser('graph');g.add_argument('--collection',action='append',default=[]);g.add_argument('--archive-catalogue',action='append',default=[])
     g.add_argument('--archive-query');g.add_argument('--links');g.add_argument('--expect-links');g.add_argument('--jsonld',action='store_true')
     comparison=commands.add_parser('benchmark-compare');comparison.add_argument('baseline');comparison.add_argument('candidate')
@@ -754,6 +856,7 @@ def main(argv=None):
     proposal=commands.add_parser('intervention-propose');proposal.add_argument('--before-receipt',required=True);proposal.add_argument('--task',required=True);proposal.add_argument('--plan',required=True);proposal.add_argument('--min-reduction-seconds',required=True,type=float)
     evaluate=commands.add_parser('intervention-evaluate');evaluate.add_argument('--proposal',required=True);evaluate.add_argument('--expect-proposal',required=True);evaluate.add_argument('--after-receipt',required=True);evaluate.add_argument('--after-task',required=True)
     grounded_cmd=commands.add_parser('grounded');grounded_cmd.add_argument('query');grounded_cmd.add_argument('--collection',action='append',required=True);grounded_cmd.add_argument('--limit',type=int,default=10);grounded_cmd.add_argument('--links');grounded_cmd.add_argument('--expect-links');grounded_cmd.add_argument('--bundle');grounded_cmd.add_argument('--expect-manifest')
+    entities=commands.add_parser('reviewed-entities');entities.add_argument('--collection',action='append',required=True);entities.add_argument('--links',required=True);entities.add_argument('--expect-links',required=True)
     regression=commands.add_parser('regression-guard');regression.add_argument('baseline');regression.add_argument('candidate');regression.add_argument('--max-case-regressions',type=int,default=0);regression.add_argument('--max-latency-ratio',type=float,default=2)
     history=commands.add_parser('evaluation-history');history.add_argument('reports',nargs='+');history.add_argument('--max-case-regressions',type=int,default=0);history.add_argument('--max-latency-ratio',type=float,default=2)
     for name, help_text in (('serve', 'Open the selected scopes in the web console'),
@@ -773,11 +876,12 @@ def main(argv=None):
             console.add_argument('--request', required=True, help='A JSON object with an action and its fields')
     args = parser.parse_args(argv)
     data = data_root(args.data_root)
-    if args.command in ('grounded','regression-guard','evaluation-history','serve','console'):
+    if args.command in ('grounded','reviewed-entities','regression-guard','evaluation-history','serve','console'):
         if not verify()['ok']:raise ValueError('suite_integrity_failed')
         spec=importlib.util.spec_from_file_location('aegis_extensions',ROOT/'extensions.py')
         ext=importlib.util.module_from_spec(spec);spec.loader.exec_module(ext)
         if args.command=='grounded':result=ext.grounded(data,args.query,args.collection,args.limit,args.links,args.expect_links,args.bundle,args.expect_manifest)
+        elif args.command=='reviewed-entities':result=ext.reviewed_entities(data,args.collection,args.links,args.expect_links)
         elif args.command=='regression-guard':result=ext.guard(json.loads(checked_file(args.baseline,limit=1024*1024)),json.loads(checked_file(args.candidate,limit=1024*1024)),args.max_case_regressions,args.max_latency_ratio)
         elif args.command=='evaluation-history':result=ext.evaluation_history([json.loads(checked_file(path,limit=1024*1024)) for path in args.reports],args.max_case_regressions,args.max_latency_ratio)
         elif args.command=='console':
@@ -797,13 +901,15 @@ def main(argv=None):
                 except KeyboardInterrupt:pass
             return 0
         print(json.dumps(result,indent=2,ensure_ascii=False,allow_nan=False));return 0
-    if args.command in ('models','model-embed','model-search','model-generate','graph','benchmark','benchmark-compare','dashboard','index-repository','intervention-propose','intervention-evaluate'):
+    if args.command in ('models','model-plan','model-embed','model-search','model-rerank','model-generate','graph','benchmark','benchmark-compare','dashboard','index-repository','intervention-propose','intervention-evaluate'):
         verification=verify()
         if not verification['ok']:
             print(json.dumps(verification,indent=2));return 2
         if args.command=='models': result=models(args.bundle,args.expect_manifest)
-        elif args.command=='model-embed':result=model_embed(data,args.collection,args.bundle,args.expect_manifest)
-        elif args.command=='model-search':result=model_search(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit)
+        elif args.command=='model-plan':result=model_plan(args.memory_budget_gib,args.threads,args.bundle,args.expect_manifest)
+        elif args.command=='model-embed':result=model_embed(data,args.collection,args.bundle,args.expect_manifest,args.threads)
+        elif args.command=='model-search':result=model_search(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit,args.threads)
+        elif args.command=='model-rerank':result=model_rerank(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit,args.candidate_limit,args.threads,args.min_score)
         elif args.command=='model-generate':result=model_generate(args.bundle,args.expect_manifest,args.consumer,args.tier,args.prompt_file,args.allow_commandline_prompt)
         elif args.command=='graph':
             result=graph(data,args.collection,args.archive_catalogue,args.archive_query,args.links,args.expect_links)
