@@ -102,6 +102,12 @@
     - **Done when**: Results identify exact revisions, comparable outcomes, WARC/CDX verification, and any platform or device gaps.
     - **Do not**: Treat hosted runners as target-device acceptance, weaken existing checks, write runtime captures into the source tree, or touch personal capture data.
     - **Local evidence**: At `7696423`, matching loopback GUI/CLI runs agreed on captured, HTTP 403, robots-excluded and resumed resource outcomes and payload hashes. Both recovered WARC/CDX pairs passed integrity verification; nine responses were recovered in each. The new browser tests are discovered but have not yet run on a hosted browser. The isolated station wrapper reported an external temporary data root. The Archive gate passed 405 Python tests (15 capability/artifact skips), 19 station checks and 128 JS tests. Hosted and Windows device checks remain open.
+  - [ ] T2j Repair security findings in parity test helpers.
+    - **Files**: `tests/browser/gui_cli_parity.spec.js`, `tests/js/archive_console.test.js`, this track's plan and evidence.
+    - **Change**: Serve only fixed fictional fixture bodies and compare guide text without a general tag-stripping expression.
+    - **Verify**: Retain the existing GUI/CLI outcome and guide assertions, run focused tests and the hosted browser/security checks.
+    - **Done when**: The original findings are resolved and the original behavior remains covered.
+    - **Do not**: Suppress alerts or weaken the capture, guide, security or platform checks.
   - [x] T2e Verify the committed module and root integration.
     - **Files**: This track's plan, metadata and evidence; `conductor/lessons.md` and root `conductor/verification.md`.
     - **Change**: Record the final local baseline, cross-module acceptance, rollback and remaining native or hosted limits.

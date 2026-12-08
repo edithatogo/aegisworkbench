@@ -38,9 +38,14 @@ test.beforeAll(async () => {
       current.arrived();
       await current.released;
     }
-    res.writeHead(200, {'Content-Type':'text/html'});
-    if (req.url === '/recover') return res.end('<h1>Recovery</h1><a href="/recover/first">First</a><a href="/recover/second">Second</a>');
-    return res.end('<h1>Fictional ' + req.url + '</h1>');
+    switch (req.url) {
+      case '/ok': res.writeHead(200, {'Content-Type':'text/html'}); return res.end('<h1>Fictional success</h1>');
+      case '/blocked': res.writeHead(200, {'Content-Type':'text/html'}); return res.end('<h1>Fictional blocked page</h1>');
+      case '/recover': res.writeHead(200, {'Content-Type':'text/html'}); return res.end('<h1>Recovery</h1><a href="/recover/first">First</a><a href="/recover/second">Second</a>');
+      case '/recover/first': res.writeHead(200, {'Content-Type':'text/html'}); return res.end('<h1>Fictional first page</h1>');
+      case '/recover/second': res.writeHead(200, {'Content-Type':'text/html'}); return res.end('<h1>Fictional second page</h1>');
+      default: res.writeHead(404); return res.end('Not found');
+    }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   origin = 'http://127.0.0.1:' + server.address().port;

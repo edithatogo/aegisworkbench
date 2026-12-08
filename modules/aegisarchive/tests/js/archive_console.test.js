@@ -150,7 +150,9 @@ test('GUI guide is available through terminal help', async () => {
   const start = gui.indexOf('<!-- Guide & Help Modal -->');
   const end = gui.indexOf('<script type="text/plain" id="consoleBootstrap">', start);
   assert.ok(start >= 0 && end > start);
-  const guiText = gui.slice(start, end).replace(/<[^>]*>/g, '')
+  const guiText = gui.slice(start, end)
+    .replaceAll('<strong>', '').replaceAll('</strong>', '')
+    .replaceAll('<code>', '').replaceAll('</code>', '')
     .replaceAll('&amp;', '&').replace(/\s+/g, ' ');
   const guide = value(one(null, {command: 'help', topic: 'guide'})).guide;
   assert.equal(guide.length, 4);
