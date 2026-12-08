@@ -15,6 +15,7 @@ const {NativeCapture, captureFailureReport} = require('../../web/lib/native_capt
 const WarcReader = require('../../web/lib/warc_reader.js');
 const CoreCrawler = require('../../web/lib/core_crawler.js');
 const CrawlRules = require('../../web/lib/crawl_rules.js');
+const OfflineNavigation = require('../../web/lib/offline_navigation.js');
 const ArchiveReports = require('../../web/lib/capture_report.js');
 
 globalThis.PolitenessEngine = require('../../web/lib/politeness_engine.js');
@@ -41,8 +42,14 @@ const commands = [
   'start', 'capture', 'pause', 'resume', 'stop', 'suspend', 'wait', 'status', 'recover',
   'assets', 'coverage', 'audit', 'report', 'coverage-report', 'link-graph', 'preview-rules',
   'station-status', 'debug-start', 'debug-status', 'index', 'record', 'quit',
+  'viewer-open', 'viewer-list', 'viewer-select', 'viewer-follow', 'viewer-current',
+  'viewer-back', 'viewer-forward', 'viewer-download', 'viewer-close',
 ];
-const liveOnly = new Set(['start', 'pause', 'resume', 'stop', 'suspend', 'wait', 'quit']);
+const liveOnly = new Set([
+  'start', 'pause', 'resume', 'stop', 'suspend', 'wait', 'quit',
+  'viewer-open', 'viewer-list', 'viewer-select', 'viewer-follow', 'viewer-current',
+  'viewer-back', 'viewer-forward', 'viewer-download', 'viewer-close',
+]);
 const usage = [
   'Usage: node optional/browser_capture/archive_console.js [--station http://127.0.0.1:PORT]',
   '       [--python /absolute/python3.15] (--stdio | --request \'{"command":"help"}\')',
@@ -283,6 +290,13 @@ function recordInfo(record) {
     bytes: record.bodyBytes.byteLength, is_revisit: record.isRevisit, unresolved: !!record.unresolved};
 }
 
+function matchingRecords(reader, index, query) {
+  if (typeof query !== 'string') throw new CommandError('invalid_request', 'Query must be text.');
+  const needle = query.toLowerCase();
+  return [...new Set(index.urls)].filter(url => url.toLowerCase().includes(needle))
+    .map(url => recordInfo(reader.getRecord(url)));
+}
+
 function csvCell(value) {
   const data = typeof value === 'string' && /^\s*[=+\-@]/.test(value) ? "'" + value : value;
   return '"' + String(data ?? '').replaceAll('"', '""') + '"';
@@ -440,6 +454,34 @@ class ArchiveConsole {
     return this.status();
   }
 
+  requireViewer() {
+    if (!this.viewer) throw new CommandError('invalid_state', 'Open an archive first.');
+    return this.viewer;
+  }
+
+  viewerStatus() {
+    const viewer = this.requireViewer();
+    const url = viewer.history[viewer.position];
+    const selected = url === undefined ? null : recordInfo(viewer.reader.getRecord(url));
+    return {
+      archive: viewer.archive, record_count: viewer.index.totalRecords, selected,
+      can_go_back: viewer.position > 0,
+      can_go_forward: viewer.position + 1 < viewer.history.length,
+    };
+  }
+
+  selectViewer(url) {
+    const viewer = this.requireViewer();
+    if (!viewer.reader.getRecord(text(url, 'url'))) {
+      throw new CommandError('record_unavailable', 'There is no saved record for this URL.');
+    }
+    viewer.history = viewer.history.slice(0, viewer.position + 1);
+    viewer.history.push(url);
+    if (viewer.history.length > 1000) viewer.history.shift();
+    viewer.position = viewer.history.length - 1;
+    return this.viewerStatus();
+  }
+
   async execute(request) {
     switch (request.command) {
       case 'help': return {commands};
@@ -471,7 +513,12 @@ class ArchiveConsole {
         return NativeCapture.recover();
       case 'assets': return {assets: this.results?.documents ?? this.crawler?.documents ?? []};
       case 'coverage': return {coverage: this.results?.coverage ?? this.report?.coverage ?? liveCoverage(this.crawler)};
-      case 'report': return {report: this.report, output: this.diagnosticPath};
+      case 'report': {
+        if (request.output === undefined) return {report: this.report, output: this.diagnosticPath};
+        if (!this.report) throw new CommandError('invalid_state', 'No diagnostic report is available.');
+        const output = await newFile(request.output, JSON.stringify(this.report, null, 2) + '\n');
+        return {report: this.report, output};
+      }
       case 'coverage-report': case 'link-graph': {
         const report = await savedCoverageReport(request);
         let result = {report};
@@ -504,9 +551,7 @@ class ArchiveConsole {
       }
       case 'index': {
         const {index, reader} = await readArchive(request.archive);
-        const query = (request.query ?? '').toLowerCase();
-        return {records: [...new Set(index.urls)].filter(url => url.toLowerCase().includes(query))
-          .map(url => recordInfo(reader.getRecord(url)))};
+        return {records: matchingRecords(reader, index, request.query ?? '')};
       }
       case 'record': {
         const {reader} = await readArchive(request.archive);
@@ -516,6 +561,48 @@ class ArchiveConsole {
         if (request.output) result.output = await newFile(request.output, entry.bodyBytes);
         return result;
       }
+      case 'viewer-open': {
+        const archive = text(request.archive, 'archive');
+        const {reader, index} = await readArchive(archive);
+        const first = index.urls.find(url => reader.getRecord(url)?.mimeType.includes('html')) ?? index.urls[0];
+        this.viewer = {archive, reader, index, history: [], position: -1};
+        return first === undefined ? this.viewerStatus() : this.selectViewer(first);
+      }
+      case 'viewer-list': {
+        const viewer = this.requireViewer();
+        const query = request.query ?? '';
+        if (typeof query !== 'string') throw new CommandError('invalid_request', 'Query must be text.');
+        return {records: matchingRecords(viewer.reader, viewer.index, query.trim())};
+      }
+      case 'viewer-select': return this.selectViewer(request.url);
+      case 'viewer-follow': {
+        const viewer = this.requireViewer();
+        const current = viewer.history[viewer.position];
+        if (current === undefined) throw new CommandError('invalid_state', 'Select a record first.');
+        const navigation = OfflineNavigation.resolve(text(request.target, 'target'), current, viewer.reader);
+        const status = navigation.state === 'captured' ? this.selectViewer(navigation.lookup) : this.viewerStatus();
+        return {...status, navigation: {state: navigation.state, target: navigation.target}};
+      }
+      case 'viewer-current': return this.viewerStatus();
+      case 'viewer-back': case 'viewer-forward': {
+        const viewer = this.requireViewer();
+        const next = viewer.position + (request.command === 'viewer-back' ? -1 : 1);
+        if (next < 0 || next >= viewer.history.length) {
+          throw new CommandError('invalid_state', 'There is no record in that direction.');
+        }
+        viewer.position = next;
+        return this.viewerStatus();
+      }
+      case 'viewer-download': {
+        const viewer = this.requireViewer();
+        const entry = viewer.reader.getRecord(viewer.history[viewer.position]);
+        if (!entry || entry.unresolved) throw new CommandError('record_unavailable', 'There is no complete selected record.');
+        return {...recordInfo(entry), headers: entry.headers, output: await newFile(request.output, entry.bodyBytes)};
+      }
+      case 'viewer-close':
+        this.requireViewer();
+        this.viewer = undefined;
+        return {closed: true};
       default: throw new CommandError('unknown_command', 'Use help to list commands.');
     }
   }

@@ -31,12 +31,12 @@ In a standalone Archive checkout use its own `.venv/bin/python`. Use `--python /
 | Pause, resume and stop | `pause` completes the active request before sleeping. `resume` continues the live run. `stop` finalizes the captured prefix. |
 | Find and resume a saved capture | `discover` returns archive ID, generation, profile fingerprint and frontier counts. `start` or `capture` accepts `archive_id` and `generation` with the same profile and route. `suspend` safely exits after the latest durable checkpoint. |
 | Stop an abandoned capture on the station | `recover` uses the station's existing recovery command. Use it only for a station you own. |
-| Open audit and diagnostics | `audit` returns `csv` or writes a new file at absolute `output`. `report` returns final JSON and the saved diagnostic path when available. `debug-start` opens the station journal and `debug-status` reads its progress. |
+| Open audit and diagnostics | `audit` returns `csv` or writes a new file at absolute `output`. `report` returns final JSON and the saved diagnostic path, or writes a copy to a new absolute `output`. `debug-start` opens the station journal and `debug-status` reads its progress. |
 | Inspect station health | `station-status` returns the JSON shown by the station status page. Pass the local station origin. |
 | Reconcile a saved coverage receipt | `coverage-report` takes a local `receipt` path and optional `sha256` and absolute `output`. It validates the source bytes and returns totals, storage, redirects, duplicates and missing resources. |
 | Export a receipt's link graph | `link-graph` takes `receipt`, optional `sha256`, `filter` (`all`, `internal`, `external`), `format` (`json` or `svg`) and an optional absolute `output`. The two scope filters require recorded scope hosts. |
 | Preview crawl rules locally | `preview-rules` takes a `rules` object, a `resources` array and an `allowed_hosts` array. It returns a decision for each supplied resource, including any metadata needed for a decision. |
-| Browse and download saved records | `index` takes `archive` and optional case-insensitive URL `query`. `record` takes `archive`, exact `url` and optional absolute `output`. It returns response metadata and can save the exact resolved body. |
+| Browse and download saved records | `index` takes `archive` and optional case-insensitive URL `query`. `record` takes `archive`, exact `url` and optional absolute `output`. It returns response metadata and can save the exact resolved body. Persistent `viewer-*` commands add selection and navigation history. |
 | Close a CLI run | `quit` finalizes a live capture and ends `--stdio`. |
 
 The default `native` route uses the station's scoped acquisition and supports explicit authentication profiles. The `browser` route is anonymous and checks cross-origin sharing against the station origin. It gates the preflight and the GET through the crawler's politeness engine. Browser-managed sessions require their own authorized profile or browser context. [Fetch Standard](https://fetch.spec.whatwg.org/#http-cors-protocol)
@@ -69,6 +69,29 @@ node optional/browser_capture/archive_console.js --request \
 ```
 
 The reader accepts WARC and record-compressed WARC, resolves revisit bodies and writes captured content as bytes. Use the verifier for integrity checks. An isolated replay server is also available for human review, and CLI clients can use `record` and `index` against the same input.
+
+### Navigate a saved archive
+
+Start `node optional/browser_capture/archive_console.js --stdio` and send one
+JSON request per line:
+
+```json
+{"command":"viewer-open","archive":"/path/to/archive.warc"}
+{"command":"viewer-list","query":"/about"}
+{"command":"viewer-select","url":"https://example.test/about"}
+{"command":"viewer-follow","target":"../contact"}
+{"command":"viewer-back"}
+{"command":"viewer-forward"}
+{"command":"viewer-current"}
+{"command":"viewer-download","output":"/path/outside/source/record.html"}
+{"command":"viewer-close"}
+{"command":"quit"}
+```
+
+The viewer selects the first HTML record, or the first available record. It
+follows captured links using the same offline resolver as the GUI and reports
+missing links without fetching them. Selection and history last for the current
+`--stdio` session. Downloads preserve the saved bytes and refuse existing files.
 
 ### Report from saved evidence
 

@@ -10,6 +10,7 @@ const {join, resolve} = require('node:path');
 const {createInterface} = require('node:readline');
 const {test} = require('node:test');
 const {setTimeout: delay} = require('node:timers/promises');
+const WarcWriter = require('../../web/lib/warc_writer.js');
 
 const root = resolve(__dirname, '../..');
 const entry = join(root, 'optional/browser_capture/archive_console.js');
@@ -34,7 +35,10 @@ async function ask(station, request, exitCode = 0) {
 }
 
 function peer(station) {
-  const child = spawn(process.execPath, [entry, '--python', python, '--station', station, '--stdio'], {
+  const args = [entry, '--python', python];
+  if (station) args.push('--station', station);
+  args.push('--stdio');
+  const child = spawn(process.execPath, args, {
     cwd: root, stdio: ['pipe', 'pipe', 'inherit'],
   });
   const input = createInterface({input: child.stdout})[Symbol.asyncIterator]();
@@ -189,6 +193,59 @@ test('profile validation finds the Workbench interpreter and protects its source
   assert.equal(request({command: 'profile-create', preset: 'default_polite', output}).status, 0);
 });
 
+test('viewer opens, filters, navigates history and downloads the selected record', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'aegis-viewer-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const archive = join(directory, 'fixture.warc');
+  const writer = new WarcWriter();
+  const records = [
+    ['http://example.test/first.txt', 'text/plain', 'first'],
+    ['http://example.test/PAGE', 'text/html', '<p>second</p>'],
+    ['http://example.test/third.txt', 'text/plain', 'third'],
+  ];
+  for (const [url, mime, content] of records) {
+    await writer.addResponseRecord(url, {status: 200, headers: new Headers({'content-type': mime})},
+      new TextEncoder().encode(content));
+  }
+  await writeFile(archive, Buffer.from(await (await writer.getWarcBlob()).arrayBuffer()));
+  assert.equal(one(null, {command: 'viewer-open', archive}, 1).error.code, 'stdio_required');
+  const client = peer(null);
+  t.after(() => { if (client.child.exitCode === null) client.child.kill(); });
+  assert.equal((await client.request({command: 'viewer-current'})).error.code, 'invalid_state');
+  assert.equal((await client.request({command: 'report', output: join(directory, 'missing-report.json')})).error.code, 'invalid_state');
+  assert.equal(existsSync(join(directory, 'missing-report.json')), false);
+  const opened = value(await client.request({command: 'viewer-open', archive}));
+  assert.equal(opened.record_count, 3);
+  assert.equal(opened.selected.url, records[1][0]);
+  assert.equal(opened.can_go_back, false);
+  const filtered = value(await client.request({command: 'viewer-list', query: ' /page '})).records;
+  assert.deepEqual(filtered.map(record => record.url), [records[1][0]]);
+  const missing = value(await client.request({command: 'viewer-follow', target: '/missing'}));
+  assert.equal(missing.navigation.state, 'missing');
+  assert.equal(missing.selected.url, records[1][0]);
+  const followed = value(await client.request({command: 'viewer-follow', target: '/first.txt#part'}));
+  assert.equal(followed.selected.url, records[0][0]);
+  assert.equal(followed.navigation.target, records[0][0] + '#part');
+  assert.equal(value(await client.request({command: 'viewer-back'})).selected.url, records[1][0]);
+  assert.equal(value(await client.request({command: 'viewer-forward'})).selected.url, records[0][0]);
+  assert.equal(value(await client.request({command: 'viewer-back'})).selected.url, records[1][0]);
+  assert.equal(value(await client.request({command: 'viewer-select', url: records[2][0]})).selected.url, records[2][0]);
+  assert.equal((await client.request({command: 'viewer-forward'})).error.code, 'invalid_state');
+  assert.equal((await client.request({command: 'viewer-select', url: 'http://example.test/missing'})).error.code, 'record_unavailable');
+  assert.equal((await client.request({command: 'viewer-open', archive: join(directory, 'missing.warc')})).ok, false);
+  assert.equal(value(await client.request({command: 'viewer-current'})).selected.url, records[2][0]);
+  const output = join(directory, 'selected.txt');
+  assert.equal(value(await client.request({command: 'viewer-download', output})).output, output);
+  assert.equal(await readFile(output, 'utf8'), 'third');
+  assert.equal((await client.request({command: 'viewer-download', output})).ok, false);
+  assert.equal(await readFile(output, 'utf8'), 'third');
+  assert.equal(value(await client.request({command: 'viewer-close'})).closed, true);
+  assert.equal((await client.request({command: 'viewer-current'})).error.code, 'invalid_state');
+  value(await client.request({command: 'quit'}));
+  client.child.stdin.end();
+  assert.equal((await client.exited)[0], 0);
+});
+
 test('Archive CLI reconciles saved coverage, exports filtered graphs and previews rules offline', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'aegis-report-'));
   t.after(() => rm(directory, {recursive: true, force: true}));
@@ -306,7 +363,12 @@ test('Archive CLI resumes a verified checkpoint and extracts saved bytes', fixtu
   value(await resumedClient.request({command: 'audit', output: auditPath}));
   assert.ok(audit.includes('/style.css'));
   assert.equal(await readFile(auditPath, 'utf8'), audit);
-  assert.equal(value(await resumedClient.request({command: 'report'})).report.outcome, 'complete');
+  const report = value(await resumedClient.request({command: 'report'})).report;
+  assert.equal(report.outcome, 'complete');
+  const reportPath = join(directory, 'diagnostic-copy.json');
+  assert.equal(value(await resumedClient.request({command: 'report', output: reportPath})).output, reportPath);
+  assert.deepEqual(JSON.parse(await readFile(reportPath, 'utf8')), report);
+  assert.equal((await resumedClient.request({command: 'report', output: reportPath})).ok, false);
   value(await resumedClient.request({command: 'quit'}));
   resumedClient.child.stdin.end();
   assert.equal((await resumedClient.exited)[0], 0);
