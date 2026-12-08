@@ -102,5 +102,22 @@ class LocalIntelligence(unittest.TestCase):
             manifest.write_text(json.dumps(item))
             self.assertTrue(candidate()['eligible_for_review'])
 
+    def test_embedding_devices_have_distinct_derivative_identities(self):
+        self.ingest([self.record('a','Water evidence.')])
+        class Encoder:
+            def __enter__(self):return self
+            def __exit__(self,*_):pass
+            def encode(self,text,query=False):return [1,0]
+        with patch.object(w,'verified_model_bundle',return_value=(self.root/'manifest.json','a'*64)), \
+                patch.object(w,'open_embedder',return_value=Encoder()) as opened:
+            result=w.model_embed(self.data,['fixture'],self.root,'b'*64,threads=2,device='metal')
+            self.assertNotEqual(result['model_sha256'],'a'*64)
+            self.assertEqual(result['embedding_device'],'metal')
+            opened.assert_called_with(self.root/'manifest.json',threads=2,device='metal')
+            result=w.model_search(self.data,'water',['fixture'],self.root,'b'*64,threads=2,device='metal')
+            self.assertTrue(result['scopes'][0]['hits'])
+            with self.assertRaisesRegex(ValueError,'embedding_index_incomplete'):
+                w.model_search(self.data,'water',['fixture'],self.root,'b'*64,device='cpu')
+
 
 if __name__=='__main__':unittest.main()

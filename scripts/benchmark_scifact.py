@@ -71,6 +71,7 @@ def main():
     parser.add_argument('--journal',type=Path,required=True);parser.add_argument('--resume',action='store_true')
     parser.add_argument('--expect-journal');parser.add_argument('--stop-after',type=int)
     parser.add_argument('--threads',type=int,default=2);parser.add_argument('--device',choices=('cpu','metal'),default='cpu')
+    parser.add_argument('--embedding-device',choices=('cpu','metal'),default='cpu')
     args=parser.parse_args()
     if not w.verify()['ok']:raise ValueError('clean_verified_checkout_required')
     if w.sha256(args.archive)!=BEIR or w.sha256(args.original)!=ORIGINAL:raise ValueError('dataset_digest_mismatch')
@@ -110,10 +111,11 @@ def main():
     for q in query_ids:
         if not qrel[q].issubset({str(n) for n in claims[q]['cited_doc_ids']}):raise ValueError('citation_crosswalk_mismatch')
     manifest,fingerprint=w.verified_model_bundle(args.bundle,args.expect_manifest)
+    fingerprint=w.embedding_fingerprint(fingerprint,args.embedding_device)
     identity={'schema_version':1,'beir_sha256':BEIR,'original_sha256':ORIGINAL,'model_fingerprint':fingerprint,
               'manifest_sha256':args.expect_manifest,'source_commit':w.git('rev-parse','HEAD'),
               'corpus_ids_sha256':w.canonical_hash(sorted(ids)),'query_ids_sha256':w.canonical_hash(query_ids),
-              'threads':args.threads,'device':args.device,'candidate_limit':20,'result_limit':10}
+              'threads':args.threads,'device':args.device,'embedding_device':args.embedding_device,'candidate_limit':20,'result_limit':10}
     rows=[]
     c=w.module_owner('knowledge').Collection(data,'scifact',w.archive_root())
     try:
@@ -132,7 +134,7 @@ def main():
             if {k:v for k,v in record.items() if k not in ('record_id','revision')}!=expected:raise ValueError('index_content_mismatch')
         identity['record_revisions_sha256']=w.canonical_hash({key:record['revision'] for key,record in active.items()})
         if args.resume:rows=read_journal(journal,args.expect_journal,identity,query_ids)
-        with w.open_embedder(manifest,threads=args.threads) as encoder:
+        with w.open_embedder(manifest,threads=args.threads,device=args.embedding_device) as encoder:
             started=time.monotonic();embedding=c.embed(encoder=encoder,model=fingerprint);embedding_seconds=time.monotonic()-started
             print('embedding index ready: '+json.dumps(embedding),file=sys.stderr,flush=True)
             journal.parent.mkdir(parents=True,exist_ok=True)
@@ -201,7 +203,7 @@ def main():
             'model_fingerprint':fingerprint,'manifest_sha256':args.expect_manifest,'source_commit':identity['source_commit'],
             'journal_sha256':w.sha256(journal),'asset_sha256':asset_sha,
             'runtime':{'system':platform.platform(),'machine':platform.machine(),'python':sys.version.split()[0],
-                       'threads_per_model':args.threads,'embedding_device':'cpu','reranker_device':args.device,
+                       'threads_per_model':args.threads,'embedding_device':args.embedding_device,'reranker_device':args.device,
                        'embedding_result':embedding,'embedding_seconds_this_invocation':embedding_seconds},
             'selection':{'corpus_sample':len(sample),'corpus_ids_sha256':w.canonical_hash(sorted(ids)),
                          'citation_query_ids_sha256':w.canonical_hash(query_ids),'evaluated_queries':len(query_ids),'candidate_limit':20,'result_limit':10,

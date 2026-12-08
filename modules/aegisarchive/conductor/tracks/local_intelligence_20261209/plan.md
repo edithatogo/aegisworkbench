@@ -10,8 +10,8 @@ Owner: local-intelligence-20261209 worktree. Rollback point: `76c99e76a1b9101c29
   - **Do not**: Auto-download, deploy, merge identities, promote models or treat the benchmark as target-device qualification.
 
 - [ ] T2 Record the independent benchmark and remaining qualifications. *(AC5)*
-  - **Files**: `portable/gguf_embeddings.py`, `portable/test_gguf_reranker.py`, parent `workbench.py`, `scripts/benchmark_scifact.py`, `tests/test_local_intelligence.py`, `tests/test_scifact_benchmark.py`, `docs/R7_SHARED.md`, `conductor/plan.md`, `conductor/verification.md` and the track's own evidence files.
-  - **Change**: Repair the observed reranking request timeout using bounded batches, support an explicitly selected Metal device, persist per-case checkpoints, and record reproducible selection, model/runtime identities, held-out scores and limitations after evaluation.
+  - **Files**: `portable/gguf_embeddings.py`, `portable/test_gguf_reranker.py`, parent `workbench.py`, `extensions.py`, `scripts/benchmark_scifact.py`, `tests/test_local_intelligence.py`, `tests/test_scifact_benchmark.py`, `docs/R7_SHARED.md`, `conductor/plan.md`, `conductor/verification.md` and the track's own evidence files.
+  - **Change**: Repair the observed reranking request timeout using bounded batches, support explicitly selected Metal devices for embedding and reranking with distinct index fingerprints, persist per-case checkpoints, and record reproducible selection, model/runtime identities, held-out scores and limitations after evaluation.
   - **Verify**: Check report identities, denominators and per-case metrics against the saved external receipt; rerun only affected tests if source changes.
   - **Done when**: Results and incomplete platform or domain acceptance are honestly distinguished.
   - **Do not**: Claim general workplace representativeness or automatic model promotion from a sampled scientific benchmark.

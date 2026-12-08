@@ -406,8 +406,13 @@ def models(bundle=None, expected=None):
     return result
 
 
-def open_embedder(manifest, *, threads=None):
-    return archive_import('gguf_embeddings').GGUFEmbedder(manifest, threads=threads)
+def embedding_fingerprint(fingerprint, device):
+    if device not in ('cpu','metal'):raise ValueError('unsupported_model_device')
+    return fingerprint if device=='cpu' else canonical_hash({'model':fingerprint,'embedding_device':device})
+
+
+def open_embedder(manifest, *, threads=None, device='cpu'):
+    return archive_import('gguf_embeddings').GGUFEmbedder(manifest, threads=threads, device=device)
 
 
 def open_reranker(manifest, *, threads=None, device='cpu'):
@@ -481,23 +486,31 @@ def selected_collections(data, names, *, read_only=True):
 
 
 
-def model_embed(data, collections, bundle, expected, threads=None):
+def model_embed(data, collections, bundle, expected, threads=None, device='cpu'):
     manifest, fingerprint = verified_model_bundle(bundle, expected)
+    fingerprint=embedding_fingerprint(fingerprint,device)
     with selected_collections(data,collections,read_only=False) as selected:
-        provider = open_embedder(manifest) if threads is None else open_embedder(manifest,threads=threads)
+        options={}
+        if threads is not None:options['threads']=threads
+        if device!='cpu':options['device']=device
+        provider = open_embedder(manifest,**options)
         with provider as encoder:
             # One managed model process per invocation. No shared cross-scope vector cache.
             result = [{'collection':name, **c.embed(encoder=encoder, model=fingerprint)} for name,c in selected]
-    return {'collections':result,'model_sha256':fingerprint,'native_qualification':'not_established_by_invocation'}
+    return {'collections':result,'model_sha256':fingerprint,'embedding_device':device,'native_qualification':'not_established_by_invocation'}
 
 
-def model_search(data, query, collections, bundle, expected, limit=10, threads=None):
+def model_search(data, query, collections, bundle, expected, limit=10, threads=None, device='cpu'):
     manifest, fingerprint = verified_model_bundle(bundle, expected)
+    fingerprint=embedding_fingerprint(fingerprint,device)
     with selected_collections(data,collections) as selected:
-        provider = open_embedder(manifest) if threads is None else open_embedder(manifest,threads=threads)
+        options={}
+        if threads is not None:options['threads']=threads
+        if device!='cpu':options['device']=device
+        provider = open_embedder(manifest,**options)
         with provider as encoder:
             scopes = [{'scope':'knowledge:'+name,**c.search(query,limit,encoder=encoder,model=fingerprint)} for name,c in selected]
-    return {'scopes':scopes,'model_sha256':fingerprint,'ranking':'per_scope_not_cross_corpus_calibrated','external_effects':False}
+    return {'scopes':scopes,'model_sha256':fingerprint,'embedding_device':device,'ranking':'per_scope_not_cross_corpus_calibrated','external_effects':False}
 
 
 def rerank_candidates(collection, query, hits, reranker, *, limit=10, min_score=None):
@@ -538,14 +551,18 @@ def rerank_candidates(collection, query, hits, reranker, *, limit=10, min_score=
             'scores':'model_logits_not_probabilities','external_effects':False}
 
 
-def model_rerank(data, query, collection, bundle, expected, limit=10, candidate_limit=20, threads=None, min_score=None, device='cpu'):
+def model_rerank(data, query, collection, bundle, expected, limit=10, candidate_limit=20, threads=None, min_score=None, device='cpu', embedding_device='cpu'):
     if type(candidate_limit) is not int or not 1 <= candidate_limit <= 50 or type(limit) is not int or not 1 <= limit <= candidate_limit:
         raise ValueError('invalid_rerank_limits')
     if device not in ('cpu','metal'):raise ValueError('unsupported_model_device')
     manifest, fingerprint = verified_model_bundle(bundle, expected)
+    fingerprint=embedding_fingerprint(fingerprint,embedding_device)
     with selected_collections(data,[collection]) as selected:
         c=selected[0][1]
-        provider=open_embedder(manifest) if threads is None else open_embedder(manifest,threads=threads)
+        options={}
+        if threads is not None:options['threads']=threads
+        if embedding_device!='cpu':options['device']=embedding_device
+        provider=open_embedder(manifest,**options)
         with provider as encoder:
             hits=c.search(query,candidate_limit,graph=False,encoder=encoder,model=fingerprint)['hits']
         options={}
@@ -554,7 +571,7 @@ def model_rerank(data, query, collection, bundle, expected, limit=10, candidate_
         provider=open_reranker(manifest,**options)
         with provider as reranker:
             result=rerank_candidates(c,query,hits,reranker,limit=limit,min_score=min_score)
-    return {'scope':'knowledge:'+collection,'model_sha256':fingerprint,'reranker_device':device,**result}
+    return {'scope':'knowledge:'+collection,'model_sha256':fingerprint,'embedding_device':embedding_device,'reranker_device':device,**result}
 
 
 def model_generate(bundle, expected, consumer, tier, prompt_file, allow_commandline_prompt):
@@ -849,10 +866,12 @@ def main(argv=None):
             item.add_argument('--collection',action='append',required=True)
         if command=='model-search': item.add_argument('query');item.add_argument('--limit',type=int,default=10)
         if command in ('model-embed','model-search','model-rerank'):item.add_argument('--threads',type=int)
+        if command in ('model-embed','model-search'):item.add_argument('--device',choices=('cpu','metal'),default='cpu')
         if command=='model-rerank':
             item.add_argument('query');item.add_argument('--collection',required=True);item.add_argument('--limit',type=int,default=10)
             item.add_argument('--candidate-limit',type=int,default=20);item.add_argument('--min-score',type=float)
             item.add_argument('--device',choices=('cpu','metal'),default='cpu')
+            item.add_argument('--embedding-device',choices=('cpu','metal'),default='cpu')
         if command=='model-generate':
             item.add_argument('--consumer',required=True,choices=tuple(config()['modules']));item.add_argument('--tier',choices=('scout','general','deep'),default='scout')
             item.add_argument('--prompt-file',required=True);item.add_argument('--allow-commandline-prompt',action='store_true')
@@ -868,7 +887,7 @@ def main(argv=None):
     repo=commands.add_parser('index-repository');repo.add_argument('--collection',required=True);repo.add_argument('--workspace',required=True);repo.add_argument('--observed-at',required=True);repo.add_argument('--git-executable',default='git');repo.add_argument('--knowledge-ref',action='append',default=[])
     proposal=commands.add_parser('intervention-propose');proposal.add_argument('--before-receipt',required=True);proposal.add_argument('--task',required=True);proposal.add_argument('--plan',required=True);proposal.add_argument('--min-reduction-seconds',required=True,type=float)
     evaluate=commands.add_parser('intervention-evaluate');evaluate.add_argument('--proposal',required=True);evaluate.add_argument('--expect-proposal',required=True);evaluate.add_argument('--after-receipt',required=True);evaluate.add_argument('--after-task',required=True)
-    grounded_cmd=commands.add_parser('grounded');grounded_cmd.add_argument('query');grounded_cmd.add_argument('--collection',action='append',required=True);grounded_cmd.add_argument('--limit',type=int,default=10);grounded_cmd.add_argument('--links');grounded_cmd.add_argument('--expect-links');grounded_cmd.add_argument('--bundle');grounded_cmd.add_argument('--expect-manifest')
+    grounded_cmd=commands.add_parser('grounded');grounded_cmd.add_argument('query');grounded_cmd.add_argument('--collection',action='append',required=True);grounded_cmd.add_argument('--limit',type=int,default=10);grounded_cmd.add_argument('--links');grounded_cmd.add_argument('--expect-links');grounded_cmd.add_argument('--bundle');grounded_cmd.add_argument('--expect-manifest');grounded_cmd.add_argument('--embedding-device',choices=('cpu','metal'),default='cpu')
     entities=commands.add_parser('reviewed-entities');entities.add_argument('--collection',action='append',required=True);entities.add_argument('--links',required=True);entities.add_argument('--expect-links',required=True)
     regression=commands.add_parser('regression-guard');regression.add_argument('baseline');regression.add_argument('candidate');regression.add_argument('--max-case-regressions',type=int,default=0);regression.add_argument('--max-latency-ratio',type=float,default=2)
     history=commands.add_parser('evaluation-history');history.add_argument('reports',nargs='+');history.add_argument('--max-case-regressions',type=int,default=0);history.add_argument('--max-latency-ratio',type=float,default=2)
@@ -893,7 +912,7 @@ def main(argv=None):
         if not verify()['ok']:raise ValueError('suite_integrity_failed')
         spec=importlib.util.spec_from_file_location('aegis_extensions',ROOT/'extensions.py')
         ext=importlib.util.module_from_spec(spec);spec.loader.exec_module(ext)
-        if args.command=='grounded':result=ext.grounded(data,args.query,args.collection,args.limit,args.links,args.expect_links,args.bundle,args.expect_manifest)
+        if args.command=='grounded':result=ext.grounded(data,args.query,args.collection,args.limit,args.links,args.expect_links,args.bundle,args.expect_manifest,args.embedding_device)
         elif args.command=='reviewed-entities':result=ext.reviewed_entities(data,args.collection,args.links,args.expect_links)
         elif args.command=='regression-guard':result=ext.guard(json.loads(checked_file(args.baseline,limit=1024*1024)),json.loads(checked_file(args.candidate,limit=1024*1024)),args.max_case_regressions,args.max_latency_ratio)
         elif args.command=='evaluation-history':result=ext.evaluation_history([json.loads(checked_file(path,limit=1024*1024)) for path in args.reports],args.max_case_regressions,args.max_latency_ratio)
@@ -920,9 +939,9 @@ def main(argv=None):
             print(json.dumps(verification,indent=2));return 2
         if args.command=='models': result=models(args.bundle,args.expect_manifest)
         elif args.command=='model-plan':result=model_plan(args.memory_budget_gib,args.threads,args.bundle,args.expect_manifest)
-        elif args.command=='model-embed':result=model_embed(data,args.collection,args.bundle,args.expect_manifest,args.threads)
-        elif args.command=='model-search':result=model_search(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit,args.threads)
-        elif args.command=='model-rerank':result=model_rerank(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit,args.candidate_limit,args.threads,args.min_score,args.device)
+        elif args.command=='model-embed':result=model_embed(data,args.collection,args.bundle,args.expect_manifest,args.threads,args.device)
+        elif args.command=='model-search':result=model_search(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit,args.threads,args.device)
+        elif args.command=='model-rerank':result=model_rerank(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit,args.candidate_limit,args.threads,args.min_score,args.device,args.embedding_device)
         elif args.command=='model-generate':result=model_generate(args.bundle,args.expect_manifest,args.consumer,args.tier,args.prompt_file,args.allow_commandline_prompt)
         elif args.command=='graph':
             result=graph(data,args.collection,args.archive_catalogue,args.archive_query,args.links,args.expect_links)

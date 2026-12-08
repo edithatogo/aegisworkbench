@@ -26,16 +26,17 @@ def evidence_passage(row,query):
             'quote_sha256':hashlib.sha256(quote.encode('utf-8')).hexdigest()}
 
 
-def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=None,model_manifest=None):
+def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=None,model_manifest=None,embedding_device='cpu'):
     """Extractive synthesis only; evidence passages are verbatim, not generated claims."""
     if not isinstance(query,str) or not query.strip() or len(query)>4096 or type(limit) is not int or not 1<=limit<=20:
         raise ValueError('invalid_grounded_query')
     before=w.graph(data,collections,links=links,expected=expected)
     nodes={n['id']:n for n in before['nodes']};records={};seeds=[]
     if bool(bundle)!=bool(model_manifest):raise ValueError('reviewed_model_bundle_required')
+    if embedding_device not in ('cpu','metal') or (embedding_device!='cpu' and not bundle):raise ValueError('reviewed_model_bundle_required')
     model_hits={}
     if bundle:
-        model_hits={scope['scope']:scope['hits'] for scope in w.model_search(data,query,collections,bundle,model_manifest,limit)['scopes']}
+        model_hits={scope['scope']:scope['hits'] for scope in w.model_search(data,query,collections,bundle,model_manifest,limit,device=embedding_device)['scopes']}
     with w.selected_collections(data,collections) as selected:
         for name,c in selected:
             # Reuse the existing FTS owner and avoid copying an unselected scope.

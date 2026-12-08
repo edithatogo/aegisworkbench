@@ -25,7 +25,7 @@ class GGUFEmbedder:
             raise ValueError('invalid_model_thread_budget')
         if task not in ('embedding', 'reranking'):
             raise ValueError('invalid_model_task')
-        if device not in ('cpu','metal') or (device != 'cpu' and task != 'reranking'):
+        if device not in ('cpu','metal'):
             raise ValueError('unsupported_model_device')
         self.tools = LocalTools(manifest)
         executable = self.tools.asset('llama_server')
