@@ -324,3 +324,84 @@ The profile covers one local regular-file destination and cannot constrain or
 fully observe the command. Actual browser, desktop and managed Windows
 qualification and broader sandbox policy remain open. This local branch has
 not been integrated and inherits Motion's Rust4PM security blocker.
+
+## Continuous improvement — 9 December 2026
+
+Implementation revision `5c52be9539e0cb263e7b668b2f3e06f8d7ed9be5` adds
+explicit, local telemetry summaries from selected Archive capture receipts,
+Knowledge/Motion maintenance health, Motion runs, Forge receipts and benchmark
+reports. It reuses owner validation and omits source text, paths, URLs, labels
+and collection names from the telemetry projection. The result is not signed;
+hashes identify selected bytes and do not establish authority or currency.
+Collection is on demand, with no transport or background service.
+
+Frozen comparison requires the exact bytes of the selected baseline and
+candidate, checks matching scope/cohort and recomputes paired-case metrics.
+A hold exits nonzero. Repair proposals bind evidence and the verified source
+revision, offer one bounded review at a time, and grant no execution or
+promotion authority. The existing Forge queue now asks Forge to validate
+recovery evidence and destination holds before displaying a plan as ready.
+
+Two failures were reproduced with fictional inputs before their fixes: the
+old retrieval comparator reported `no_relevance_regression: true` when equal
+averages concealed a worsened case; the review queue reported
+`ready_for_review` despite an unresolved failed destination. The new focused
+tests exercise both, as well as hash mismatch, changed cohort, duplicate JSON
+keys, tampered telemetry, provider receipt validation, privacy redaction and
+unchanged Knowledge/Forge databases. On repo-local CPython 3.15.2, the complete
+Workbench suite passed **54 tests** in 107.570 seconds on the committed source.
+Workbench integrity also returned `ok: true`; the normal commit hooks passed.
+All data used in the end-to-end check was fictional.
+
+The `project-scifact` adapter then projected the already recorded, hash-bound
+public SciFact run into two R8 reports. It did not rerun the models. Among the
+78 cases with an annotated evidence document in the sampled corpus, hybrid
+mean evidence MRR@10 was 0.82628 and the reranked mean was 0.77250. Eighteen
+cases regressed in MRR and one in recall; their union was 18. The frozen
+comparison held the candidate with the default zero-case-regression budget,
+and a review-only proposal was produced. Independent row-by-row comparison
+against the original report matched all projected scores and timings. This
+sample is not a full-corpus, stance, answer-correctness or private-workload
+evaluation; the previously documented model and input limitations still apply.
+
+Private evidence is under
+`~/.aegis-workbench/evaluations/continuous-improvement-20261209.tUWiHW/`.
+The original public benchmark report SHA-256 is
+`48ac18742e042470a202ea0f171ef3ff5cec6b7616286cb4395458d3e1881b42`;
+the hybrid and reranked projections are respectively
+`e2b0dc458ec7d27a7e378c3c7933db602cb961702437a1c19e2248780b0267df` and
+`f6d035758826a7504414f804d231c80c839cd8a3d4a7c30f5e0fe6461beeacb4`.
+The frozen comparison, proposal and independent projection audit hashes are
+`bb2ae29157b649af554d28381142106016d57f181b8272aee0ff219ff9629efd`,
+`8799419ee8fce51ecdad53f0c3454ad3f1bdb02cdf5e0e935b883670523313b0` and
+`449686a95413d2262414a98ebc7d502d01b752d33a84c91db3177db4b1883254`.
+
+### Current guide catalogue and editorial checks
+
+The authored, not issued, [continuous-improvement guide](../docs/CONTINUOUS_IMPROVEMENT.md)
+is the edition in source commit `5c52be9`, authored and catalogued 9 December
+2026. Its SHA-256 is
+`35ff1454d29318325ab83752734e401b088752eda6802ae4e0c5f0eb4e215597`.
+The guide contains no scholarly reference list or citation callouts; CiteWeft
+was unavailable, so scholarly citation extraction is inapplicable to this
+technical command guide and was checked manually. SourceRight 0.1.20 produced
+90 unsupported line-fragment claims and three quote-without-citation flags;
+its Markdown/code extraction is not source verification. The material command
+and safety claims were manually mapped to the committed implementation and
+tests in `guide-source-map-v2.json` (SHA-256
+`5d1ccf8a0cb83a7d98a8221c6e33a1b1a2acd73b00d2871508b9a845f552a6b0`).
+The raw SourceRight result hash is
+`9ed5f21b6e0477c3e179e90b4a424263b40c2a3d8e72b2b2d626852a9fda279a`.
+Repo-local Textstat 0.7.13 assessed the prose excluding headings and code with
+`en_AU` selected and Pyphen's `en` fallback: Flesch reading ease 41.14 and
+Flesch–Kincaid grade 10.97. These scores are advisory; technical terms were
+retained. The hash-bound Textstat receipt is
+`7f31c1a28a50a4f1b1bcd47ae5768ca87f0077b74cb8e8090f324ab274229e1a`.
+The maintained AuthenText skill was not available, so that editorial check
+remains open; no fully reviewed-document claim is made.
+
+The implementation is local and unpromoted. Real operational telemetry,
+representative held-out quality, hosted and target-device qualification, and
+the inherited Rust4PM/Archive security gates remain open. Roll back by
+reverting the implementation and its Conductor record together; preserve
+selected evidence and Forge receipts rather than resetting source state.
