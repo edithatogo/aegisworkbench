@@ -4,7 +4,7 @@
   "entrypoint": "motion.py",
   "runtime": {
     "kind": "python-stdlib",
-    "tested": "3.13.5"
+    "tested": "3.15.2 macOS arm64; older historical evidence retained in conductor"
   },
   "data_root": {
     "argument": "--data-root",
@@ -41,13 +41,13 @@
     },
     {
       "id": "mailweft-subprocess",
-      "status": "adapter_transport_verified_provider_unqualified",
-      "scope": "Synthetic receiving: selected raw byte/envelope snapshots; receipt source/time/rights/scope/identity/link consistency; pinned parser and schemas; no full semantic or native qualification; post-run stdout cap only"
+      "status": "native_macos_synthetic_known_answer_only",
+      "scope": "Pinned native binary exercised on fictional source and hash-bound envelope; no source authenticity, complete semantic or target-device qualification; post-run stdout cap only"
     },
     {
       "id": "rust4pm-native-analysis",
-      "status": "type_counts_adapter_synthetic_verified_native_held",
-      "scope": "Pinned ocel_type_stats CLI explicit JSON output; identity/type count conservation only; native toolchain absent; full roundtrip/mining unqualified"
+      "status": "native_macos_type_counts_known_answer_only",
+      "scope": "Pinned native ocel_type_stats CLI exercised on fictional Mailweft and Motion logs; identity/type count conservation only, full roundtrip and mining unqualified"
     },
     {
       "id": "descriptive-variants-handoffs-waiting",
@@ -74,7 +74,7 @@
     {
       "id": "revisioned-session-recording",
       "status": "implemented_synthetic_verified",
-      "scope": "explicit cumulative snapshots, expected revision, replay, append-only raw events, 100 revisions/session, read-only digest and predecessor health"
+      "scope": "explicit cumulative snapshots and separately appended late observations, expected revision, replay, reviewed corrections, 100 revisions/session and read-only integrity checks"
     },
     {
       "id": "reviewed-procedure-steps",
@@ -90,6 +90,11 @@
       "id": "activitywatch-loopback-window",
       "status": "adapter_transport_verified_provider_unqualified",
       "scope": "explicit selected loopback GET window, clipped positive intervals, no persisted application/window content; synthetic HTTP server, native provider unqualified"
+    },
+    {
+      "id": "selected-continuous-activitywatch",
+      "status": "synthetic_loopback_verified_native_watcher_unqualified",
+      "scope": "foreground bounded selected-window polling, revision-bound resume, minimised source data, append-only late observations and fail-closed changed-source handling; no background service or capture completeness claim"
     }
   ],
   "providers": [
@@ -108,7 +113,7 @@
       "version": "0.7.0",
       "license": "Apache-2.0",
       "binary_sha256": "operator-supplied-required",
-      "status": "source_inspected_native_not_executed"
+      "status": "native_macos_fictional_known_answer_passed_other_platforms_unqualified"
     },
     {
       "name": "Rust4PM",
@@ -116,7 +121,7 @@
       "source_commit": "85179f2aa80ba0be2bc0855c6c21d771c58264c9",
       "version": "0.6.0",
       "license": "MIT OR Apache-2.0",
-      "status": "type_counts_cli_source_inspected_synthetic_adapter_native_not_executed"
+      "status": "native_macos_fictional_type_counts_passed_mining_and_other_platforms_unqualified"
     }
   ]
 }

@@ -157,3 +157,26 @@ provider subprocesses are not sandboxed; temporary output files have bounded
 reads, not a disk-write cap. Metadata/producer digest verification is limited
 to shape; other source-selection and identity checks are explicit. No native
 mining engine added, no live mailbox or external provider connection.
+
+## Selected continuous observations and late arrivals — 9 December 2026
+
+On macOS arm64 with repository-local Python 3.15.2, the existing ten Motion tests
+passed before the change. Afterward `python -B -m unittest discover -s tests -v`
+passed 13 tests, including a real foreground CLI against a fictional loopback
+server, duplicate polls, late arrival, revision replay, retained corrections,
+changed-provider refusal and absence of synthetic private app/window fields.
+Open tasks remain right-censored; no complete watcher coverage, task identity or
+completion is inferred. These are synthetic transport checks, not real native
+ActivityWatch or Windows acceptance. All writable data stayed outside the source.
+
+The pinned Mailweft `a45d4a8cdbd9a52073cb3acac0ff015dcf420176` and Rust4PM
+`85179f2aa80ba0be2bc0855c6c21d771c58264c9` sources were separately built with
+Rust 1.100.1 and their existing Cargo locks on this Mac. The existing combined
+known-answer harness passed the fictional message conversion, deterministic replay,
+changed-byte rejection and the known Mailweft and Motion OCEL type counts. Binary
+SHA-256 values were `d0645cfe893ec2e27508cdebb3d9f281e01ded913cd61deb0db36c4bd53fd13c`
+for Mailweft and `e12a428382fc82f950de28df13397ff9227ec17e28b16500df641a2ef0246ded`
+for Rust4PM; the external receipt SHA-256 was
+`4c55e68958fea491cbcc6e8e5a98ffd661f3fe681a1289a3009e857df4a300e6`.
+This is one local synthetic native behavior check, not authenticated release
+provenance, general semantic conformance or another platform's qualification.

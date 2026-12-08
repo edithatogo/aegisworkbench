@@ -6,8 +6,9 @@ reviewable report, case-centric XES and object-centric OCEL 2.0 JSON.
 
 ## Run
 
-The runtime uses Python's standard library. Python 3.13.5 was exercised for R5; the original checks used 3.12.14.
-Target interpreters must run the same checks before promotion.
+The runtime uses Python's standard library. Python 3.15.2 is the current
+development and test interpreter. Target interpreters must run the same checks
+before promotion.
 
 ```sh
 python motion.py analyse fixtures/synthetic.json --data-root /path/to/user-data --run-id example
@@ -19,8 +20,9 @@ python -m unittest discover -s tests -v
 `<root>/motion-sessions/<session>.sqlite3`. Existing run
 directories are never overwritten. Keep the data root outside source/app trees.
 The parent dispatcher passes the root explicitly. No installation, service,
-desktop hook, browser extension or mailbox connection is performed. Only the
-explicit `collect-activitywatch` command makes bounded loopback GET requests.
+desktop hook, browser extension or mailbox connection is performed. The explicit
+`collect-activitywatch` and `observe-activitywatch` commands make bounded loopback
+GET requests to a selected running server.
 
 Each completed run contains `events.json`, `report.json`, `events.ocel.json` and
 `events.xes`; stdout returns their SHA256 digests and output location. An interrupted
@@ -89,7 +91,11 @@ append-only; change earlier observations through reviewed corrections. Start a
 separate session for historical backfill. Existing corrections cannot disappear
 silently; an explicit reviewed replacement can restore original evidence. Cutoffs
 cannot regress. Full snapshots are bounded at 8 MiB and 10,000 events, with 100
-revisions per session. The health check reads hashes and predecessor links without
+revisions per session. Late-arriving observations can be appended in a separate
+`late_observations` array; the effective view merges them by timestamp without
+rewriting the original events. Late lifecycle or task-completion events are not
+accepted. Reviewed corrections remain revisioned and apply to either array. The
+health check reads hashes and predecessor links without
 repairing authoritative history. This detects internal inconsistency, not a malicious
 rewrite of the entire database or deletion of its last row; retain verified backups.
 No background capture or scheduler starts.
@@ -149,6 +155,35 @@ buckets and one day. Bounded responses, clipping and content minimisation retain
 only positive observations, not raw titles, applications, URLs or host names.
 Returned intervals do not establish complete watcher coverage. The loopback
 protocol was exercised against a synthetic server, not native ActivityWatch.
+
+### Selected continuous observation
+
+An attended invocation can poll an already-running, explicitly selected loopback
+server into a revisioned session. It starts no watcher or background service.
+Choose a bounded UTC window and buckets in the same selection file used above:
+
+```sh
+python motion.py observe-activitywatch /private/window.json --session study \
+  --expect-revision none --actor local-user --provider-version OPERATOR_VERSION \
+  --poll-seconds 30 --max-polls 60 --lookback-seconds 60 --data-root /private/aegis-data
+```
+
+The foreground command stops at the selected end or poll limit. Each committed
+revision preserves its predecessor, selected source identity and minimised source
+intervals; repeated observations are deduplicated and late ones are appended.
+Increasing event duration can add overlapping evidence, which interval accounting
+unions. A changed state, shifted start, shrinking interval or new version of a
+reviewed correction stops for review; source omission is not treated as deletion.
+No window titles, app names, URLs or typed content are retained. Coverage remains
+unknown; silence is not evidence of idleness or completion.
+
+Resume with the same selection, actor, provider version, port and lookback, and
+the latest `--expect-revision`. An interrupted or failed call may have committed
+earlier polls: inspect `health-session` and reconcile the head before continuing.
+The existing 100-revision/session and 10,000-event bounds apply. Start a new
+explicit session when a bound is reached; no rotation or data deletion is automatic.
+This path has synthetic loopback acceptance only; actual ActivityWatch watcher,
+target-device policy and permitted recording scope still require qualification.
 
 ### Mailweft evidence conversion
 

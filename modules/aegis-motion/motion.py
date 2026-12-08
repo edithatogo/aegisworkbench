@@ -16,6 +16,7 @@ import sqlite3
 import subprocess
 import tempfile
 import sys
+import time
 import uuid
 from urllib.parse import quote, urlencode
 import xml.etree.ElementTree as ET
@@ -93,16 +94,18 @@ def seconds(intervals):
 
 
 def prepare(document):
-    if not isinstance(document, dict) or document.get("schema_version") != SCHEMA or set(document) - {"schema_version", "events", "corrections", "provenance", "snapshot_at"}:
+    if not isinstance(document, dict) or document.get("schema_version") != SCHEMA or set(document) - {"schema_version", "events", "late_observations", "corrections", "provenance", "snapshot_at"}:
         raise ValueError("unsupported document contract")
     if "snapshot_at" in document:
         instant(document["snapshot_at"])
     events = document.get("events")
-    if not isinstance(events, list) or not events or len(events) > 10000:
+    late = document.get("late_observations", [])
+    if not isinstance(events, list) or not events or not isinstance(late, list) or len(events)+len(late) > 10000:
         raise ValueError("require 1..10000 explicit events")
-    if any(not isinstance(e, dict) for e in events):
+    if any(not isinstance(e, dict) for e in events+late):
         raise ValueError("events must be objects")
-    events = [dict(e) for e in events]
+    base_count=len(events)
+    events = [dict(e) for e in events+late]
     if any(not isinstance(e.get("id"), str) for e in events) or len({e["id"] for e in events}) != len(events):
         raise ValueError("event IDs must be unique strings")
     positions = {e["id"]: i for i, e in enumerate(events)}
@@ -123,11 +126,11 @@ def prepare(document):
         audit.append({**edit, "before": events[positions[target]]})
         events[positions[target]] = replacement
         corrected.add(target)
-    events = [e for e in events if e is not None]
-    if not events:
+    tagged = [(i>=base_count,e) for i,e in enumerate(events) if e is not None]
+    if not tagged:
         raise ValueError("corrections removed every event")
     previous = None
-    for e in events:
+    for is_late,e in tagged:
         if set(e) - FIELDS or not {"id", "at", "kind", "actor", "case", "label", "source"}.issubset(e):
             raise ValueError("unsupported event fields")
         for name in ("id", "actor", "case", "source"):
@@ -135,11 +138,14 @@ def prepare(document):
         if not isinstance(e["label"], str) or not 1 <= len(e["label"]) <= 256 or any(ord(c) < 32 or 0xD800 <= ord(c) <= 0xDFFF or ord(c) in {0xFFFE, 0xFFFF} for c in e["label"]):
             raise ValueError("invalid event label")
         when = instant(e["at"])
-        if previous is not None and when < previous:
-            raise ValueError("events must be chronological; corrections cannot silently reorder")
-        previous = when
+        if not is_late:
+            if previous is not None and when < previous:
+                raise ValueError("events must be chronological; corrections cannot silently reorder")
+            previous = when
         if e["kind"] not in KINDS:
             raise ValueError("unknown event kind")
+        if is_late and e["kind"] != "observation":
+            raise ValueError("late arrivals must be observations, not inferred lifecycle events")
         if "task" in e:
             token(e["task"])
         if "objects" in e:
@@ -168,7 +174,7 @@ def prepare(document):
                 raise ValueError("handoff requires a different actor")
         elif "to_actor" in e:
             raise ValueError("recipient only belongs to handoff")
-    return events, audit
+    return sorted((e for _,e in tagged),key=lambda e:instant(e["at"])), audit
 
 
 def analyse(events, snapshot_at=None):
@@ -464,6 +470,8 @@ def record(root, session, expected, document):
         if previous is not None:
             if document["events"][:len(previous["events"])] != previous["events"]:
                 raise ValueError("original events are append-only; use reviewed corrections")
+            if document.get("late_observations", [])[:len(previous.get("late_observations", []))] != previous.get("late_observations", []):
+                raise ValueError("late observations are append-only; use reviewed corrections")
             if not {c["event_id"] for c in previous.get("corrections", [])} <= {c["event_id"] for c in document.get("corrections", [])}:
                 raise ValueError("existing corrections cannot silently disappear; explicitly restore original evidence with a reviewed replacement")
             if instant(document["snapshot_at"]) < instant(previous["snapshot_at"]):
@@ -505,7 +513,7 @@ def session_health(root, session):
     return {"ok":True,"session":session,"head":predecessor,"revisions":count,"source_mutated":False}
 
 
-def collect_activitywatch(selection, actor, provider_version, port=5600):
+def collect_activitywatch(selection, actor, provider_version, port=5600, *, allow_empty=False, include_source_events=False):
     """One explicitly selected read-only window; no watcher startup or raw-body retention."""
     if not isinstance(selection, dict) or set(selection) != {"buckets", "start", "end"}:
         raise ValueError("select buckets and explicit observation window")
@@ -529,6 +537,7 @@ def collect_activitywatch(selection, actor, provider_version, port=5600):
                 raise ValueError("ActivityWatch response exceeds bound")
             return json.loads(raw, object_pairs_hook=unique_pairs)
     normalized = {"buckets": {}}
+    source_events = {}
     for bucket in buckets:
         base = "/api/0/buckets/" + quote(bucket, safe="")
         meta = get(base)
@@ -548,14 +557,115 @@ def collect_activitywatch(selection, actor, provider_version, port=5600):
             item = activitywatch({"buckets":{bucket:{"type":meta["type"],"events":[row]}}},actor,provider_version)["events"][0]
             a,b=max(start,instant(item["at"])),min(end,instant(item["until"]))
             if a < b:
+                source_events[item["case"]+":"+str(row["id"])]={key:item[key] for key in ("at","until","state")}
                 item.update(id=item["case"]+":"+str(row["id"])+":"+digest((a.isoformat()+b.isoformat()).encode())[:16],
                             at=a.isoformat().replace("+00:00","Z"),until=b.isoformat().replace("+00:00","Z"))
                 clipped.append(item)
         normalized["buckets"][bucket] = clipped
     events=sorted((e for rows in normalized["buckets"].values() for e in rows),key=lambda e:(instant(e["at"]),e["id"]))
-    if not events or len(events)>10000:
+    if (not events and not allow_empty) or len(events)>10000:
         raise ValueError("no usable observations or combined window exceeds event limit")
-    return {"schema_version":SCHEMA,"events":events,"snapshot_at":selection["end"],"provenance":{"provider":"ActivityWatch","operator_declared_version":provider_version,"window_start":selection["start"],"window_end":selection["end"],"bucket_count":len(buckets),"coverage":"returned positive intervals only; not proof of complete capture"}}
+    provenance={"provider":"ActivityWatch","operator_declared_version":provider_version,"window_start":selection["start"],"window_end":selection["end"],"bucket_count":len(buckets),"coverage":"returned positive intervals only; not proof of complete capture"}
+    if include_source_events:provenance["source_events"]=source_events
+    return {"schema_version":SCHEMA,"events":events,"snapshot_at":selection["end"],"provenance":provenance}
+
+
+def observe_activitywatch(root, session, expected, selection, actor, provider_version, port=5600, *,
+                          poll_seconds=30, max_polls=60, lookback_seconds=60, clock=None, sleep=None):
+    """Poll one explicitly selected loopback scope into revisioned snapshots.
+
+    Source identifiers, intervals and states are retained, never raw window data.
+    A changed or shrinking provider event stops for review rather than overwriting
+    prior observations. No watcher or background service is started.
+    """
+    token(session);token(actor);token(provider_version)
+    if (not isinstance(selection,dict) or set(selection)!={"buckets","start","end"}
+            or not isinstance(selection['buckets'],list) or not 1<=len(selection['buckets'])<=8
+            or any(not token(b) for b in selection['buckets'])
+            or len(set(selection['buckets']))!=len(selection['buckets'])):
+        raise ValueError("select distinct bucket IDs and explicit observation window")
+    start,end=instant(selection['start']),instant(selection['end'])
+    if (not 0<(end-start).total_seconds()<=86400 or type(port) is not int or not 1<=port<=65535
+            or type(poll_seconds) not in (int,float) or not math.isfinite(poll_seconds) or not 0<poll_seconds<=3600
+            or type(max_polls) is not int or not 1<=max_polls<=100
+            or type(lookback_seconds) is not int or not 0<=lookback_seconds<=3600):
+        raise ValueError("invalid bounded continuous observation parameters")
+    config={"buckets":selection['buckets'],"start":selection['start'],"end":selection['end'],
+            "actor":actor,"provider_version":provider_version,"port":port,"lookback_seconds":lookback_seconds}
+    config_hash=digest(encoded(config))
+    path=session_path(root,session)
+    document=None
+    if path.exists():
+        if session_health(root,session)['head']!=expected:raise ValueError("stale session revision")
+        document=load_session(root,session,expected)
+        stream=document.get('provenance',{}).get('stream',{})
+        if not isinstance(stream,dict) or stream.get('config_sha256')!=config_hash or not isinstance(stream.get('source_events'),dict):
+            raise ValueError("selected stream does not match the recorded session")
+        source_events=dict(stream['source_events'])
+        if any(not isinstance(value,dict) or set(value)!={'at','until','state'}
+               or value['state'] not in STATES for value in source_events.values()):
+            raise ValueError("invalid retained source event state")
+        watermark=instant(document['snapshot_at'])
+    else:
+        if expected!='none':raise ValueError("session does not exist")
+        source_events={};watermark=start
+    now=clock or (lambda:datetime.now(timezone.utc));pause=sleep or time.sleep
+    successes=0;new_events=0
+    for index in range(max_polls):
+        observed=now()
+        if not isinstance(observed,datetime) or observed.tzinfo is None:raise ValueError("clock requires a timezone-aware instant")
+        horizon=min(end,observed.astimezone(timezone.utc))
+        if horizon<watermark:raise ValueError("observation clock regressed")
+        lower=max(start,watermark-timedelta(seconds=lookback_seconds))
+        if horizon>lower:
+            window={'buckets':selection['buckets'],'start':lower.isoformat().replace('+00:00','Z'),
+                    'end':horizon.isoformat().replace('+00:00','Z')}
+            acquired=collect_activitywatch(window,actor,provider_version,port,allow_empty=True,include_source_events=True)
+            incoming=acquired['provenance']['source_events']
+            for key,value in incoming.items():
+                old=source_events.get(key)
+                if old is not None and (old['at']!=value['at'] or old['state']!=value['state']
+                                        or instant(value['until'])<instant(old['until'])):
+                    raise ValueError("provider event changed or regressed; review source before continuing")
+            merged_sources={**source_events,**incoming}
+            if len(merged_sources)>10000:raise ValueError("stream source event limit reached")
+            successes+=1
+            if acquired['events']:
+                if document is None:
+                    primary=list(acquired['events']);late=[];corrections=[]
+                    additions=len(primary)
+                else:
+                    primary=list(document['events']);late=list(document.get('late_observations',[]))
+                    corrections=list(document.get('corrections',[]))
+                    known={event['id']:event for event in primary+late};additions=0
+                    corrected_sources={entry['event_id'].rsplit(':',1)[0] for entry in corrections
+                                       if entry['event_id'] in known and known[entry['event_id']]['source']=='activitywatch'}
+                    for event in acquired['events']:
+                        previous=known.get(event['id'])
+                        if previous is not None:
+                            if previous!=event:raise ValueError("provider event changed; review source before continuing")
+                            continue
+                        if event['id'].rsplit(':',1)[0] in corrected_sources:
+                            raise ValueError("provider event with reviewed correction requires review")
+                        if instant(event['at'])<instant(document['snapshot_at']) or instant(event['at'])<instant(primary[-1]['at']):
+                            late.append(event)
+                        else:primary.append(event)
+                        known[event['id']]=event;additions+=1
+                changed=document is None or additions>0 or merged_sources!=source_events
+                if changed:
+                    provenance={'provider':'ActivityWatch','operator_declared_version':provider_version,
+                                'coverage':'returned intervals only; missing data and watcher coverage remain unknown',
+                                'stream':{'config_sha256':config_hash,'source_events':merged_sources}}
+                    candidate={'schema_version':SCHEMA,'events':primary,'late_observations':late,
+                               'corrections':corrections,'snapshot_at':window['end'],'provenance':provenance}
+                    receipt=record(root,session,expected,candidate)
+                    expected=receipt['revision'];document=candidate;source_events=merged_sources;new_events+=additions
+            watermark=horizon
+            if horizon>=end:break
+        if index+1<max_polls:pause(poll_seconds)
+    return {'status':'observed' if document is not None else 'no_observations', 'session':session,
+            'revision':expected if document is not None else None,'polls_succeeded':successes,'new_events':new_events,
+            'coverage':'returned intervals only; no complete capture or task completion inferred'}
 
 
 def trusted_executable(executable, expected_hash):
@@ -715,7 +825,7 @@ def rust4pm_stats(executable, expected_hash, source):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "mailweft", "rust4pm-stats"])
+    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "observe-activitywatch", "mailweft", "rust4pm-stats"])
     parser.add_argument("input")
     parser.add_argument("--data-root", default=os.environ.get("AEGIS_DATA_ROOT", str(Path.home() / ".aegis-workbench")))
     parser.add_argument("--run-id", default=uuid.uuid4().hex)
@@ -728,6 +838,9 @@ def main(argv=None):
     parser.add_argument("--expect-revision")
     parser.add_argument("--reference")
     parser.add_argument("--port", type=int, default=5600)
+    parser.add_argument("--poll-seconds", type=float, default=30)
+    parser.add_argument("--max-polls", type=int, default=60)
+    parser.add_argument("--lookback-seconds", type=int, default=60)
     args = parser.parse_args(argv)
     try:
         if args.command == "health-session":
@@ -738,6 +851,14 @@ def main(argv=None):
                 raise ValueError("record requires --session")
             document, _ = read_json(args.input)
             print(json.dumps(record(args.data_root,args.session,args.expect_revision,document)))
+            return 0
+        if args.command == "observe-activitywatch":
+            if not all((args.session,args.expect_revision,args.provider_version)):
+                raise ValueError("continuous observation requires session, expected revision and provider version")
+            selection,_=read_json(args.input)
+            print(json.dumps(observe_activitywatch(args.data_root,args.session,args.expect_revision,selection,
+                args.actor,args.provider_version,args.port,poll_seconds=args.poll_seconds,max_polls=args.max_polls,
+                lookback_seconds=args.lookback_seconds)))
             return 0
         if args.command == "mailweft":
             if not all((args.executable, args.sha256, args.envelope)):
@@ -761,6 +882,8 @@ def main(argv=None):
                     source_hash = digest(encoded(document))
             events, corrections = prepare(document)
             report = analyse(events, document.get("snapshot_at"))
+            if document.get("late_observations"):
+                report["late_observation_count"] = len(document["late_observations"])
             if args.reference:
                 reference, reference_hash = read_json(args.reference)
                 report["reference_check"] = {**reference_check(events,report,reference),"reference_sha256":reference_hash}
@@ -778,6 +901,9 @@ def main(argv=None):
                 stream.write(content)
         print(json.dumps({"status": "complete", "directory": str(destination), "sha256": {n: digest(v) for n, v in files.items()}}))
         return 0
+    except KeyboardInterrupt:
+        print(json.dumps({"status":"interrupted","message":"Inspect health-session and its head before resuming."}),file=sys.stderr)
+        return 130
     except (ValueError, TypeError, KeyError, OSError, subprocess.SubprocessError, sqlite3.Error, http.client.HTTPException) as error:
         print(json.dumps({"status": "error", "error": type(error).__name__, "message": str(error) if isinstance(error, ValueError) else "input, output or optional provider unavailable"}), file=sys.stderr)
         return 2
