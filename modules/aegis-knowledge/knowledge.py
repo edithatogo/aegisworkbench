@@ -760,7 +760,8 @@ class Collection:
                     expanded = ics_provider(content, ics_python, 'expand', lo-pad, hi+pad)
                     if not expanded.get('ok'):
                         reason = expanded.get('reason')
-                        if reason not in ('ics_occurrence_limit', 'ics_floating_or_all_day', 'ics_invalid_interval', 'ics_unsupported_component'):
+                        if reason not in ('ics_occurrence_limit', 'ics_floating_or_all_day', 'ics_invalid_interval',
+                                          'ics_unsupported_component', 'ics_ambiguous_calendar_midnight'):
                             reason = 'ics_provider_failed'
                         unknown.append({**citation,'reason':reason})
                         continue

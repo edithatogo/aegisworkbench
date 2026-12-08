@@ -1,6 +1,6 @@
 """Bounded offline iCalendar adapter, run by an explicitly selected interpreter."""
 import base64
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from importlib.metadata import version
 import json
 import sys
@@ -10,6 +10,16 @@ EXPECTED = {'icalendar':'7.3.3', 'recurring-ical-events':'3.10.0',
             'python-dateutil':'4.0.0', 'tzdata':'2026.6',
             'x-wr-timezone':'2.0.1', 'click':'8.5.1'}
 LIMIT = 2000
+
+
+def unambiguous_midnight(day, zone):
+    naive = datetime.combine(day, time.min)
+    first = naive.replace(tzinfo=zone, fold=0)
+    second = naive.replace(tzinfo=zone, fold=1)
+    if (first.utcoffset() != second.utcoffset()
+            or first.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None) != naive):
+        return None
+    return first
 
 
 def run(request):
@@ -45,25 +55,41 @@ def run(request):
         raise ValueError('invalid_ics_operation')
     if calendar.walk('VFREEBUSY'):
         return {'ok':False, 'reason':'ics_unsupported_component'}
-    # A floating/all-day or malformed component cannot safely contribute a
-    # timed interval. Leave the whole source explicitly unknown.
+    # A date-only event needs the source's declared calendar timezone. Never
+    # guess one from the machine or the operator's location.
+    try:
+        calendar_zone = zoneinfo.ZoneInfo(str(calendar.get('X-WR-TIMEZONE', '')))
+    except (ValueError, zoneinfo.ZoneInfoNotFoundError):
+        calendar_zone = None
+    has_all_day = False
     for event in events:
+        start_value = getattr(event.get('DTSTART'), 'dt', None)
+        is_all_day = isinstance(start_value, date) and not isinstance(start_value, datetime)
+        if is_all_day:
+            has_all_day = True
+            if calendar_zone is None:
+                return {'ok':False, 'reason':'ics_floating_or_all_day'}
         for field in ('DTSTART', 'DTEND'):
             value = event.get(field)
             if value is None and field == 'DTEND' and event.get('DURATION') is not None:
                 continue
             moment = getattr(value, 'dt', None)
-            if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
+            valid_date = is_all_day and isinstance(moment, date) and not isinstance(moment, datetime)
+            valid_time = not is_all_day and isinstance(moment, datetime) and moment.tzinfo is not None and moment.utcoffset() is not None
+            if not (valid_date or valid_time):
                 return {'ok':False, 'reason':'ics_floating_or_all_day'}
         recurrence_id = event.get('RECURRENCE-ID')
         if recurrence_id is not None:
             moment = getattr(recurrence_id, 'dt', None)
-            if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
+            valid_date = is_all_day and isinstance(moment, date) and not isinstance(moment, datetime)
+            valid_time = not is_all_day and isinstance(moment, datetime) and moment.tzinfo is not None and moment.utcoffset() is not None
+            if not (valid_date or valid_time):
                 return {'ok':False, 'reason':'ics_floating_or_all_day'}
     lo = datetime.fromisoformat(request['start'])
     hi = datetime.fromisoformat(request['end'])
+    margin = timedelta(days=2) if has_all_day else timedelta(0)
     pages = recurring_ical_events.of(calendar, skip_bad_series=False).paginate(
-        LIMIT + 1, earliest_end=lo, latest_start=hi)
+        LIMIT + 1, earliest_end=lo-margin, latest_start=hi+margin)
     page = next(pages, None)
     if page is None:
         return {'ok':True, 'intervals':[]}
@@ -75,6 +101,12 @@ def run(request):
             continue
         start = event['DTSTART'].dt
         end = event['DTEND'].dt
+        if (isinstance(start, date) and not isinstance(start, datetime)
+                and isinstance(end, date) and not isinstance(end, datetime) and calendar_zone):
+            start = unambiguous_midnight(start, calendar_zone)
+            end = unambiguous_midnight(end, calendar_zone)
+            if start is None or end is None:
+                return {'ok':False, 'reason':'ics_ambiguous_calendar_midnight'}
         if (not isinstance(start, datetime) or not isinstance(end, datetime)
                 or start.tzinfo is None or end.tzinfo is None):
             return {'ok':False, 'reason':'ics_floating_or_all_day'}

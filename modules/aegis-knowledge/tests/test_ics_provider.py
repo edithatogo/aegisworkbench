@@ -147,6 +147,31 @@ class ICalendarProvider(unittest.TestCase):
         self.assertEqual(self.report()['busy_intervals'],
                          [['2026-03-01T00:00:00+00:00','2026-03-01T00:30:00+00:00']])
 
+    def test_all_day_recurrence_uses_declared_timezone_across_dst(self):
+        event = (b'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-TIMEZONE:America/New_York\r\n'
+                 b'BEGIN:VEVENT\r\nUID:days\r\nDTSTART;VALUE=DATE:20260308\r\n'
+                 b'DTEND;VALUE=DATE:20260309\r\nRRULE:FREQ=WEEKLY;COUNT=2\r\n'
+                 b'EXDATE;VALUE=DATE:20260315\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n')
+        self.path.write_bytes(event)
+        self.import_file()
+        report = self.report()
+        self.assertEqual(report['busy_intervals'],
+                         [['2026-03-08T05:00:00+00:00','2026-03-09T04:00:00+00:00']])
+        self.assertEqual(report['busy_seconds'], 23*3600)
+        self.path.write_bytes(event.replace(b'X-WR-TIMEZONE:America/New_York\r\n', b''))
+        self.import_file()
+        self.assertEqual(self.report()['unknown_events'][0]['reason'], 'ics_floating_or_all_day')
+
+    def test_all_day_nonexistent_midnight_is_unknown(self):
+        event = (b'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-TIMEZONE:America/Havana\r\n'
+                 b'BEGIN:VEVENT\r\nUID:day\r\nDTSTART;VALUE=DATE:20260308\r\n'
+                 b'DTEND;VALUE=DATE:20260309\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n')
+        self.path.write_bytes(event)
+        self.import_file()
+        report = self.report()
+        self.assertEqual(report['busy_intervals'], [])
+        self.assertEqual(report['unknown_events'][0]['reason'], 'ics_ambiguous_calendar_midnight')
+
     def test_withdrawal_during_expansion_refuses_stale_calendar_report(self):
         self.import_file()
         current = next(iter(self.collection.active().values()))
