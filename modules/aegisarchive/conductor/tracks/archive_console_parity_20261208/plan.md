@@ -19,8 +19,15 @@
   - **Evidence**: The viewer and checkpoint regressions failed before implementation and passed afterward. The Archive baseline passed 400 Python tests with 12 capability skips, 19 station tests and 108 Node tests on CPython 3.15.2 and Node 24.22.3. The leak and three CLI help checks passed.
 
 - [ ] T3 Verify lifecycle and reconcile the action map. *(AC1, AC2, AC3)*
-  - **Files**: `tests/js/archive_console.test.js`, `docs/CLI.md`, this track's `action-map.md` and `index.md`, root `conductor/verification.md`.
+  - **Files**: `tests/js/archive_console.test.js`, `optional/browser_capture/archive_console.js` for a reproduced lifecycle defect, `docs/CLI.md`, this track's `action-map.md` and `index.md`.
   - **Change**: Extend fictional end-to-end coverage for explicit capture routes, recovery and terminal outcomes. Record the current CLI mapping and remaining gaps in this track; the earlier map remains owned by the existing consolidation track.
-  - **Verify**: Run `node --test tests/js/archive_console.test.js`, the Archive `scripts/gate.py test` and `scripts/gate.py leak` gates, `cli/test_station_hardening.py`, the three CLI `--help` checks, profile validation and the root cross-module acceptance on the committed source.
-  - **Done when**: Requested actions have command-level evidence and all applicable checks are recorded with the runtime and remaining native or hosted limits.
+  - **Verify**: Run `node --test tests/js/archive_console.test.js`, the Archive `scripts/gate.py test` and `scripts/gate.py leak` gates, `cli/test_station_hardening.py`, the three CLI `--help` checks and profile validation.
+  - **Done when**: Requested actions have command-level fixture evidence and Archive checks are recorded with the runtime and remaining native or hosted limits.
   - **Do not**: Test real targets, relax gate thresholds, or claim target-device acceptance from local fixtures.
+
+- [ ] T4 Verify the committed module and root integration. *(AC3)*
+  - **Files**: This track's plan, metadata and evidence; `conductor/backlog.md`, `conductor/tracks.md`, `conductor/lessons.md` and root `conductor/verification.md`.
+  - **Change**: Record root cross-module acceptance against the committed module tree and the exact tested revisions, capability skips and rollback.
+  - **Verify**: Run `workbench.py verify` and `python -B -m unittest discover -s tests -v` using repo-local Python 3.15 against a clean checkout.
+  - **Done when**: The committed module tree and root synthetic acceptance pass; evidence identifies the tested tree and preserves the separate native and hosted gates.
+  - **Do not**: Treat synthetic results as target-device qualification.
