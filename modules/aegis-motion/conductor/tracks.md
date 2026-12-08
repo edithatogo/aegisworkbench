@@ -44,3 +44,16 @@ incremental email/calendar collection, mailbox rule suggestions, user-reviewed
 command/UI/browser execution and portable coding setup belong to the Workbench
 integration and its other modules. Motion exchanges evidence through explicit
 files and subprocess contracts. This track does not claim those features complete.
+
+## Process intelligence continuation — 9 December 2026
+
+Owner: `codex/process-intelligence-20261209`, based on local Workbench revision
+`1d7252d982cf8de064def608139f7647054b4ce3`. The user requested this work.
+Keep raw observations separate from reviewed interpretation, retain gaps and
+right-censoring, and use explicitly selected provider binaries and data roots.
+
+- [~] Add selected, bounded continuous observation and append-only handling of late data; preserve revisions and detect conflicts without claiming complete coverage.
+- [ ] Generate evidence-bound task candidates and accept explicit human review; evaluate on appropriately labelled cases without treating focus or activity as task completion.
+- [ ] Reuse Rust4PM for conformance and expand XES/OCEL roundtrip and negative cases using actual provider behavior where available.
+- [ ] Qualify optional Dapane costing and Kairos simulation against explicit inputs and synthetic known answers, with observation and simulation kept distinct.
+- [ ] Record exact tests, provider hashes, target-device limits and remaining acceptance gaps in Conductor.
