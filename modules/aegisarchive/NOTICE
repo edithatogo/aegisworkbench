@@ -8,3 +8,8 @@ you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
     http://www.apache.org/licenses/LICENSE-2.0
+
+The source distribution includes MiniSearch 7.1.1, Copyright 2022 Luca Ongaro,
+licensed under the MIT License. Its licence text is in
+web/lib/minisearch.LICENSE.txt. The installed console wheel does not contain
+the MiniSearch code.

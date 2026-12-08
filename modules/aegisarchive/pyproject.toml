@@ -7,8 +7,9 @@ name = "aegisarchive"
 description = "Zero-install, server-preserving web archiver and ISO 28500 (WARC/1.1) forensic engine with CDX-11 indexing and an MCP server."
 readme = "README.md"
 requires-python = ">=3.15.2,<3.16"
-license = "Apache-2.0"
-license-files = ["LICENSE", "NOTICE"]
+# Project-owned code is Apache-2.0; the source distribution includes MIT MiniSearch.
+license = "Apache-2.0 AND MIT"
+license-files = ["LICENSE", "NOTICE", "web/lib/minisearch.LICENSE.txt"]
 authors = [{ name = "Dylan Mordaunt" }]
 keywords = ["warc", "cdx", "web-archiving", "digital-preservation", "iso-28500", "mcp"]
 classifiers = [

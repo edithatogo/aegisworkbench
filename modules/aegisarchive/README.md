@@ -190,7 +190,9 @@ Cite using `CITATION.cff` (GitHub's *Cite this repository* button).
 
 AegisArchive is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for details.
 
-The file `web/lib/minisearch.min.js` is third-party software licensed under the MIT License; its license header is retained in the source file.
+The file `web/lib/minisearch.min.js` is third-party software licensed under the
+MIT License. Its copyright and licence text are retained in
+[web/lib/minisearch.LICENSE.txt](web/lib/minisearch.LICENSE.txt).
 
 ### Ethical archival charter
 

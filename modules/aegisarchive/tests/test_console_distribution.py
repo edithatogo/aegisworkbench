@@ -10,6 +10,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tarfile
 import tempfile
 from threading import Thread
 import time
@@ -20,6 +21,7 @@ import zipfile
 
 
 WHEEL = os.environ.get('AEGIS_ARCHIVE_TEST_WHEEL')
+SDIST = os.environ.get('AEGIS_ARCHIVE_TEST_SDIST')
 NODE = shutil.which('node')
 UV = shutil.which('uv')
 
@@ -53,6 +55,16 @@ def fictional_site():
 @unittest.skipUnless(WHEEL, 'Set AEGIS_ARCHIVE_TEST_WHEEL to a separately built wheel')
 @unittest.skipUnless(NODE, 'Node is required for the installed console')
 class InstalledConsoleTests(unittest.TestCase):
+    @unittest.skipUnless(SDIST, 'Set AEGIS_ARCHIVE_TEST_SDIST to a separately built source distribution')
+    def test_source_distribution_preserves_vendored_license(self):
+        source = Path(__file__).resolve().parents[1]
+        with tarfile.open(Path(SDIST).resolve(strict=True)) as archive:
+            names = archive.getnames()
+            for relative in ('web/lib/minisearch.min.js', 'web/lib/minisearch.LICENSE.txt'):
+                name = next((item for item in names if item.endswith('/' + relative)), None)
+                self.assertIsNotNone(name, relative + ' is missing from the source distribution')
+                self.assertEqual(archive.extractfile(name).read(), (source / relative).read_bytes())
+
     def test_clean_install_fictional_capture_and_relocated_module(self):
         wheel = Path(WHEEL).resolve(strict=True)
         with zipfile.ZipFile(wheel) as archive:
@@ -68,8 +80,10 @@ class InstalledConsoleTests(unittest.TestCase):
             self.assertFalse(any('/node_modules/' in name for name in names))
             self.assertTrue(any(name.endswith('.dist-info/licenses/LICENSE') for name in names))
             self.assertTrue(any(name.endswith('.dist-info/licenses/NOTICE') for name in names))
+            self.assertTrue(any(name.endswith('.dist-info/licenses/web/lib/minisearch.LICENSE.txt') for name in names))
             metadata = BytesParser().parsebytes(archive.read(next(name for name in names if name.endswith('.dist-info/METADATA'))))
             self.assertFalse(metadata.get_all('Requires-Dist'))
+            self.assertEqual(metadata['License-Expression'], 'Apache-2.0 AND MIT')
             for relative in assets:
                 self.assertEqual(archive.read('aegisarchive_console/' + relative), (source / relative).read_bytes())
 
