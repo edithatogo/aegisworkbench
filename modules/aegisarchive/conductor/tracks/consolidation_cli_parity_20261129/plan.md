@@ -26,7 +26,8 @@
     change existing backlog statuses, claim full parity or promote providers.
 
 - [ ] T2 Record receiving-owner acceptance of the missing action contracts. *(AC4)*
-  - **Files**: This track's map, plan and evidence only, after explicit owner coordination.
+  - **Files**: This track's map, plan and evidence, plus the runtime, test and
+    guide paths explicitly listed in the user-authorised checkpoints below.
   - **Change**: Link actual commands/action tests and exact receiving results
     supplied by the existing migration and product owners. Gaps remain open.
   - **Verify**: Existing owners' actual receiving-head checks and action-level
@@ -41,6 +42,40 @@
     tests and 19 station checks passed; unchanged Archive and Workbench baseline
     evidence was reused. This checkpoint does not satisfy T2 or hosted/device
     acceptance. The document edition and review receipts are in the evidence log.
+  - **8 December implementation direction**: The user requested closing and
+    testing the functional gaps, including archive export and presentation
+    dispositions. This chat owns the bounded checkpoints below. T2's receiving
+    and platform acceptance remains open until its own conditions are met.
+  - [ ] T2a Archive export, guide and presentation dispositions.
+    - **Files**: `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
+    - **Change**: Export receipt-backed or in-memory WARC/CDX bytes to fresh destinations with integrity checks. Expose guide content and record why theme, modal and prompt state are presentation-only.
+    - **Verify**: Run focused archive-export and guide fixtures, including no-overwrite, tampered source and in-memory fallback; run the leak gate and station hardening checks.
+    - **Done when**: Both byte sources and their failure paths are tested and the GUI-only state has a documented terminal disposition.
+    - **Do not**: Overwrite files, load a whole saved archive merely to copy it, or report unverified bytes as saved.
+  - [ ] T2b Align quick-target scope, preservation flags and audit CSV.
+    - **Files**: `web/index.html`, `web/lib/audit_csv.js` (new), `optional/browser_capture/archive_console.js`, focused JS tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
+    - **Change**: Align effective quick-target scope and client preservation defaults; share the protected CSV serializer across both interfaces.
+    - **Verify**: Compare actual GUI and CLI functions on synthetic aliases, policy fields and quoted audit values; run focused crawler and CSV fixtures.
+    - **Done when**: Matching inputs yield matching safe scope, preservation flags and CSV data without losing guards.
+    - **Do not**: Relax Retry-After, adaptive backoff or spreadsheet-formula protections.
+  - [ ] T2c Reconcile progressive debug and diagnostic summaries.
+    - **Files**: `optional/browser_capture/archive_console.js`, focused JS tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
+    - **Change**: Reuse the existing debug recorder for the CLI and expose current diagnostic summary fields.
+    - **Verify**: Exercise successful recording, failed activation and delivery failure with fictional station fixtures.
+    - **Done when**: Debug events and failure handling are observable through terminal actions with no silent capture continuation after a recorded delivery failure.
+    - **Do not**: Retry ambiguous mutations outside the existing recorder's acknowledged delivery contract.
+  - [ ] T2d Reconcile remaining action-level differences.
+    - **Files**: `optional/browser_capture/archive_console.js`, `web/index.html` if a shared behavior requires it, focused JS tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
+    - **Change**: Address remaining functional differences in profile/session, viewer navigation and report inputs; record justified presentation or distribution boundaries.
+    - **Verify**: Run focused fictional comparisons and negative cases for changed actions.
+    - **Done when**: Each changed action has a command-level fixture and every remaining difference has an explicit disposition.
+    - **Do not**: Add a browser engine, weaken input validation or access private settings without an explicit selected station.
+  - [ ] T2e Verify the committed module and root integration.
+    - **Files**: This track's plan, metadata and evidence; `conductor/lessons.md` and root `conductor/verification.md`.
+    - **Change**: Record the final local baseline, cross-module acceptance, rollback and remaining native or hosted limits.
+    - **Verify**: Run the Archive baseline and leak gate, station checks, module integrity and root synthetic acceptance on the committed source.
+    - **Done when**: Local results and exact tested revisions are recorded; receiving and platform gates stay separate.
+    - **Do not**: Treat local fixtures as hosted or device acceptance.
 
 T2 is blocked on existing-owner implementation/qualification. The explicit user
 assignment owns T1's documentation slice; active backlog closeout remains with
