@@ -263,3 +263,7 @@ A recording-start callback can precede the first usable window frame. Wait for a
 The Archive CLI fixtures timed out on macOS while the production station's
 numeric-loopback check passed. Reuse the production server in station fixtures
 and deny reverse DNS in the targeted regression.
+
+## Local intelligence — 9 December 2026
+
+A cited paper is not necessarily annotated evidence, and a verbatim citation is not a verified answer. Preserve sentence-level labels and per-case regressions alongside retrieval averages. Bound local reranking requests and checkpoint long evaluations; treat timeout recovery and accelerator qualification as separate evidence.

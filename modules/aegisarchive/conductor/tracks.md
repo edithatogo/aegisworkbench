@@ -1,7 +1,7 @@
 # AegisArchive Track Registry
 
-- [ ] **Track: Local intelligence and held-out evaluation**
-  *Status: In progress; local implementation and public benchmark.*
+- [x] **Track: Local intelligence and held-out evaluation**
+  *Status: Local implementation and bounded public evaluation completed; quality and native qualification remain open.*
   *Link: [./tracks/local_intelligence_20261209/index.md](./tracks/local_intelligence_20261209/index.md)*
 
 - [x] **Track: Archive module composition**
