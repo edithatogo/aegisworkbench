@@ -3,7 +3,7 @@ const {spawn, spawnSync} = require('node:child_process');
 const {createHash} = require('node:crypto');
 const {once} = require('node:events');
 const {existsSync} = require('node:fs');
-const {mkdtemp, readFile, rm, writeFile} = require('node:fs/promises');
+const {cp, mkdir, mkdtemp, readFile, rm, writeFile} = require('node:fs/promises');
 const http = require('node:http');
 const {tmpdir} = require('node:os');
 const {join, resolve} = require('node:path');
@@ -119,6 +119,74 @@ test('Archive CLI advertises offline tasks and refuses an external station', () 
   assert.equal(one(null, {command: 'discover'}, 1).error.code, 'station_required');
   const rejected = spawnSync(process.execPath, [entry, '--station', 'https://example.org', '--stdio'], {encoding: 'utf8'});
   assert.equal(rejected.status, 64);
+});
+
+test('profile editing retains the wizard scope and rejects invalid pacing', fixtureGate, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'aegis-profile-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const output = join(directory, 'profile.json');
+  const request = {
+    command: 'profile-create', preset: 'default_polite', name: 'Fixture profile',
+    allowed_domains: ['127.0.0.1'], seeds: ['http://127.0.0.1:8090/start'],
+    min_delay_ms: 300, max_delay_ms: 500, max_requests_per_minute: 25,
+    path_blacklist_regex: '/private|/temp', max_depth: 2, max_pages: 10,
+    robots_policy: 'respect', output,
+  };
+  assert.equal(value(one(null, request)).output, output);
+  const profile = JSON.parse(await readFile(output, 'utf8'));
+  assert.equal(profile.profile_name, request.name);
+  assert.deepEqual(profile.target.allowed_domains, request.allowed_domains);
+  assert.deepEqual(profile.target.seed_urls.tier_1_core, request.seeds);
+  assert.equal(profile.target.path_blacklist_regex, request.path_blacklist_regex);
+  assert.equal(profile.target.max_depth, 2);
+  assert.equal(profile.target.max_pages, 10);
+  assert.equal(profile.politeness.min_delay_ms, 300);
+  assert.equal(profile.politeness.max_delay_ms, 500);
+  assert.equal(profile.politeness.max_requests_per_minute, 25);
+  assert.equal(profile.politeness.robots_policy, 'respect');
+  assert.equal(value(one(null, {command: 'profile-validate', profile_path: output})).valid, true);
+  const bad = join(directory, 'invalid.json');
+  assert.equal(one(null, {...request, output: bad, min_delay_ms: 600}, 1).error.code, 'invalid_profile');
+  assert.equal(existsSync(bad), false);
+  assert.equal(one(null, {...request, output: bad, seeds: 'not-an-array'}, 1).error.code, 'invalid_profile');
+  assert.equal(existsSync(bad), false);
+  assert.equal(one(null, {...request, output: bad, allowed_domains: []}, 1).error.code, 'invalid_profile');
+  assert.equal(one(null, {...request, output: bad, path_blacklist_regex: '(.+)+'}, 1).error.code, 'invalid_profile');
+  assert.equal(one(null, {...request, output: bad, target: 'http://127.0.0.1:8090/'}, 1).error.code, 'invalid_request');
+  assert.equal(existsSync(bad), false);
+  assert.equal(one(null, request, 1).ok, false);
+});
+
+test('profile validation finds the Workbench interpreter and protects its source', fixtureGate, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'aegis-monorepo-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const workbench = join(directory, 'workbench');
+  const archive = join(workbench, 'modules', 'aegisarchive');
+  await mkdir(join(archive, 'optional'), {recursive: true});
+  await mkdir(join(archive, 'web'), {recursive: true});
+  await cp(join(root, 'optional/browser_capture'), join(archive, 'optional/browser_capture'), {recursive: true});
+  await cp(join(root, 'web/lib'), join(archive, 'web/lib'), {recursive: true});
+  await cp(join(root, 'profiles'), join(archive, 'profiles'), {recursive: true});
+  await cp(join(root, 'mcp'), join(archive, 'mcp'), {recursive: true});
+  await writeFile(join(workbench, 'suite.json'), JSON.stringify({modules: {archive: {path: 'modules/aegisarchive'}}}));
+  const venvResult = spawnSync(python, ['-m', 'venv', '--without-pip', join(workbench, '.venv')], {encoding: 'utf8'});
+  assert.equal(venvResult.status, 0, venvResult.stderr);
+  const entrypoint = join(archive, 'optional/browser_capture/archive_console.js');
+  function request(message) {
+    const result = spawnSync(process.execPath, [entrypoint, '--request', JSON.stringify(message)], {
+      cwd: archive, encoding: 'utf8', timeout: 15000,
+    });
+    return {status: result.status, response: JSON.parse(result.stdout)};
+  }
+  const checked = request({command: 'profile-validate', preset: 'default_polite'});
+  assert.equal(checked.status, 0, JSON.stringify(checked.response));
+  assert.equal(checked.response.result.valid, true);
+  const sourceOutput = join(workbench, 'profile.json');
+  const rejected = request({command: 'profile-create', preset: 'default_polite', output: sourceOutput});
+  assert.equal(rejected.status, 1, JSON.stringify(rejected.response));
+  assert.equal(existsSync(sourceOutput), false);
+  const output = join(directory, 'profile.json');
+  assert.equal(request({command: 'profile-create', preset: 'default_polite', output}).status, 0);
 });
 
 test('Archive CLI reconciles saved coverage, exports filtered graphs and previews rules offline', async t => {

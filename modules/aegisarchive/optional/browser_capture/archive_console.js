@@ -2,10 +2,10 @@
 'use strict';
 
 const {spawnSync} = require('node:child_process');
-const {constants} = require('node:fs');
-const {open, readFile, readdir, unlink} = require('node:fs/promises');
+const {constants, existsSync, readFileSync} = require('node:fs');
+const {open, readFile, readdir, realpath, unlink} = require('node:fs/promises');
 const http = require('node:http');
-const {resolve, join, isAbsolute} = require('node:path');
+const {basename, dirname, resolve, join, isAbsolute, relative, sep} = require('node:path');
 const {createInterface} = require('node:readline');
 const {Readable} = require('node:stream');
 const {setTimeout: delay} = require('node:timers/promises');
@@ -14,6 +14,7 @@ const {gunzip} = require('node:zlib');
 const {NativeCapture, captureFailureReport} = require('../../web/lib/native_capture.js');
 const WarcReader = require('../../web/lib/warc_reader.js');
 const CoreCrawler = require('../../web/lib/core_crawler.js');
+const CrawlRules = require('../../web/lib/crawl_rules.js');
 const ArchiveReports = require('../../web/lib/capture_report.js');
 
 globalThis.PolitenessEngine = require('../../web/lib/politeness_engine.js');
@@ -22,6 +23,17 @@ globalThis.SelfReflectionEngine = require('../../web/lib/self_reflection.js');
 
 const root = resolve(__dirname, '../..');
 const profiles = join(root, 'profiles');
+const workbenchRoot = (() => {
+  const candidate = resolve(root, '../..');
+  try {
+    const suite = JSON.parse(readFileSync(join(candidate, 'suite.json'), 'utf8'));
+    const archive = suite.modules?.archive?.path;
+    return typeof archive === 'string' && resolve(candidate, archive) === root ? candidate : null;
+  } catch {
+    return null;
+  }
+})();
+const sourceRoot = workbenchRoot || root;
 const remoteFetch = globalThis.fetch.bind(globalThis);
 const decompress = promisify(gunzip);
 const commands = [
@@ -108,6 +120,9 @@ async function sourceProfile(request) {
 
 async function buildProfile(request, python) {
   const profile = await sourceProfile(request);
+  if (request.target !== undefined && (request.allowed_domains !== undefined || request.seeds !== undefined)) {
+    throw new CommandError('invalid_request', 'Choose a quick target or explicit domains and seeds.');
+  }
   if (request.target !== undefined) {
     const address = new URL(text(request.target, 'target'));
     if (!['http:', 'https:'].includes(address.protocol) || address.username || address.password) {
@@ -121,10 +136,20 @@ async function buildProfile(request, python) {
   if (request.name !== undefined) profile.profile_name = text(request.name, 'name');
   if (request.robots_policy !== undefined) profile.politeness.robots_policy = request.robots_policy;
   if (request.max_pages !== undefined) profile.target.max_pages = positive(request.max_pages, 'max_pages');
+  for (const field of ['allowed_domains', 'path_blacklist_regex', 'max_depth']) {
+    if (request[field] !== undefined) profile.target[field] = request[field];
+  }
+  if (request.seeds !== undefined) {
+    profile.target.seed_urls = {...profile.target.seed_urls, tier_1_core: request.seeds};
+  }
+  for (const field of ['min_delay_ms', 'max_delay_ms', 'max_requests_per_minute']) {
+    if (request[field] !== undefined) profile.politeness[field] = request[field];
+  }
   const script = [
     'import json, sys',
     'from mcp.profile_schema import validate',
-    'assert sys.version_info[:2] == (3, 15), "Use the qualified Python 3.15 interpreter"',
+    'if not (3, 15, 2) <= sys.version_info[:3] < (3, 16, 0):',
+    '    raise ValueError("Use the qualified Python 3.15.2 or later 3.15 interpreter")',
     'with open("profiles/schema.json", encoding="utf-8") as f:',
     '    validate(json.load(sys.stdin), json.load(f))',
   ].join('\n');
@@ -136,19 +161,38 @@ async function buildProfile(request, python) {
     const cause = result.stderr.trim().split('\n').at(-1);
     throw new CommandError('invalid_profile', cause || 'Profile did not validate.');
   }
+  if ((profile.politeness.min_delay_ms ?? 1200) > (profile.politeness.max_delay_ms ?? 3500)) {
+    throw new CommandError('invalid_profile', 'Minimum delay exceeds maximum.');
+  }
+  try {
+    const hosts = CrawlRules.scopeHosts(profile.target.allowed_domains, profile.target.domain_aliases ?? {});
+    if (!hosts.length) throw Error('Choose at least one allowed host.');
+    if ((profile.authentication?.allowed_domains ?? []).some(host => !hosts.includes(host))) {
+      throw Error('Credential scope must be within capture scope.');
+    }
+    new CoreCrawler(profile);
+  } catch (error) {
+    throw new CommandError('invalid_profile', error.message);
+  }
   return profile;
 }
 
 async function newFile(path, data) {
   const destination = text(path, 'output');
   if (!isAbsolute(destination)) throw new CommandError('invalid_request', 'Use an absolute output path.');
-  const file = await open(destination, 'wx', 0o600);
+  const source = await realpath(sourceRoot);
+  const target = join(await realpath(dirname(destination)), basename(destination));
+  const fromSource = relative(source, target);
+  if (!fromSource || (!isAbsolute(fromSource) && fromSource !== '..' && !fromSource.startsWith('..' + sep))) {
+    throw new CommandError('invalid_request', 'Choose an output outside the application source.');
+  }
+  const file = await open(target, 'wx', 0o600);
   try {
     await file.writeFile(data);
     await file.close();
   } catch (error) {
     await file.close().catch(() => {});
-    await unlink(destination).catch(() => {});
+    await unlink(target).catch(() => {});
     throw error;
   }
   return destination;
@@ -260,7 +304,10 @@ function auditCSV(events) {
 class ArchiveConsole {
   constructor(options) {
     this.station = options.station && stationURL(options.station);
-    this.python = options.python || join(root, '.venv', ...(process.platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python']));
+    const pythonPath = process.platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python'];
+    const archivePython = join(root, '.venv', ...pythonPath);
+    this.python = options.python || (existsSync(archivePython) || !workbenchRoot
+      ? archivePython : join(workbenchRoot, '.venv', ...pythonPath));
     this.state = 'idle';
     this.suspended = false;
     if (this.station) {

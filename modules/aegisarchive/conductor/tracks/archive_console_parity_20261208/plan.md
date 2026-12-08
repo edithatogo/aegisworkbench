@@ -2,12 +2,13 @@
 
 ## Status: IN PROGRESS
 
-- [ ] T1 Support Workbench-local Python and profile wizard fields. *(AC1)*
+- [x] T1 Support Workbench-local Python and profile wizard fields. *(AC1)*
   - **Files**: `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `docs/CLI.md`.
   - **Change**: Detect the repo-local interpreter for the monorepo and expose the existing profile wizard fields through profile creation without changing existing requests. Validate using the existing profile schema and retain new-file-only output.
   - **Verify**: `node --test --test-name-pattern='profile' tests/js/archive_console.test.js` with the repo-local Python 3.15 interpreter.
   - **Done when**: A fictional monorepo resolves its local interpreter and valid profile edits round-trip; invalid edits are rejected.
   - **Do not**: Write into application source during runtime, add runtime dependencies or change station controls.
+  - **Evidence**: Two focused regressions failed before the change and passed afterward. The Archive baseline passed 400 Python tests with 12 capability skips, 19 station tests and 107 Node tests on CPython 3.15.2 and Node 24.22.3. The leak, profile required-field and three CLI help checks passed.
 
 - [ ] T2 Add persistent viewer actions and explicit diagnostic export. *(AC1)*
   - **Files**: `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `docs/CLI.md`.

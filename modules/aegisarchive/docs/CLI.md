@@ -2,10 +2,10 @@
 
 Archive provides two command paths. `cli/aegis_cli.py --profile PROFILE --output-dir DIR` runs a standalone static capture and produces WARC, CDX and coverage. The optional console adapter exposes the web console's capture, recovery and offline record operations using the same crawler, storage and WARC reader.
 
-Use a repository-local Python 3.15 interpreter and a Node runtime with Fetch and Web Crypto. The console adapter uses Node's built-in modules and opens no browser window. When using an assembled station, run the adapter from the matching full source release. For capture, start your own local station in a separate terminal:
+Use a repository-local Python 3.15 interpreter and a Node runtime with Fetch and Web Crypto. The console adapter uses Node's built-in modules and opens no browser window. In a Workbench checkout it finds the root `.venv` when the Archive module has no local `.venv`. When using an assembled station, run the adapter from the matching full source release. For capture, start your own local station in a separate terminal. From `modules/aegisarchive` in a Workbench checkout:
 
 ```sh
-.venv/bin/python cli/launch.py --no-browser --port 8000
+../../.venv/bin/python -I -B cli/launch.py --no-browser --port 8000
 ```
 
 Pass the numeric loopback origin printed by the station. Only run one capture owner per station. The adapter uses the station's fixed bootstrap and token checks.
@@ -16,7 +16,7 @@ node optional/browser_capture/archive_console.js --request '{"command":"profiles
 node optional/browser_capture/archive_console.js --station http://127.0.0.1:8000 --stdio
 ```
 
-Use `--python /absolute/path/to/python` when the verified Python 3.15 interpreter is outside the default repo-local `.venv`. Offline search and record extraction do not require a station.
+In a standalone Archive checkout use its own `.venv/bin/python`. Use `--python /absolute/path/to/python` when the verified Python 3.15 interpreter is elsewhere. Offline search and record extraction do not require a station. Output files must be new paths outside the application source tree.
 
 ### Command protocol
 
@@ -25,7 +25,7 @@ Use `--python /absolute/path/to/python` when the verified Python 3.15 interprete
 | Console operation | CLI command and fields |
 | --- | --- |
 | Choose a profile | `profiles` lists presets. `profile` returns the profile for `preset` or `profile_path`. |
-| Configure or import a profile | `profile-create` takes a preset, inline `profile`, or `profile_path`, plus optional `target`, `name`, `robots_policy`, `max_pages`, and absolute `output`. `profile-validate` applies the repository schema. |
+| Configure or import a profile | `profile-create` takes a preset, inline `profile`, or `profile_path`, plus optional `target`, `name`, `robots_policy`, `max_pages`, `max_depth`, `allowed_domains`, `seeds`, `path_blacklist_regex`, `min_delay_ms`, `max_delay_ms`, `max_requests_per_minute`, and absolute `output`. `profile-validate` applies the repository schema and checks delay ordering. |
 | Start capture | `start` launches asynchronously in `--stdio`. `capture` waits for the final state and file receipt. Both accept the profile fields and `route` (`native` or `browser`). |
 | Monitor coverage and asset discovery | `status` shows progress and storage receipt. `assets` gives discovered document rows. `coverage` gives states and link edges after completion. `wait` waits for terminal state. |
 | Pause, resume and stop | `pause` completes the active request before sleeping. `resume` continues the live run. `stop` finalizes the captured prefix. |
@@ -40,6 +40,11 @@ Use `--python /absolute/path/to/python` when the verified Python 3.15 interprete
 | Close a CLI run | `quit` finalizes a live capture and ends `--stdio`. |
 
 The default `native` route uses the station's scoped acquisition and supports explicit authentication profiles. The `browser` route is anonymous and checks cross-origin sharing against the station origin. It gates the preflight and the GET through the crawler's politeness engine. Browser-managed sessions require their own authorized profile or browser context. [Fetch Standard](https://fetch.spec.whatwg.org/#http-cors-protocol)
+
+For `profile-create`, `allowed_domains` and `seeds` are JSON arrays. `seeds`
+updates the core tier while retaining other tiers in the selected profile. A
+quick `target` cannot be combined with explicit domains or seeds. Saving a
+profile creates a new file; it does not overwrite the selected profile.
 
 ### Capture and read back without a UI
 
