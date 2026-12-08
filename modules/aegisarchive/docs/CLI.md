@@ -59,6 +59,10 @@ GUI profile wizard, `seeds` replaces the seed tiers with the supplied core tier.
 To retain other tiers, provide a complete profile and omit `seeds`. A quick
 `target` cannot be combined with explicit domains or seeds. Saving a profile
 creates a new file; it does not overwrite the selected profile.
+The GUI and CLI reject quick targets containing credentials and clear prior
+domain aliases and sitemap seeds when replacing the target. Both client crawlers
+enforce Retry-After and adaptive backoff without changing the profile used for
+checkpoint identity.
 
 ### Capture and read back without a UI
 

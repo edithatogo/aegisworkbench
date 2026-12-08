@@ -18,6 +18,7 @@ const CoreCrawler = require('../../web/lib/core_crawler.js');
 const CrawlRules = require('../../web/lib/crawl_rules.js');
 const OfflineNavigation = require('../../web/lib/offline_navigation.js');
 const ArchiveReports = require('../../web/lib/capture_report.js');
+const AuditCSV = require('../../web/lib/audit_csv.js');
 
 globalThis.PolitenessEngine = require('../../web/lib/politeness_engine.js');
 globalThis.WarcWriter = require('../../web/lib/warc_writer.js');
@@ -361,22 +362,11 @@ function matchingRecords(reader, index, query) {
     .map(url => recordInfo(reader.getRecord(url)));
 }
 
-function csvCell(value) {
-  const data = typeof value === 'string' && /^\s*[=+\-@]/.test(value) ? "'" + value : value;
-  return '"' + String(data ?? '').replaceAll('"', '""') + '"';
-}
-
 function liveCoverage(crawler) {
   const resources = [...(crawler?.resourceOutcomes.values() ?? [])];
   const counts = {captured: 0, failed: 0, excluded: 0, pending: 0, unsupported: 0};
   for (const item of resources) if (Object.hasOwn(counts, item.state)) counts[item.state]++;
   return {complete: false, discovered: resources.length, counts, resources};
-}
-function auditCSV(events) {
-  const fields = ['timestamp', 'status', 'latency_ms', 'size_bytes', 'mimeType', 'digest', 'isRevisit', 'url'];
-  const output = ['Timestamp,Status,LatencyMs,SizeBytes,MimeType,Digest,IsRevisit,URI'];
-  for (const event of events) output.push(fields.map(field => csvCell(event[field])).join(','));
-  return output.join('\r\n') + '\r\n';
 }
 
 class ArchiveConsole {
@@ -610,7 +600,7 @@ class ArchiveConsole {
         return {station: await response.json()};
       }
       case 'audit': {
-        const csv = auditCSV(this.results?.auditLedger ?? this.crawler?.auditLedger ?? []);
+        const csv = AuditCSV.serialize(this.results?.auditLedger ?? this.crawler?.auditLedger ?? []);
         return request.output ? {output: await newFile(request.output, csv)} : {csv};
       }
       case 'debug-start': case 'debug-status': {

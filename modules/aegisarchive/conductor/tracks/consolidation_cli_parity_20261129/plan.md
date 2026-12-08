@@ -53,12 +53,13 @@
     - **Done when**: Both byte sources and their failure paths are tested and the GUI-only state has a documented terminal disposition.
     - **Do not**: Overwrite files, load a whole saved archive merely to copy it, or report unverified bytes as saved.
     - **Evidence**: The two new focused fixtures failed before implementation and passed afterward, including a multi-chunk archive, same-size tamper, no-overwrite and source-tree refusal. The full console suite passed 14 tests; 19 station checks and the leak gate passed. GUI guide extraction needed two fixture-normalization corrections before its exact text comparison passed. Native and hosted acceptance remain separate.
-  - [ ] T2b Align quick-target scope, preservation flags and audit CSV.
+  - [x] T2b Align quick-target scope, preservation flags and audit CSV.
     - **Files**: `web/index.html`, `web/lib/audit_csv.js` (new), `optional/browser_capture/archive_console.js`, focused JS tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
     - **Change**: Align effective quick-target scope and client preservation defaults; share the protected CSV serializer across both interfaces.
     - **Verify**: Compare actual GUI and CLI functions on synthetic aliases, policy fields and quoted audit values; run focused crawler and CSV fixtures.
     - **Done when**: Matching inputs yield matching safe scope, preservation flags and CSV data without losing guards.
     - **Do not**: Relax Retry-After, adaptive backoff or spreadsheet-formula protections.
+    - **Evidence**: Four paired source-function fixtures passed after the original three discrepancies and unsafe-target regression failed before correction. The targeted JS selection passed 45 tests; five web static checks, 19 station checks, inline script parsing and the leak gate passed. GUI/CLI client preservation settings now match without changing the profile used for checkpoint identity.
   - [ ] T2c Reconcile progressive debug and diagnostic summaries.
     - **Files**: `optional/browser_capture/archive_console.js`, focused JS tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
     - **Change**: Reuse the existing debug recorder for the CLI and expose current diagnostic summary fields.
