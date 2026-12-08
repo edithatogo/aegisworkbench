@@ -1,96 +1,154 @@
-# Consolidation and GUI to CLI acceptance
+# Archive GUI to CLI action inventory
 
-This is an evidence map and receiving contract, not a claim that migration or
-GUI parity is complete. Baseline: public main
-`46b642cd0b9c0d459f3f09292e02994c356d67e2` on 29 November 2026.
-The update since the initial inspection merged privacy qualification PR #105;
-the migration/module layout remains unchanged.
+This is a source and local-fixture comparison, not an acceptance claim for every
+GUI action. It reconciles the original 29 November 2026 inventory with Workbench
+commit `9fc883b44304e79c3713e3eab7ed62ed5cd362fc`, whose Archive application and
+test files match `d773d252e7b344b4bc246dd39efd9d75a54e8722`. The earlier map is
+preserved in Git: `git show d773d25:modules/aegisarchive/docs/CONSOLIDATION_CLI_PARITY.md`.
 
-## Reconcile the migration before expanding it
+The inspected surfaces are [capture](../web/index.html), [viewer](../web/viewer.html),
+[reports and rule preview](../web/reports.html), [station status](../web/status.html),
+[replay landing](../web/replay.html), and [isolated replay](../web/replay/index.html)
+with its [client](../web/replay/app.js). The inventory includes visible controls,
+hidden file inputs, generated record and asset links, archive links in replay,
+and browser-provided media controls. Passive labels, output tables and status
+messages are covered with the actions that produce them. A source cross-check
+matched all 37 static interactive element IDs to the rows below; controls
+without IDs and generated controls were checked by their handlers.
 
-[Issue #108](https://github.com/edithatogo/aegisarchive/issues/108) records the
-selected one-repository, four-module direction. Its
-[R11 receipt](https://github.com/edithatogo/aegisarchive/issues/108#issuecomment-7250129198)
-explicitly describes a **local-only** multi-parent reconciliation commit,
-`e09d437680e8e8c5843b6b10429eb9f8b5415cd3`. It reports 396 reachable commits,
-zero gitlinks and preserved module trees, but no remote monorepo branch. Current
-main still has the standalone layout. The recorded local checks do not become
-receiving-head hosted acceptance. R10 is stale relative to that reconciliation.
+## Current repository and distribution
 
-| Option | Smallest workable disposition |
-| --- | --- |
-| Full merge | Retain the existing owner's exact-history R11 migration as the candidate. Do not reconstruct it as a source snapshot or start another migration. |
-| Shared dependency | Keep external native/model providers independently pinned and qualified; their separate consumers and licences remain relevant. |
-| Keep separate | Preserve module APIs, standalone launch/package contracts and distinct provider ownership until receiving qualification proves compatibility. |
-| Retire a duplicate | Remove a duplicate implementation only after exact consumer parity and a reversible replacement are verified. Repository retirement is not authorized by this track. |
+The one-repository, four-module Workbench is present on remote `main` at
+`5284e42ab03af3b942de91e4ccfab120cd0c5174`, checked on 8 December 2026.
+[PR 114](https://github.com/edithatogo/aegisworkbench/pull/114) received R11 at
+`487b3eda7d9202eec3db552230309f8c4a55daf1`; that commit is an ancestor of the
+checked main, and the tracked tree has no Git submodules. The former statement
+that R11 was local-only and main still had a standalone layout is historical.
+The CLI-parity implementation remains on a local branch based on the Workbench
+Conductor repair; it was not present on that remote main at this check.
 
-The benefit is shared maintenance/release orchestration where the owner has
-already prepared a compatible module boundary. Costs remain exact-history
-transfer, caller/package adaptation, CI/release ownership and platform proof.
-Rollback must retain original heads and standalone source exports; use a
-reversible integration point and verify the restored consumer launch/package
-contracts before deleting any compatibility route.
+The [installed Python package](../pyproject.toml) exposes `aegisarchive`,
+`aegisarchive-verify` and `aegisarchive-mcp` with no Python runtime dependencies.
+The optional console adapter requires Node and the matching full source layout;
+it is not included in the standalone Python wheel. A wheel-distributed adapter
+and a source-only distribution are different release choices, not evidence of
+function-level parity. Existing provider, licensing, release and rollback
+boundaries remain with their owners.
 
-Current distribution declares Apache-2.0 and no runtime dependencies, with
-installed entrypoints `aegisarchive`, `aegisarchive-verify`, and
-`aegisarchive-mcp`. Preserve the prefixed installed import names
-`aegisarchive_cli` and `aegisarchive_mcp`, source layout and root launchers.
-This licence does not establish rights for new external source, models, data or
-private deployment material. Preserve individual provenance/notices and keep
-private acquisition/acceptance outside the public repository.
+## How to read the comparison
 
-## Action-level GUI to CLI map
+The terminal commands below are JSON requests to
+[archive_console.js](../optional/browser_capture/archive_console.js). For
+example, `profile {preset}` means `{"command":"profile","preset":"default_polite"}`.
+Use `--request` for a single request and `--stdio` for a persistent session;
+`start`, live controls and `viewer-*` require `--stdio`. State-dependent
+`status`, `assets`, `coverage`, `audit` and `report` must be read from the same
+session as the capture. `capture` may run as a one-shot request and returns its
+final state and, when available, its receipt. A local station requires a numeric
+loopback `--station` origin.
+Replies are `ok` plus `result`, or an `error` code and message; an optional string
+`id` is echoed. A failed one-shot command exits 1; an incomplete capture can
+still exit 0, so inspect `result.state`. Invalid CLI arguments exit 64. Output
+files require an absolute fresh path outside application source; they do not
+overwrite existing files.
 
-Every GUI action must have an operable terminal route with equivalent
-validation, authorization, state change and result. A Python library, HTTP/MCP
-method or GUI test harness alone is insufficient. Each row needs the exact
-command, flags, exit/output contract and action test before parity acceptance.
-The statuses below describe inspected source, not executed GUI/CLI acceptance.
+- **Local**: a terminal operation exists and its stated behavior has local
+  fixture evidence. This does not imply a same-fixture GUI/CLI comparison or
+  hosted/device acceptance.
+- **Partial**: a related command exists, but a specific difference or missing
+  comparison remains.
+- **Presentation**: the control changes GUI presentation. The table records
+  the terminal disposition; this is not an automatic acceptance of exclusion.
+- **Gap**: no equivalent command was found in the inspected terminal surface.
 
-| GUI action | Existing terminal evidence | Remaining gap |
+The [console fixture](../tests/js/archive_console.test.js) passed 12 tests on
+CPython 3.15.2 and Node 24.22.3 on 8 December 2026. Its wizard comparison runs
+the GUI save function for one valid multi-tier profile. Other CLI fixtures and
+the browser tests listed below are separate evidence unless a row says
+otherwise. A first robots-policy fixture run timed out before later isolated
+and full runs passed; its cause was not established. Browser tests were not
+rerun for this inventory.
+
+## Capture page: navigation and profile controls
+
+| GUI control or input | Terminal request, validation and result | Status and evidence |
 | --- | --- | --- |
-| Select/load/customize a profile; edit seeds, domains, timing and blacklist | `python cli/aegis_cli.py --profile FILE` consumes JSON. | Profile list/create/edit/validate controls have no demonstrated product CLI. MCP validation alone does not close this row. |
-| Start or cancel a capture | `python cli/aegis_cli.py --profile FILE --output-dir DIR --max-pages N --depth N --log-file FILE` | The GUI asks for confirmation/cancel. Require equivalent terminal confirmation/cancel or documented explicit batch consent, and test the same requested capture. Browser-route equivalence remains unproved. |
-| Choose native/browser route and authorized robots override | GUI route/policy selectors exist in `web/index.html`. | The inspected capture parser has no equivalent flags. Retain authorization/policy and route-specific failure behavior. |
-| Pause, resume, stop and finalize | GUI start/pause/stop controls exist. | Library job helpers do not provide terminal lifecycle actions. |
-| Recover/stop a previous local session | GUI recovery control exists. | A terminal recovery/status action is not demonstrated. |
-| Select/resume a saved capture; hide its recovery prompt | GUI saved-archive selection and recovery controls exist. | Command-level selection, resume and prompt-state behavior remain unproved. |
-| Debug, diagnostic summary, coverage, audit CSV and diagnostic JSON export | Capture CLI provides `--log-file`. | That log does not cover each GUI action or report/export contract. |
-| Locate a saved archive or export its raw WARC/CDX fallback | Capture CLI accepts `--output-dir`. The GUI export action either reports stored receipt paths or downloads raw WARC/CDX bytes. | Need saved-session selection and terminal location/raw-byte export parity for both GUI branches; capture output-directory selection alone is insufficient. |
-| WARC.gz, CDXJ and WACZ export/verification | `python -m cli.export_mirror` has `warc-gzip`, `cdxj`, `verify-cdxj`, `wacz`, `verify-wacz`. | These existing commands do not replace audit/diagnostic exports. |
-| Open/select/filter viewer records, navigate history and download selected record | `python -m cli.replay_serve ARCHIVE` starts replay. | Serving replay does not expose all terminal record selection, navigation and download actions. |
-| Index saved archives | `python -m portable.archive_search_intake CATALOGUE ARCHIVES... --handling VALUE` | Preserve handling and citation provenance; test any future GUI using the same operation. |
-| Search a saved catalogue | `python -m portable.document_search CATALOGUE QUERY`, with optional source/revision/kind/limit filters and explicit agentic mode | Existing terminal surface; receiving GUI controls must preserve eligibility and result semantics. |
-| Help, theme, modal/preferences interaction | GUI controls exist. | Provide terminal help and preference/state interaction. Decide shared state semantics where current preferences live in browser storage. |
-| Lifecycle handling, quarantine, retention, removal and safe export | Library operations are documented. | Do not claim CLI coverage from Python APIs. Any GUI for these actions requires actual commands with the same handling/approval semantics. |
+| Viewer and reports links (`viewer.html`, `reports.html`) | Use `viewer-open {archive}` in `--stdio`, or `coverage-report {receipt}`; page switching itself has no terminal state. | Presentation; the actions are compared below. |
+| Guide open, close and Got It (`openHelpModal`, `closeModal`) | `help` returns command names; `--help` describes invocation. The GUI guide contains additional operating and ethical text. | Partial: CLI help is available, but it does not return the full GUI guide. |
+| Theme toggle (`themeBtn`, `toggleTheme`) | No terminal theme setting; the GUI toggles the document attribute for the current page. | Presentation; no shared preference behavior was found. |
+| Preset selector and custom JSON file input (`profileSelect`, `profileFileInput`, `onProfileSelected`, `handleCustomProfileUpload`) | `profiles` returns preset names. `profile {preset}` or `profile {profile_path}` returns a profile; inline `profile` is also accepted. `profile-validate` runs schema and crawler checks. Multiple sources are rejected. The GUI file loader checks JSON and `target.allowed_domains`; the CLI validation is stricter. | Partial: both can select a profile, but validation and retained state differ. The CLI passes the chosen profile on later requests rather than maintaining a GUI-style active selection. Local profile fixtures. |
+| Launcher `?profile=` hand-off | GUI accepts a bundled ID or same-origin profile URL. CLI accepts a preset, inline object or local `profile_path`; no same-origin URL input is documented. | Partial; no URL-loading equivalence is established. |
+| Quick capture address (`simpleTarget`) | `profile-create`, `profile-validate`, `start` or `capture` accepts `target` as an HTTP(S) URL without credentials. It cannot be combined with explicit `allowed_domains` or `seeds`. | Partial: a direct fictional-profile comparison confirmed that the CLI clears `domain_aliases` and `sitemap_seeds` while the GUI quick-target assignment retains them. Compare effective scope before calling them equivalent. |
+| Acquisition route and robots policy selectors (`captureRoute`, `robotsPolicy`) | `start` or `capture` accepts `route` (`native` or `browser`) and `robots_policy` (`respect` or `ignore_authorised`). Invalid routes are rejected; the CLI rejects explicit authentication profiles on the browser route. The override is an operator assertion of authority. | Local: route, robots and CORS fixture cases exist. GUI and CLI route behavior has not been compared end to end on the same fixture. |
+| Configure Profile, name, domains and seeds (`openProfileWizard`, `wizProfileName`, `wizDomains`, `wizSeeds`) | `profile-create` or `profile-validate` accepts `name`, `allowed_domains` and `seeds`; domains and seeds are arrays. A supplied `seeds` replaces all seed tiers with the core tier, matching the GUI wizard's valid multi-tier fixture. | Partial: the GUI edits the active in-memory profile; the CLI returns a validated profile or creates a new file. GUI required-field handling and CLI schema/scope validation are not identical. |
+| Wizard minimum delay, maximum delay, requests per minute and blacklist (`wizMinDelay`, `wizMaxDelay`, `wizMaxRpm`, `wizBlacklist`) | The same commands accept `min_delay_ms`, `max_delay_ms`, `max_requests_per_minute` and `path_blacklist_regex`; the CLI checks schema, delay ordering and supported matcher syntax. `max_pages` and `max_depth` are additional CLI fields. | Partial: local fixtures cover valid wizard values and CLI negative cases; GUI and CLI invalid-input behavior has not been shown equivalent. |
+| Apply, cancel or close the profile wizard (`profileForm`, `saveProfileWizard`, `closeModal`) | Apply updates the GUI active profile; cancel/close discards unsaved form edits. `profile-create` only changes state when sent and returns the profile or writes a fresh `output`; the caller must supply it to a later capture. | Partial: comparable result is available, but there is no persistent CLI active-profile selection. |
 
-Source anchors: [capture GUI](../web/index.html), [viewer](../web/viewer.html),
-[capture parser](../cli/aegis_cli.py), [export parser](../cli/export_mirror.py),
-[search](../portable/document_search.py), [intake](../portable/archive_search_intake.py),
-[replay service](../cli/replay_serve.py), [packaging](../pyproject.toml).
-Presentation-only actions may use terminal output/state operations, but they are
-not silently excluded from the user's requirement. Unsupported platform actions
-must produce an explicit outcome; a different backend is not parity evidence.
+## Capture page: lifecycle, monitoring and outputs
 
-## Receiving gates and current owners
+| GUI control or result | Terminal request, validation and result | Status and evidence |
+| --- | --- | --- |
+| Start a new capture and confirmation (`btnStart`, `startHarvest`) | `start` starts asynchronously in `--stdio`; `capture` waits. Fields include a profile source, `target`, `route` and `robots_policy`. Sending the request is explicit batch consent; omitting it has no effect. GUI presents a confirmation dialog. | Partial: local fixtures cover capture and refusal; consent is expressed differently. A direct constructor comparison confirmed that CLI forces `respect_retry_after` and `adaptive_ewma_backoff` true while the GUI client passes the selected profile. Server-side behavior was not compared; retain server preservation. |
+| Pause and resume (`btnPause`, `togglePause`) | `pause` requires an active crawler; `resume` requires a paused crawler. Both return session `state` and progress. | Local: the console checkpoint fixture pauses and resumes an in-flight fictional capture. |
+| Stop and finalize (`btnStop`, `stopHarvest`) | `stop` waits for the current capture to settle and returns final state and storage receipt; `quit` also ends `--stdio`. EOF finalizes an active run. | Local: a fixture checks an incomplete saved prefix. GUI stop initiates finalization asynchronously. |
+| Recover previous local session (`btnRecoverNative`, `recoverNativeSession`) | `recover` requires a station and refuses while this CLI owns an active capture; it returns the station recovery result. | Local: abandoned-session and active-owner refusal fixtures. Use an owned station. |
+| Select and resume a saved capture (`resumeArchive`, `resumeFromCheckpoint`) | `discover` returns resumable archive IDs, generations, profile fingerprints and frontier counts. `start` or `capture` accepts `archive_id`, `generation`, the same profile and `route`; mismatches are rejected. | Partial: local fixture verifies a checkpoint and rejects a different generation. The GUI can restore matching private `resume-settings.json`; the CLI requires the caller to provide the profile and route. Credentials are not stored in checkpoints. |
+| Hide resume prompt (`discardCheckpoint`) | GUI clears its pending selection and hides the banner without deleting saved bytes. CLI has no prompt; do not send a resume request. | Presentation; neither this disposition nor `discover` deletes an archive. |
+| Debug button and debug status (`btnDebug`, `enableDebug`) | `debug-start` and `debug-status` call station debug operations and return station results; a native fixture observes saved station events. | Partial: the GUI also uses `DebugRecorder` to send progressive client events, reports gaps and pauses or blocks capture on debug delivery/storage failures. The adapter does not wire that recorder into its crawler. Compare events and failure behavior before claiming parity. |
+| Live telemetry, activity and captured-assets table | `status` returns state, processing, progress, receipt and diagnostic path; `assets` returns discovered document rows. Both operate on the current session. | Partial: useful data is available, but the GUI activity stream and exact displayed messages are not a CLI event stream. The GUI asset link opens its URL in a browser; `assets` returns metadata and does not perform that action. |
+| Coverage (`btnCoverage`, `showCoverage`) | `coverage` returns live or final coverage and resource outcomes, including counts. | Local: final coverage is checked by the capture fixture; output presentation differs. |
+| Show saved WARC/CDX location or download raw fallback (`btnExportWarc`, `exportWarc`) | `status`, `wait` or `capture` returns a storage receipt containing WARC/CDX paths. | Partial: the GUI also has a raw `warcBlob`/`cdxBlob` download branch when no receipt exists. The CLI always requests a station archive streamer and has no corresponding raw-fallback command. Determine whether that GUI branch is reachable in a supported capture and test or implement its disposition. |
+| Export audit CSV (`btnExportCsv`, `exportAuditCsv`) | `audit` returns `csv`, or writes a new absolute `output`. | Partial: CLI CSV quotes and escapes fields, protects spreadsheet formulas and uses CRLF; GUI serialization differs. In a direct synthetic-ledger comparison, a quoted comma in a MIME field produced nine parsed GUI columns and eight CLI columns. This was not a live capture. Keep the CLI protections while reconciling serialization. The GUI button is disabled before final results; CLI can return a header-only CSV earlier. |
+| Copy diagnostic summary (`copyDiagnosticSummary`) | `status`, `debug-status` and `report` expose related fields as JSON. | Gap for the exact combined GUI state, outcome, checkpoint and debug text or clipboard action. JSON output can be copied by the caller; it is not the same summary. |
+| Open diagnostic report, close it, download JSON (`btnReport`, `openReportModal`, `downloadReportJSON`, `closeModal`) | `report` returns the current report and saved diagnostic path; `report {output}` writes a fresh JSON copy and rejects absent reports. | Partial: local fixtures cover successful export and no-overwrite cases. Without `output`, a pre-report request returns an empty result object; the GUI report button is disabled until a report exists. Modal state is presentation. |
 
-1. Existing migration owner transfers the exact reconciled history, checks
-   ancestry/tree inventories and confirms R11 rather than stale R10.
-2. Preserve the qualified privacy caller from merged
-   [#105](https://github.com/edithatogo/aegisarchive/pull/105). Reconcile
-   [#91](https://github.com/edithatogo/aegisarchive/pull/91),
-   [#107](https://github.com/edithatogo/aegisarchive/pull/107) and
-   [#109](https://github.com/edithatogo/aegisarchive/pull/109) with their owners.
-   Provider-only green checks remain scoped to their actual tested heads.
-3. Preserve required contexts, runtime/package/API contracts, licence notices
-   and source provenance. Qualify release/source exports and rollback against
-   the actual receiving head, including the measured-mirroring owner boundary.
-4. Record actual CLI commands and action-level tests for every GUI control above.
-   Keep parity open until all actions pass on their supported environments.
-5. Run receiving protected checks plus applicable native/browser/sandbox/portable
-   runtime/device acceptance, then independent review before owner integration.
+## Offline viewer
 
-First reversible step: the existing owner adopts this map as receiving
-acceptance and assigns missing CLI actions within the current tracks. This
-change imports no histories, alters no runtime/API/workflow and takes over no
-migration or provider lane.
+| GUI control or input | Terminal request, validation and result | Status and evidence |
+| --- | --- | --- |
+| Return to harvester | No terminal page switch; capture and viewer commands share the protocol. | Presentation. |
+| Open WARC button, file input and drop zone (`warcFileInput`, `handleWarcFileSelect`, `handleWarcDrop`) | `viewer-open {archive}` opens `.warc` or `.warc.gz` in `--stdio`, rejects parser warnings, and selects the first HTML record or first available record. The one-shot `index {archive}` is also available. | Partial: local fixtures cover open, invalid archive and selection. GUI alerts and changes its displayed empty state on a failed load; CLI retains its previous viewer. |
+| Filter URLs (`urlFilterInput`, `filterUrls`) | `viewer-list {query}` returns matching record metadata; query is text, trimmed and case-insensitive. | Local viewer fixture. |
+| Select a generated URL row (`li.onclick`, `selectUrl`) | `viewer-select {url}` selects an exact saved URL; `viewer-current` returns selected URL, status, MIME, byte count and history availability. An absent URL is rejected. | Partial: selection has a local fixture. GUI renders an inert HTML/image preview; CLI returns metadata and can download bytes, not an inline visual preview. |
+| Follow a link in a rendered record | `viewer-follow {target}` uses the current record as base, returns captured or missing navigation state and never fetches a missing live target. | Partial: both use the shared resolver and the CLI fixture checks a fragment. The GUI uses the resolved target with its fragment for selection and browser history; the CLI selects the fragment-free lookup and returns the full target separately. Compare displayed and history behavior. |
+| Back and forward (`history.back`, `history.forward`) | `viewer-back` and `viewer-forward` move through current `--stdio` history; attempting to move past an end is rejected. | Partial: local fixture covers CLI history. GUI uses browser history; CLI history is session-local and capped at 1,000 entries. |
+| Download record (`openCurrentInNewTab`) | `viewer-download {output}` writes the exact selected body to a fresh path; `record {archive,url,output}` is a one-shot alternative. Missing or unresolved records are rejected. | Local fixture compares saved bytes and rejects overwrite. GUI uses its browser download surface. |
+
+## Reports and rule preview
+
+| GUI control or input | Terminal request, validation and result | Status and evidence |
+| --- | --- | --- |
+| Coverage receipt file (`receiptFile`) or `?receipt=` and `sha256` | `coverage-report {receipt,sha256}` reads a local regular UTF-8 JSON file of at most 16 MiB, validates it with the shared report builder and optionally checks its exact digest. It returns reconciled report data. | Partial: local fixture checks receipt identity and mismatch. The GUI also accepts a same-origin receipt URL; the CLI request takes a local path. |
+| Export reconciled JSON report (`exportReport`) | `coverage-report {receipt,sha256,output}` writes a new report and returns the path and receipt digest. | Local report fixture; the GUI uses a browser download. |
+| Graph filter and JSON/SVG export (`graphFilter`, `exportGraphJson`, `exportGraphSvg`) | `link-graph {receipt,sha256,filter,format,output}` accepts `all`, `internal` or `external`, and `json` or `svg`; scope filters require recorded hosts. Without `output`, it returns data. | Local fixture checks both scope filters, inert SVG output and overwrite refusal. |
+| Allowed hosts, rule JSON, candidate JSON and Preview (`hostsInput`, `rulesInput`, `candidatesInput`, `previewButton`) | `preview-rules {allowed_hosts,rules,resources}` returns per-resource decisions without fetching sources. Shared validation limits resources, hosts, rules and matcher values. | Partial: local fixture checks decisions. The GUI additionally checks its raw rules text is at most 262,144 characters before parsing; no equivalent raw-text check is exposed by the CLI. |
+
+## Isolated replay and station status
+
+| GUI control or input | Terminal request, validation and result | Status and evidence |
+| --- | --- | --- |
+| Replay landing link to viewer | `viewer-open {archive}` selects the archive in `--stdio`; the landing-page link is GUI navigation. | Presentation plus the viewer actions above. |
+| Isolated replay page selector and archived links (`pages`, replay-frame anchors) | `python -B -m cli.replay_serve ARCHIVE` starts a private loopback replay server for a saved `.warc` or `.warc.gz`; `viewer-list`, `viewer-select` and `viewer-follow` provide terminal record navigation. | Partial: the GUI uses an isolated service worker and inert rendered page; terminal metadata/navigation is not the same visual replay. Browser and CLI fixtures exist separately. |
+| Stop isolated replay (`stop`) | The GUI clears displayed content, asks the replay server to stop and unregisters its worker. The terminal server may be stopped with Ctrl+C. | Partial: process termination is available, but it is not demonstrated to perform the GUI's cross-tab clearing and worker-unregistration sequence. |
+| Browser-provided audio/video controls in a replayed record | `viewer-download {output}` or `record {archive,url,output}` saves the record bytes. | Partial: no terminal media playback controls are provided. |
+| Station status page | `station-status` requires a local station and returns its JSON or `station_unavailable`. The GUI renders the same endpoint or an unavailable message. | Local station-status fixture; formatting differs. |
+
+## Evidence and remaining acceptance
+
+The local console fixture is linked above. Separate GUI fixtures cover capture
+and debug behavior in [capture.spec.js](../tests/browser/capture.spec.js),
+reports and rule preview in [crawl_controls.spec.js](../tests/browser/crawl_controls.spec.js),
+viewer/reload behavior in [mirroring_acceptance.spec.js](../tests/browser/mirroring_acceptance.spec.js),
+and worker isolation in [isolated_worker_replay.spec.js](../tests/browser/isolated_worker_replay.spec.js).
+Their presence is not a same-input GUI/CLI comparison or a new hosted receipt.
+
+The nearest functional follow-ups are the debug recorder and failure behavior,
+quick-target and profile-policy differences, raw WARC/CDX fallback disposition,
+audit serialization and the exact diagnostic summary. Resolve presentation
+classifications and distribution scope explicitly. Then compare GUI and CLI on
+shared fictional cases, run the applicable existing hosted and target-device
+checks for the receiving revision, and update the open
+[receiving track](../conductor/tracks/consolidation_cli_parity_20261129/plan.md).
+Search, indexing, WARC.gz/CDXJ/WACZ export and document-lifecycle APIs are
+separate terminal or library surfaces; they do not turn an absent GUI control
+into a demonstrated GUI/CLI pair.

@@ -34,6 +34,13 @@
   - **Done when**: Every matrix action is matched to a qualified terminal
     operation and the migration owner has completed G3.
   - **Do not**: Take over #108 or active security/privacy/native provider lanes.
+  - **8 December local inventory checkpoint**: The user requested a current
+    action-by-action reconciliation. The map now identifies 39 grouped actions,
+    matches 37 static interactive IDs, and records CLI inputs, checks, outputs,
+    direct synthetic comparisons and remaining differences. Twelve console
+    tests and 19 station checks passed; unchanged Archive and Workbench baseline
+    evidence was reused. This checkpoint does not satisfy T2 or hosted/device
+    acceptance. The document edition and review receipts are in the evidence log.
 
 T2 is blocked on existing-owner implementation/qualification. The explicit user
 assignment owns T1's documentation slice; active backlog closeout remains with
