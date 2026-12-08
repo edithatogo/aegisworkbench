@@ -41,7 +41,7 @@ const sourceRoot = workbenchRoot || root;
 const remoteFetch = globalThis.fetch.bind(globalThis);
 const decompress = promisify(gunzip);
 const commands = [
-  'help', 'profiles', 'profile', 'profile-create', 'profile-validate', 'discover',
+  'help', 'profiles', 'profile', 'profile-select', 'profile-create', 'profile-validate', 'discover',
   'start', 'capture', 'pause', 'resume', 'stop', 'suspend', 'wait', 'status', 'recover',
   'assets', 'coverage', 'audit', 'report', 'summary', 'archive-export', 'coverage-report', 'link-graph', 'preview-rules',
   'station-status', 'debug-start', 'debug-status', 'index', 'record', 'quit',
@@ -49,7 +49,7 @@ const commands = [
   'viewer-back', 'viewer-forward', 'viewer-download', 'viewer-close',
 ];
 const liveOnly = new Set([
-  'start', 'pause', 'resume', 'stop', 'suspend', 'wait', 'quit', 'archive-export',
+  'profile-select', 'start', 'pause', 'resume', 'stop', 'suspend', 'wait', 'quit', 'archive-export',
   'viewer-open', 'viewer-list', 'viewer-select', 'viewer-follow', 'viewer-current',
   'viewer-back', 'viewer-forward', 'viewer-download', 'viewer-close',
 ]);
@@ -122,20 +122,61 @@ async function profileNames() {
   return (await readdir(profiles)).filter(name => name.endsWith('.json') && name !== 'schema.json').sort();
 }
 
-async function sourceProfile(request) {
-  const sources = [request.profile, request.profile_path, request.preset].filter(value => value !== undefined);
+async function stationText(station, address, limit) {
+  if (!station) throw new CommandError('station_required', 'Pass --station with the local station origin.');
+  let url;
+  try { url = new URL(text(address, 'station URL'), station); }
+  catch { throw new CommandError('invalid_request', 'Use a URL on the selected station.'); }
+  if (url.origin !== station.origin || url.username || url.password || url.protocol !== 'http:') {
+    throw new CommandError('invalid_request', 'Use a URL on the selected station.');
+  }
+  const response = await remoteFetch(url, {
+    credentials: 'omit', redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new CommandError('invalid_response', 'The selected station did not return the requested file.');
+  }
+  const reader = response.body?.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    if (reader) for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) throw new CommandError('invalid_response', 'The station file exceeds its size limit.');
+      chunks.push(value);
+    }
+  } catch (error) {
+    await reader?.cancel().catch(() => {});
+    throw error;
+  }
+  return new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(Buffer.concat(chunks, size));
+}
+
+function stationJSON(source, parse = JSON.parse) {
+  try { return parse(source); }
+  catch { throw new CommandError('invalid_response', 'The selected station returned invalid JSON.'); }
+}
+
+async function sourceProfile(request, station) {
+  const sources = [request.profile, request.profile_path, request.preset, request.profile_url].filter(value => value !== undefined);
   if (sources.length > 1) throw new CommandError('invalid_request', 'Choose one profile source.');
   if (request.profile !== undefined) return structuredClone(request.profile);
   if (request.profile_path !== undefined) {
     return JSON.parse(await readFile(text(request.profile_path, 'profile_path'), 'utf8'));
+  }
+  if (request.profile_url !== undefined) {
+    return stationJSON(await stationText(station, request.profile_url, 1024 * 1024));
   }
   const preset = (request.preset ?? 'default_polite') + '.json';
   if (!(await profileNames()).includes(preset)) throw new CommandError('unknown_profile', 'No preset has that name.');
   return JSON.parse(await readFile(join(profiles, preset), 'utf8'));
 }
 
-async function buildProfile(request, python) {
-  const profile = await sourceProfile(request);
+async function buildProfile(request, python, station) {
+  const profile = await sourceProfile(request, station);
   if (request.target !== undefined && (request.allowed_domains !== undefined || request.seeds !== undefined)) {
     throw new CommandError('invalid_request', 'Choose a quick target or explicit domains and seeds.');
   }
@@ -271,7 +312,14 @@ async function exportArchive(results, kind, output) {
   }
 }
 
-async function savedCoverageReport(request) {
+async function savedCoverageReport(request, station) {
+  if ((request.receipt === undefined) === (request.receipt_url === undefined)) {
+    throw new CommandError('invalid_request', 'Choose one coverage receipt source.');
+  }
+  if (request.receipt_url !== undefined) {
+    const source = await stationText(station, request.receipt_url, ArchiveReports.receiptByteLimit);
+    return ArchiveReports.buildReport(stationJSON(source, ArchiveReports.strictParse), request.sha256 ?? null, source);
+  }
   const flags = process.platform === 'win32' ? constants.O_RDONLY : constants.O_RDONLY | constants.O_NONBLOCK;
   const file = await open(text(request.receipt, 'receipt'), flags);
   let source;
@@ -389,6 +437,11 @@ class ArchiveConsole {
     if (!this.station) throw new CommandError('station_required', 'Pass --station with the local station origin.');
   }
 
+  withSelectedProfile(request) {
+    const hasSource = ['profile', 'profile_path', 'preset', 'profile_url'].some(field => request[field] !== undefined);
+    return !hasSource && this.selectedProfile ? {...request, profile: this.selectedProfile} : request;
+  }
+
   async ensureDebugRecorder() {
     this.requireStation();
     if (!this.debugRecorder) {
@@ -494,9 +547,40 @@ class ArchiveConsole {
     if (this.debugRecorder?.terminal) await this.requireDebugReady();
     try { await this.attachDebug(false); } catch { /* A disabled journal must not prevent station diagnostics. */ }
     await this.requireDebugReady();
-    const route = request.route ?? 'native';
+    if (request.restore_settings !== undefined && typeof request.restore_settings !== 'boolean') {
+      throw new CommandError('invalid_request', 'restore_settings must be a boolean.');
+    }
+    let existing;
+    let profileRequest = this.withSelectedProfile(request);
+    let route = request.route ?? 'native';
+    if (request.restore_settings) {
+      const id = text(request.archive_id, 'archive_id');
+      const generation = positive(request.generation, 'generation');
+      existing = (await NativeCapture.discoverArchives()).find(item => item.archive_id === id && item.generation === generation);
+      if (!existing) throw new CommandError('checkpoint_mismatch', 'The saved archive ID and generation must match.');
+      const fields = ['target', 'name', 'robots_policy', 'max_pages', 'allowed_domains', 'path_blacklist_regex',
+        'max_depth', 'seeds', 'min_delay_ms', 'max_delay_ms', 'max_requests_per_minute'];
+      if (fields.some(field => request[field] !== undefined)) {
+        throw new CommandError('invalid_request', 'Restore saved settings without profile edits.');
+      }
+      const settings = stationJSON(await stationText(this.station, '/resume-settings.json', 1024 * 1024));
+      const saved = settings && typeof settings === 'object' && !Array.isArray(settings) && Object.hasOwn(settings, id)
+        ? settings[id] : null;
+      if (!saved || !saved.profile || !['native', 'browser'].includes(saved.route) ||
+          (request.route !== undefined && request.route !== saved.route)) {
+        throw new CommandError('checkpoint_mismatch', 'Saved settings and route must match the selected checkpoint.');
+      }
+      let restored = structuredClone(saved.profile);
+      if (profileRequest.profile !== undefined || profileRequest.profile_path !== undefined ||
+          profileRequest.profile_url !== undefined || profileRequest.preset !== undefined) {
+        const selected = await sourceProfile(profileRequest, this.station);
+        if (selected.authentication) restored.authentication = selected.authentication;
+      }
+      profileRequest = {profile: restored};
+      route = saved.route;
+    }
     if (!['native', 'browser'].includes(route)) throw new CommandError('invalid_request', 'Choose native or browser route.');
-    const profile = await buildProfile(request, this.python);
+    const profile = await buildProfile(profileRequest, this.python, this.station);
     if (route === 'browser' && profile.authentication?.mode && profile.authentication.mode !== 'none') {
       throw new CommandError('invalid_profile', 'Use the native route for explicit authentication profiles.');
     }
@@ -505,13 +589,13 @@ class ArchiveConsole {
       ...profile, politeness: {...profile.politeness, respect_retry_after: true, adaptive_ewma_backoff: true},
     };
     let checkpoint;
-    let existing;
     if (request.archive_id !== undefined) {
       const id = text(request.archive_id, 'archive_id');
       const generation = positive(request.generation, 'generation');
-      existing = (await NativeCapture.discoverArchives()).find(item =>
-        item.archive_id === id && item.generation === generation && item.profile_hash === profileHash);
-      if (!existing) throw new CommandError('checkpoint_mismatch', 'The saved archive ID, generation and profile must all match.');
+      existing ??= (await NativeCapture.discoverArchives()).find(item => item.archive_id === id && item.generation === generation);
+      if (!existing || existing.profile_hash !== profileHash) {
+        throw new CommandError('checkpoint_mismatch', 'The saved archive ID, generation and profile must all match.');
+      }
     }
     Object.assign(this, {state: 'connecting', results: undefined, report: undefined, diagnosticPath: undefined,
       archive: undefined, crawler: undefined, native: undefined, checkpoint: undefined, checkpointInfo: undefined, closing: undefined});
@@ -625,7 +709,7 @@ class ArchiveConsole {
     const url = viewer.history[viewer.position];
     const selected = url === undefined ? null : recordInfo(viewer.reader.getRecord(url));
     return {
-      archive: viewer.archive, record_count: viewer.index.totalRecords, selected,
+      archive: viewer.archive, record_count: viewer.index.totalRecords, active_url: url ?? null, selected,
       can_go_back: viewer.position > 0,
       can_go_forward: viewer.position + 1 < viewer.history.length,
     };
@@ -650,10 +734,15 @@ class ArchiveConsole {
         if (request.topic !== undefined) throw new CommandError('invalid_request', 'Choose the guide topic or omit topic.');
         return {commands};
       case 'profiles': return {profiles: (await profileNames()).map(name => name.slice(0, -5))};
-      case 'profile': return {profile: await sourceProfile(request)};
-      case 'profile-validate': await buildProfile(request, this.python); return {valid: true};
+      case 'profile': return {profile: await sourceProfile(this.withSelectedProfile(request), this.station)};
+      case 'profile-select': {
+        const profile = await buildProfile(this.withSelectedProfile(request), this.python, this.station);
+        this.selectedProfile = structuredClone(profile);
+        return {selected: true, profile_id: profile.profile_id, profile_name: profile.profile_name};
+      }
+      case 'profile-validate': await buildProfile(this.withSelectedProfile(request), this.python, this.station); return {valid: true};
       case 'profile-create': {
-        const profile = await buildProfile(request, this.python);
+        const profile = await buildProfile(this.withSelectedProfile(request), this.python, this.station);
         return request.output ? {output: await newFile(request.output, JSON.stringify(profile, null, 2) + '\n')} : {profile};
       }
       case 'discover': this.requireStation(); return {archives: await NativeCapture.discoverArchives()};
@@ -687,7 +776,7 @@ class ArchiveConsole {
       case 'summary': return this.summary();
       case 'archive-export': return exportArchive(this.results, request.kind, request.output);
       case 'coverage-report': case 'link-graph': {
-        const report = await savedCoverageReport(request);
+        const report = await savedCoverageReport(request, this.station);
         let result = {report};
         let format = 'json';
         if (request.command === 'link-graph') {
@@ -701,6 +790,9 @@ class ArchiveConsole {
         return {output: await newFile(request.output, data), capture_receipt_sha256: report.capture_receipt_sha256};
       }
       case 'preview-rules':
+        if (typeof JSON.stringify(request.rules) !== 'string' || JSON.stringify(request.rules).length > 262144) {
+          throw new CommandError('invalid_request', 'Rules must be at most 262144 JSON characters.');
+        }
         return {decisions: ArchiveReports.preview(request.rules, request.resources, request.allowed_hosts)};
       case 'station-status': {
         this.requireStation();
@@ -749,7 +841,7 @@ class ArchiveConsole {
         const current = viewer.history[viewer.position];
         if (current === undefined) throw new CommandError('invalid_state', 'Select a record first.');
         const navigation = OfflineNavigation.resolve(text(request.target, 'target'), current, viewer.reader);
-        const status = navigation.state === 'captured' ? this.selectViewer(navigation.lookup) : this.viewerStatus();
+        const status = navigation.state === 'captured' ? this.selectViewer(navigation.target) : this.viewerStatus();
         return {...status, navigation: {state: navigation.state, target: navigation.target}};
       }
       case 'viewer-current': return this.viewerStatus();

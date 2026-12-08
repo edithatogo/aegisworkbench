@@ -67,12 +67,19 @@
     - **Done when**: Debug events and failure handling are observable through terminal actions with no silent capture continuation after a recorded delivery failure.
     - **Do not**: Retry ambiguous mutations outside the existing recorder's acknowledged delivery contract.
     - **Evidence**: The new terminal recorder, client-origin and failure fixtures failed before implementation and passed afterward. A loopback station test exercised pause, identical-batch recovery and resume after an injected delivery failure; focused regressions also cover permanent failure, stop, unacknowledged suspend and an overflow notice following a failed delivery. The targeted JS selection passed 29 tests; 38 journal/bridge tests, 19 station checks, compilation and the leak gate passed. A subsequent saved-count summary regression passed after correction.
-  - [ ] T2d Reconcile remaining action-level differences.
+  - [x] T2d Reconcile profile, viewer and report-input differences.
     - **Files**: `optional/browser_capture/archive_console.js`, `web/index.html` if a shared behavior requires it, focused JS tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
     - **Change**: Address remaining functional differences in profile/session, viewer navigation and report inputs; record justified presentation or distribution boundaries.
     - **Verify**: Run focused fictional comparisons and negative cases for changed actions.
     - **Done when**: Each changed action has a command-level fixture and every remaining difference has an explicit disposition.
     - **Do not**: Add a browser engine, weaken input validation or access private settings without an explicit selected station.
+    - **Evidence**: Four new comparisons failed before implementation. The expanded selection passed 24 JS tests, including selected-profile retention, same-origin inputs and redirect/size refusal, checkpoint restore and mismatch refusal, fragment history and the rule limit. Nineteen station checks and the leak gate passed. Isolated replay shutdown is handled as a separate checkpoint below.
+  - [ ] T2f Clear open isolated replay tabs after terminal shutdown.
+    - **Files**: `cli/replay_serve.py`, `web/replay/app.js`, `web/replay/worker.js`, focused replay tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
+    - **Change**: Let controlled replay pages detect loss of their local server and use the existing worker stop/clear path. Preserve the disposable origin and fail-closed behavior.
+    - **Verify**: Use synthetic local server and worker/client fixtures for healthy and stopped servers, clearing and unregistering; retain browser acceptance as a separate qualification.
+    - **Done when**: Terminal shutdown has a tested cleanup path and remaining browser scheduling limits are documented.
+    - **Do not**: Depend on a live external browser, bypass the worker scope, or claim immediate cleanup while a browser has suspended a page.
   - [ ] T2e Verify the committed module and root integration.
     - **Files**: This track's plan, metadata and evidence; `conductor/lessons.md` and root `conductor/verification.md`.
     - **Change**: Record the final local baseline, cross-module acceptance, rollback and remaining native or hosted limits.

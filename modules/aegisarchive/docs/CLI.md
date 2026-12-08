@@ -24,20 +24,20 @@ In a standalone Archive checkout use its own `.venv/bin/python`. Use `--python /
 
 | Console operation | CLI command and fields |
 | --- | --- |
-| Choose a profile | `profiles` lists presets. `profile` returns the profile for `preset` or `profile_path`. |
+| Choose a profile | `profiles` lists presets. `profile` returns the chosen preset, inline profile, `profile_path` or station `profile_url`. In `--stdio`, `profile-select` validates and retains a profile for subsequent commands. |
 | Read the console guide | `help` lists commands. `help` with `topic: "guide"` returns the four sections shown by the GUI; its platform and performance statements are not acceptance evidence. |
-| Configure or import a profile | `profile-create` takes a preset, inline `profile`, or `profile_path`, plus optional `target`, `name`, `robots_policy`, `max_pages`, `max_depth`, `allowed_domains`, `seeds`, `path_blacklist_regex`, `min_delay_ms`, `max_delay_ms`, `max_requests_per_minute`, and absolute `output`. `profile-validate` applies the repository schema and checks delay ordering. |
+| Configure or import a profile | `profile-create` takes a preset, inline `profile`, `profile_path`, or station `profile_url`, plus optional `target`, `name`, `robots_policy`, `max_pages`, `max_depth`, `allowed_domains`, `seeds`, `path_blacklist_regex`, `min_delay_ms`, `max_delay_ms`, `max_requests_per_minute`, and absolute `output`. `profile-validate` applies the repository schema and checks delay ordering. |
 | Start capture | `start` launches asynchronously in `--stdio`. `capture` waits for the final state and file receipt. Both accept the profile fields and `route` (`native` or `browser`). |
 | Monitor coverage and asset discovery | `status` shows progress and storage receipt. `assets` gives discovered document rows. `coverage` gives states and link edges after completion. `wait` waits for terminal state. |
 | Pause, resume and stop | `pause` completes the active request before sleeping. `resume` continues the live run. `stop` finalizes the captured prefix. |
-| Find and resume a saved capture | `discover` returns archive ID, generation, profile fingerprint and frontier counts. `start` or `capture` accepts `archive_id` and `generation` with the same profile and route. `suspend` safely exits after the latest durable checkpoint. |
+| Find and resume a saved capture | `discover` returns archive ID, generation, profile fingerprint and frontier counts. `start` or `capture` accepts `archive_id` and `generation` with the same profile and route, or `restore_settings: true` to load matching station settings. `suspend` safely exits after the latest durable checkpoint. |
 | Stop an abandoned capture on the station | `recover` uses the station's existing recovery command. Use it only for a station you own. |
 | Open audit and diagnostics | `audit` returns `csv` or writes a new file at absolute `output`. `report` returns final JSON and the saved diagnostic path, or writes a copy to a new absolute `output`. `summary` returns capture, coverage, checkpoint and debug fields plus a text summary. |
 | Record progressive debug events | `debug-start` attaches this terminal session to the station journal. `debug-status` reports saved events and this client's pending, failed and terminal state. Client events use a declared `terminal` origin; this label is not an identity attestation. |
 | Export a finalized WARC or CDX | In the capture's `--stdio` session, `archive-export` takes `kind` (`warc` or `cdx`) and an absolute `output`. It streams saved receipt-backed bytes, or writes the in-memory fallback, and verifies the recorded size and SHA-256. |
 | Inspect station health | `station-status` returns the JSON shown by the station status page. Pass the local station origin. |
-| Reconcile a saved coverage receipt | `coverage-report` takes a local `receipt` path and optional `sha256` and absolute `output`. It validates the source bytes and returns totals, storage, redirects, duplicates and missing resources. |
-| Export a receipt's link graph | `link-graph` takes `receipt`, optional `sha256`, `filter` (`all`, `internal`, `external`), `format` (`json` or `svg`) and an optional absolute `output`. The two scope filters require recorded scope hosts. |
+| Reconcile a saved coverage receipt | `coverage-report` takes a local `receipt` path or station `receipt_url`, plus optional `sha256` and absolute `output`. It validates the source bytes and returns totals, storage, redirects, duplicates and missing resources. |
+| Export a receipt's link graph | `link-graph` takes `receipt` or `receipt_url`, optional `sha256`, `filter` (`all`, `internal`, `external`), `format` (`json` or `svg`) and an optional absolute `output`. The two scope filters require recorded scope hosts. |
 | Preview crawl rules locally | `preview-rules` takes a `rules` object, a `resources` array and an `allowed_hosts` array. It returns a decision for each supplied resource, including any metadata needed for a decision. |
 | Browse and download saved records | `index` takes `archive` and optional case-insensitive URL `query`. `record` takes `archive`, exact `url` and optional absolute `output`. It returns response metadata and can save the exact resolved body. Persistent `viewer-*` commands add selection and navigation history. |
 | Close a CLI run | `quit` finalizes a live capture and ends `--stdio`. |
@@ -72,6 +72,22 @@ The GUI and CLI reject quick targets containing credentials and clear prior
 domain aliases and sitemap seeds when replacing the target. Both client crawlers
 enforce Retry-After and adaptive backoff without changing the profile used for
 checkpoint identity.
+
+`profile-select` retains a validated copy only for the current `--stdio` session.
+Explicit profile sources override it for that request, without changing the
+selection. `profile_url` and `receipt_url` require `--station` and must resolve
+to its exact loopback origin; redirects and credentials in URLs are rejected.
+Profile and saved-settings responses are limited to 1 MiB, and receipt responses
+to 16 MiB. These requests do not send cookies or capture credentials.
+
+To restore private station settings, explicitly send `restore_settings: true`
+with the discovered `archive_id` and `generation`. The console reads the selected
+station's `resume-settings.json`, checks its route and profile fingerprint, and
+then uses the existing checkpoint verification before resuming. An explicitly
+supplied or selected profile can provide current authentication settings; its
+authentication mode and scope must still match the fingerprint. Profile edit
+fields cannot be combined with restoration. Settings and credentials remain
+outside the command result and capture checkpoint.
 
 ### Capture and read back without a UI
 
@@ -119,11 +135,13 @@ JSON request per line:
 The viewer selects the first HTML record, or the first available record. It
 follows captured links using the same offline resolver as the GUI and reports
 missing links without fetching them. Selection and history last for the current
-`--stdio` session. Downloads preserve the saved bytes and refuse existing files.
+`--stdio` session, with at most 1,000 entries. `active_url` retains the fragment
+even though `selected.url` identifies the saved record. Downloads preserve the
+saved bytes and refuse existing files.
 
 ### Report from saved evidence
 
-Coverage and graph commands accept the saved coverage JSON from a capture, up to 16 MiB. Both use the same validation and receipt fingerprint as the web report. The optional `sha256` checks the exact receipt bytes. Exports describe what the receipt records. Use the archive verifier to check the underlying archive. File exports require a fresh path.
+Coverage and graph commands accept the saved coverage JSON from a capture, up to 16 MiB. Both use the same validation and receipt fingerprint as the web report. The optional `sha256` checks the exact receipt bytes. Exports describe what the receipt records. Use the archive verifier to check the underlying archive. File exports require a fresh path. Rule preview limits the serialized `rules` object to 262,144 characters; the GUI applies that limit to its unparsed text, so whitespace can change the boundary.
 
 ```sh
 node optional/browser_capture/archive_console.js --request \

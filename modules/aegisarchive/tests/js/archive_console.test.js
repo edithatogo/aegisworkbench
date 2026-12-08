@@ -70,6 +70,16 @@ const stationCode = [
   'from cli import launch',
   'class Fixture(launch.AegisArchiveHandler):',
   '    def log_message(self, *args): pass',
+  '    def do_GET(self):',
+  '        if "file-fixtures" in sys.argv[2:] and self.path in ("/fixture-profile.json", "/fixture-coverage.json", "/resume-settings.json", "/fixture-redirect.json"):',
+  '            if not self._pre_flight_checks(): return',
+  '            if self.path == "/fixture-redirect.json":',
+  '                self.send_response(302); self.send_header("Location", "http://127.0.0.1:1/forbidden"); self.end_headers(); return',
+  '            path = Path(sys.argv[1]) / self.path[1:]',
+  '            if not path.is_file(): self.send_error(404); return',
+  '            body = path.read_bytes()',
+  '            self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body); return',
+  '        super().do_GET()',
   '    def do_POST(self):',
   '        if "hold-start" in sys.argv[2:] and self.path == "/__station/capture/start":',
   '            directory = Path(sys.argv[1])',
@@ -186,6 +196,60 @@ test('archive export preserves memory and saved bytes and rejects tampering', as
   await assert.rejects(client.execute({command: 'archive-export', kind: 'warc', output: rejected}));
   assert.equal(existsSync(rejected), false);
   await assert.rejects(client.execute({command: 'archive-export', kind: 'invalid', output: rejected}));
+});
+
+test('selected profile persists in the terminal session and rejects invalid replacement', fixtureGate, async t => {
+  const client = peer(null);
+  t.after(() => { if (client.child.exitCode === null) client.child.kill(); });
+  const selected = await fixtureProfile('http://127.0.0.1:8090/selected');
+  assert.equal(one(null, {command: 'profile-select', profile: selected}, 1).error.code, 'stdio_required');
+  assert.equal(value(await client.request({command: 'profile-select', profile: selected})).selected, true);
+  assert.deepEqual(value(await client.request({command: 'profile'})).profile, selected);
+  assert.equal(value(await client.request({command: 'profile-create', name: 'Edited'})).profile.profile_name, 'Edited');
+  assert.notDeepEqual(value(await client.request({command: 'profile', preset: 'default_polite'})).profile, selected);
+  assert.equal((await client.request({command: 'profile-select', profile: selected, min_delay_ms: 5000})).error.code, 'invalid_profile');
+  assert.deepEqual(value(await client.request({command: 'profile'})).profile, selected);
+  value(await client.request({command: 'quit'})); client.child.stdin.end();
+  assert.equal((await client.exited)[0], 0);
+});
+
+test('profile and coverage URLs stay on the selected station and reject redirects', fixtureGate, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'aegis-station-input-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const selected = await fixtureProfile('http://127.0.0.1:8090/fixture');
+  await writeFile(join(directory, 'fixture-profile.json'), JSON.stringify(selected));
+  const item = {url: 'https://example.test/', state: 'captured', status: 200, bytes: 1, sha256: 'a'.repeat(64)};
+  const receipt = {schema_version: 1, discovered: 1, counts: {captured: 1, excluded: 0, failed: 0, pending: 0, unsupported: 0},
+    resources: [item], complete: true, limitations: [], archives: {warc: {bytes: 1, sha256: 'b'.repeat(64)}, cdx: {bytes: 1, sha256: 'c'.repeat(64)}}};
+  const raw = JSON.stringify(receipt);
+  await writeFile(join(directory, 'fixture-coverage.json'), raw);
+  const address = await station(t, directory, 'file-fixtures');
+  assert.equal(one(null, {command: 'profile', profile_url: '/fixture-profile.json'}, 1).error.code, 'station_required');
+  assert.deepEqual(value(one(address, {command: 'profile', profile_url: '/fixture-profile.json'})).profile, selected);
+  const digest = createHash('sha256').update(raw).digest('hex');
+  assert.equal(value(one(address, {command: 'coverage-report', receipt_url: '/fixture-coverage.json', sha256: digest})).report.capture_receipt_sha256, digest);
+  assert.equal(one(address, {command: 'profile', profile_url: 'http://127.0.0.1:1/off-origin'}, 1).error.code, 'invalid_request');
+  assert.equal(one(address, {command: 'profile', profile_url: '/fixture-profile.json', preset: 'default_polite'}, 1).error.code, 'invalid_request');
+  assert.equal(one(address, {command: 'profile', profile_url: '/fixture-redirect.json'}, 1).error.code, 'invalid_response');
+  assert.equal(one(address, {command: 'coverage-report', receipt_url: '/fixture-coverage.json', sha256: '0'.repeat(64)}, 1).ok, false);
+  await writeFile(join(directory, 'fixture-profile.json'), ' '.repeat(1024 * 1024 + 1));
+  assert.equal(one(address, {command: 'profile', profile_url: '/fixture-profile.json'}, 1).error.code, 'invalid_response');
+  await writeFile(join(directory, 'fixture-profile.json'), '{"password":"fictional-secret",broken}');
+  const malformed = one(address, {command: 'profile', profile_url: '/fixture-profile.json'}, 1);
+  assert.equal(malformed.error.code, 'invalid_response');
+  assert.doesNotMatch(JSON.stringify(malformed), /fictional-secret/);
+});
+
+test('rule preview rejects a configuration larger than the GUI input limit', async t => {
+  const rules = {version: 1, rules: Array.from({length: 80}, (_, index) => ({id: 'r' + index,
+    match: {url_prefix: 'https://example.test/' + 'a'.repeat(1900), path_prefix: '/' + 'b'.repeat(1900)},
+    decision: {discover: true}}))};
+  assert.ok(JSON.stringify(rules).length > 262144);
+  const client = peer(null);
+  t.after(() => { if (client.child.exitCode === null) client.child.kill(); });
+  assert.equal((await client.request({command: 'preview-rules', rules, resources: [], allowed_hosts: ['example.test']})).error.code, 'invalid_request');
+  value(await client.request({command: 'quit'})); client.child.stdin.end();
+  assert.equal((await client.exited)[0], 0);
 });
 
 test('profile editing retains the wizard scope and rejects invalid pacing', fixtureGate, async t => {
@@ -323,8 +387,11 @@ test('viewer opens, filters, navigates history and downloads the selected record
   const followed = value(await client.request({command: 'viewer-follow', target: '/first.txt#part'}));
   assert.equal(followed.selected.url, records[0][0]);
   assert.equal(followed.navigation.target, records[0][0] + '#part');
+  assert.equal(followed.active_url, records[0][0] + '#part');
   assert.equal(value(await client.request({command: 'viewer-back'})).selected.url, records[1][0]);
-  assert.equal(value(await client.request({command: 'viewer-forward'})).selected.url, records[0][0]);
+  const forward = value(await client.request({command: 'viewer-forward'}));
+  assert.equal(forward.selected.url, records[0][0]);
+  assert.equal(forward.active_url, records[0][0] + '#part');
   assert.equal(value(await client.request({command: 'viewer-back'})).selected.url, records[1][0]);
   assert.equal(value(await client.request({command: 'viewer-select', url: records[2][0]})).selected.url, records[2][0]);
   assert.equal((await client.request({command: 'viewer-forward'})).error.code, 'invalid_state');
@@ -405,7 +472,7 @@ test('Archive CLI closes its native session when signalled during connection', {
 test('Archive CLI resumes a verified checkpoint and extracts saved bytes', fixtureGate, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'aegis-console-'));
   t.after(() => rm(directory, {recursive: true, force: true}));
-  const address = await station(t, directory);
+  const address = await station(t, directory, 'file-fixtures');
   assert.ok(value(one(address, {command: 'station-status'})).station);
   let startRoot, releaseRoot;
   const sawRoot = new Promise(resolvePromise => { startRoot = resolvePromise; });
@@ -432,9 +499,10 @@ test('Archive CLI resumes a verified checkpoint and extracts saved bytes', fixtu
   const client = peer(address);
   t.after(() => { releaseRoot(); if (client.child.exitCode === null) client.child.kill(); });
   value(await client.request({command: 'profile-validate', profile}));
+  value(await client.request({command: 'profile-select', profile}));
   const debug = value(await client.request({command: 'debug-start'}));
   assert.equal(debug.client.active, true);
-  value(await client.request({command: 'start', profile}));
+  value(await client.request({command: 'start'}));
   const debugRows = (await readFile(debug.log_file, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
   assert.ok(debugRows.some(row => row.event === 'terminal_attached' && row.origin === 'terminal'));
   assert.ok(debugRows.some(row => row.event === 'capture_start_requested' && row.origin === 'terminal'));
@@ -450,8 +518,17 @@ test('Archive CLI resumes a verified checkpoint and extracts saved bytes', fixtu
   const {archives} = value(one(address, {command: 'discover'}));
   assert.equal(archives[0].archive_id, paused.archive_id);
   assert.ok(archives[0].generation >= 1 && archives[0].queued >= 1);
-  const resume = {command: 'capture', profile, archive_id: paused.archive_id, generation: paused.generation};
+  await writeFile(join(directory, 'resume-settings.json'), JSON.stringify({[paused.archive_id]: {profile, route: 'native'}}));
+  const resume = {command: 'capture', restore_settings: true, archive_id: paused.archive_id, generation: paused.generation};
   assert.equal(one(address, {...resume, generation: paused.generation + 1}, 1).error.code, 'checkpoint_mismatch');
+  assert.equal(one(address, {...resume, route: 'browser'}, 1).error.code, 'checkpoint_mismatch');
+  assert.equal(one(address, {...resume, target: host + '/'}, 1).error.code, 'invalid_request');
+  const altered = structuredClone(profile);
+  altered.target.max_pages -= 1;
+  await writeFile(join(directory, 'resume-settings.json'), JSON.stringify({[paused.archive_id]: {profile: altered, route: 'native'}}));
+  assert.equal(one(address, resume, 1).error.code, 'checkpoint_mismatch');
+  assert.ok(value(one(address, {command: 'discover'})).archives.some(item => item.archive_id === paused.archive_id && item.generation === paused.generation));
+  await writeFile(join(directory, 'resume-settings.json'), JSON.stringify({[paused.archive_id]: {profile, route: 'native'}}));
   const resumedClient = peer(address);
   t.after(() => { if (resumedClient.child.exitCode === null) resumedClient.child.kill(); });
   const resumed = value(await resumedClient.request(resume));
