@@ -109,7 +109,7 @@
     - **Done when**: The original findings are resolved and the original behavior remains covered.
     - **Do not**: Suppress alerts or weaken the capture, guide, security or platform checks.
   - [ ] T2k Restore the unavailable repository lint check.
-    - **Files**: root `.github/workflows/repository-health.yml`, this track's plan and evidence.
+    - **Files**: root and Archive `.github/workflows/repository-health.yml`, this track's plan and evidence.
     - **Change**: Replace the inaccessible action with its same-version PyPI release binary, installed with a pinned wheel hash in a repo-local Python environment. Keep `.alint.yml` and untrusted mode unchanged.
     - **Verify**: Confirm release version and source commit, check the existing repository and a synthetic missing-required-file control, and rerun hosted lint and workflow security checks.
     - **Done when**: The original rules run and reject the negative control, with hosted results recorded.
