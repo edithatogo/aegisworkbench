@@ -180,3 +180,35 @@ for Rust4PM; the external receipt SHA-256 was
 `4c55e68958fea491cbcc6e8e5a98ffd661f3fe681a1289a3009e857df4a300e6`.
 This is one local synthetic native behavior check, not authenticated release
 provenance, general semantic conformance or another platform's qualification.
+
+## Reviewable task candidates and public boundary baseline — 9 December 2026
+
+Temporal candidates group only selected actor focus/active intervals from the
+current exact session revision. Explicit idle, waiting and unknown intervals
+split groups; unobserved gaps remain quantified. Candidate acceptance requires a
+caller-attested review bound to the proposal digest and source revision. It is a
+separate interpretation and never changes raw events or infers task completion.
+Fictional tests cover gap accounting, source scope, stale revisions, invalid and
+partial review, a real terminal route and preservation of source history.
+The complete Motion suite passed 19 tests on repository-local Python 3.15.2.
+
+An exploratory check used the author's public self-labelled [active-window dataset](https://github.com/project-pivot/labelled-awt-data)
+at revision `b7331f57bda976cc76b6b71396c2a7002317b7e6`, source SHA-256
+`1bd8b749766db363ff5638e345efda99cafb0faaebd22c4fafdcb65b67171d12`;
+the repository declares GPL-3.0. No source data or author labels are stored in
+this repository. `tests/evaluate_awt.py` used only positive-duration focus
+intervals, rebased each source day to synthetic UTC, and withheld app names,
+window titles, task labels and case labels from candidate generation. It compared
+default zero-gap episode boundaries with activity/case label changes within a
+one-minute tolerance on the last five eligible days, with no model fitting.
+
+Of 2,781 holdout rows, 763 had positive duration; 2,018 were zero-duration at the
+source's minute precision. Twenty-three same-minute label changes were ambiguous
+and excluded. There were 46 distinct eligible labelled boundaries, 116 proposed
+boundaries and 26 one-to-one matches: precision 0.2241 and recall 0.5652. This is
+one participant's self-labelled data, not independently annotated multi-person
+acceptance, semantic task-classification accuracy, productivity or completion.
+The machine-readable aggregate receipt at
+`~/.aegis-workbench/evaluations/motion-awt-20261209/awt-boundary-report.json`
+has SHA-256
+`3ab472ab9d885124677a702a579bb5c62ee2bbdc34cfc36a4285e4ab7a4507df`.

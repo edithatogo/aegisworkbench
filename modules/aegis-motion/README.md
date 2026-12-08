@@ -119,6 +119,38 @@ not wall-clock duration or person-time. Competing explanations are candidates fo
 investigation, not causal evidence. The report hashes the reference. This is exact
 sequence comparison, not Petri-net conformance or causal identification.
 
+### Propose and review task candidates
+
+`propose-tasks` groups explicitly selected actor observations into temporal signal
+episodes. Idle, unknown and waiting intervals split groups. An optional maximum
+gap is reported as unobserved time; focus is not evidence of task identity or
+completion. The proposal and each candidate bind the exact current session revision
+and source event IDs. No title, case or task label is inferred.
+
+```sh
+python motion.py propose-tasks study --expect-revision CURRENT_SHA256 --actor local-user \
+  --max-gap-seconds 0 --data-root /private/aegis-data
+python motion.py review-tasks /private/review.json --session study --expect-revision CURRENT_SHA256 \
+  --actor local-user --max-gap-seconds 0 --data-root /private/aegis-data
+```
+
+The review is caller-attested, not identity-authenticated. It binds the returned
+`proposal_sha256` and supplies a reviewer and one or more decisions. For example,
+an accepted decision has `candidate_id`, `decision: "accept"`, explicit `case`,
+`task`, `label` and `reason`; a rejected decision has `candidate_id`,
+`decision: "reject"` and `reason`. Its top-level `schema_version` is
+`aegis-motion-task-review/1`, with `proposal_sha256`, `reviewer` and `decisions`.
+Unreviewed candidates remain pending. A changed session revision refuses the
+review. The result is a separate interpretation, does not modify the recording,
+and leaves completion unassessed; record any separately confirmed lifecycle via
+the normal manual workflow.
+
+An exploratory public-label boundary check is available through
+`tests/evaluate_awt.py`; it requires the pinned source dataset outside Git. It
+uses only relative, positive-duration focus intervals as input and compares their
+boundaries with author-supplied labels. The source's minute precision and one-person,
+self-labelled scope limit the result. See [verification](conductor/verification.md).
+
 ## Existing providers
 
 ### ActivityWatch file import

@@ -53,7 +53,8 @@ Keep raw observations separate from reviewed interpretation, retain gaps and
 right-censoring, and use explicitly selected provider binaries and data roots.
 
 - [x] Add selected, bounded continuous observation and append-only handling of late data; preserve revisions and detect conflicts without claiming complete coverage.
-- [~] Generate evidence-bound task candidates and accept explicit human review; evaluate on appropriately labelled cases without treating focus or activity as task completion.
-- [ ] Reuse Rust4PM for conformance and expand XES/OCEL roundtrip and negative cases using actual provider behavior where available.
+- [x] Generate revision-bound temporal candidates and accept caller-attested review; evaluate a one-person public boundary baseline without treating focus as a task or completion.
+- [!] Semantic task classification and independently reviewed multi-person task inference remain unqualified: the retained signals omit application and window content.
+- [~] Reuse Rust4PM for conformance and expand XES/OCEL roundtrip and negative cases using actual provider behavior where available.
 - [ ] Qualify optional Dapane costing and Kairos simulation against explicit inputs and synthetic known answers, with observation and simulation kept distinct.
 - [ ] Record exact tests, provider hashes, target-device limits and remaining acceptance gaps in Conductor.

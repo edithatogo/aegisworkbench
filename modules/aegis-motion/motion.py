@@ -668,6 +668,92 @@ def observe_activitywatch(root, session, expected, selection, actor, provider_ve
             'coverage':'returned intervals only; no complete capture or task completion inferred'}
 
 
+def propose_task_candidates(root, session, revision, actor, *, max_gap_seconds=0):
+    """Suggest temporal signal episodes, not semantic labels or completed work."""
+    token(actor)
+    if type(max_gap_seconds) is not int or not 0<=max_gap_seconds<=300:
+        raise ValueError("candidate gap must be an integer from 0 to 300 seconds")
+    if session_health(root,session)['head']!=revision:raise ValueError("source session changed; refresh proposals")
+    document=load_session(root,session,revision)
+    events,_=prepare(document)
+    analyse(events,document['snapshot_at'])
+    selected=[e for e in events if e['kind']=='observation' and e['actor']==actor]
+    if len(selected)>3000:raise ValueError("selected observation limit for task candidates")
+    blockers=union([(instant(e['at']),instant(e['until'])) for e in selected if e['state'] in {'idle','unknown','waiting'}])
+    if len(blockers)>1000:raise ValueError("candidate blocker limit")
+    segments=[]
+    for event in selected:
+        if event['state'] in {'active','focus'}:
+            for a,b in difference([(instant(event['at']),instant(event['until']))],blockers):
+                segments.append((a,b,event['id'],event['state']))
+    groups=[]
+    for a,b,identifier,state in sorted(segments):
+        blocked=bool(groups and a>groups[-1]['end'] and
+                     any(x<a and y>groups[-1]['end'] for x,y in blockers))
+        if not groups or a>groups[-1]['end']+timedelta(seconds=max_gap_seconds) or blocked:
+            groups.append({'start':a,'end':b,'intervals':[],'event_ids':set(),'states':set()})
+        group=groups[-1];group['end']=max(group['end'],b)
+        group['intervals'].append((a,b));group['event_ids'].add(identifier);group['states'].add(state)
+    if len(groups)>1000:raise ValueError("candidate count limit")
+    candidates=[]
+    for group in groups:
+        covered=seconds(group['intervals']);span=(group['end']-group['start']).total_seconds()
+        candidate={'source_revision':revision,'actor':actor,'start':group['start'].isoformat().replace('+00:00','Z'),
+                   'end':group['end'].isoformat().replace('+00:00','Z'),'event_ids':sorted(group['event_ids']),
+                   'signal_states':sorted(group['states']),'covered_signal_seconds':covered,
+                   'unobserved_gap_seconds':span-covered,'review_required':True,'completion_inferred':False}
+        candidate['id']='candidate:'+digest(encoded(candidate))
+        candidates.append(candidate)
+    if session_health(root,session)['head']!=revision:raise ValueError("source session changed; refresh proposals")
+    value={'schema_version':'aegis-motion-task-candidates/1','session':session,'source_revision':revision,
+           'actor':actor,'snapshot_at':document['snapshot_at'],'max_gap_seconds':max_gap_seconds,
+           'candidates':candidates,'abstained':not candidates,
+           'basis':'temporal signals only; focus does not establish task, activity or completion'}
+    return {**value,'proposal_sha256':digest(encoded(value))}
+
+
+def review_task_candidates(root, session, revision, actor, review, *, max_gap_seconds=0):
+    """Project caller-attested review; never change source events or infer completion."""
+    proposal=propose_task_candidates(root,session,revision,actor,max_gap_seconds=max_gap_seconds)
+    if (not isinstance(review,dict) or set(review)!={'schema_version','proposal_sha256','reviewer','decisions'}
+            or review['schema_version']!='aegis-motion-task-review/1'
+            or review['proposal_sha256']!=proposal['proposal_sha256']):
+        raise ValueError("review proposal mismatch")
+    token(review['reviewer'])
+    decisions=review['decisions'];available={item['id']:item for item in proposal['candidates']}
+    if not isinstance(decisions,list) or not 1<=len(decisions)<=1000:
+        raise ValueError("review requires bounded decisions")
+    accepted=[];rejected=[];seen=set();tasks=set()
+    for decision in decisions:
+        if not isinstance(decision,dict):raise ValueError("invalid candidate review")
+        identifier=decision.get('candidate_id');action=decision.get('decision');reason=decision.get('reason')
+        if (not isinstance(identifier,str) or identifier not in available or identifier in seen
+                or action not in ('accept','reject') or not isinstance(reason,str) or not 1<=len(reason)<=256
+                or any(ord(c)<32 or 0xD800<=ord(c)<=0xDFFF for c in reason)):
+            raise ValueError("invalid or repeated candidate review")
+        seen.add(identifier)
+        if action=='reject':
+            if set(decision)!={'candidate_id','decision','reason'}:raise ValueError("invalid rejected candidate review")
+            rejected.append({'candidate_id':identifier,'reason':reason});continue
+        if set(decision)!={'candidate_id','decision','case','task','label','reason'}:
+            raise ValueError("accepted candidate requires reviewed case, task and label")
+        case,task=token(decision['case']),token(decision['task'])
+        label=decision['label']
+        if (task in tasks or not isinstance(label,str) or not 1<=len(label)<=256
+                or any(ord(c)<32 or 0xD800<=ord(c)<=0xDFFF or ord(c) in {0xFFFE,0xFFFF} for c in label)):
+            raise ValueError("invalid reviewed task identity or label")
+        tasks.add(task);candidate=available[identifier]
+        accepted.append({'candidate_id':identifier,'case':case,'task':task,'label':label,'reason':reason,
+                         'start':candidate['start'],'end':candidate['end'],'event_ids':candidate['event_ids'],
+                         'completion':'not_assessed'})
+    if session_health(root,session)['head']!=revision:raise ValueError("source session changed; refresh proposals")
+    return {'schema_version':'aegis-motion-reviewed-tasks/1','session':session,'source_revision':revision,
+            'proposal_sha256':proposal['proposal_sha256'],'review_sha256':digest(encoded(review)),
+            'reviewer':review['reviewer'],'accepted':accepted,'rejected':rejected,
+            'pending':sorted(set(available)-seen),'source_mutated':False,'completion_inferred':False,
+            'basis':'caller-attested review; identity and task completion not independently verified'}
+
+
 def trusted_executable(executable, expected_hash):
     path = Path(executable)
     if (not path.is_absolute() or path.is_symlink() or not path.is_file()
@@ -825,7 +911,7 @@ def rust4pm_stats(executable, expected_hash, source):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "observe-activitywatch", "mailweft", "rust4pm-stats"])
+    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "observe-activitywatch", "propose-tasks", "review-tasks", "mailweft", "rust4pm-stats"])
     parser.add_argument("input")
     parser.add_argument("--data-root", default=os.environ.get("AEGIS_DATA_ROOT", str(Path.home() / ".aegis-workbench")))
     parser.add_argument("--run-id", default=uuid.uuid4().hex)
@@ -841,10 +927,22 @@ def main(argv=None):
     parser.add_argument("--poll-seconds", type=float, default=30)
     parser.add_argument("--max-polls", type=int, default=60)
     parser.add_argument("--lookback-seconds", type=int, default=60)
+    parser.add_argument("--max-gap-seconds", type=int, default=0)
     args = parser.parse_args(argv)
     try:
         if args.command == "health-session":
             print(json.dumps(session_health(args.data_root,args.input)))
+            return 0
+        if args.command == "propose-tasks":
+            if not args.expect_revision:raise ValueError("task candidates require the expected current revision")
+            print(json.dumps(propose_task_candidates(args.data_root,args.input,args.expect_revision,args.actor,
+                                                    max_gap_seconds=args.max_gap_seconds)))
+            return 0
+        if args.command == "review-tasks":
+            if not args.session or not args.expect_revision:raise ValueError("review requires session and expected current revision")
+            review,_=read_json(args.input)
+            print(json.dumps(review_task_candidates(args.data_root,args.session,args.expect_revision,args.actor,review,
+                                                   max_gap_seconds=args.max_gap_seconds)))
             return 0
         if args.command == "record":
             if not args.session:
