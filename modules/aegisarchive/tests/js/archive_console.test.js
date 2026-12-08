@@ -126,6 +126,59 @@ test('Archive CLI advertises offline tasks and refuses an external station', () 
   assert.equal(rejected.status, 64);
 });
 
+test('GUI guide is available through terminal help', async () => {
+  const gui = await readFile(join(root, 'web/index.html'), 'utf8');
+  const start = gui.indexOf('<!-- Guide & Help Modal -->');
+  const end = gui.indexOf('<script type="text/plain" id="consoleBootstrap">', start);
+  assert.ok(start >= 0 && end > start);
+  const guiText = gui.slice(start, end).replace(/<[^>]*>/g, '')
+    .replaceAll('&amp;', '&').replace(/\s+/g, ' ');
+  const guide = value(one(null, {command: 'help', topic: 'guide'})).guide;
+  assert.equal(guide.length, 4);
+  for (const section of guide) {
+    assert.ok(guiText.includes(section.title), section.title);
+    assert.ok(guiText.includes(section.text), section.text);
+  }
+  assert.equal(one(null, {command: 'help', topic: 'unknown'}, 1).error.code, 'invalid_request');
+});
+
+test('archive export preserves memory and saved bytes and rejects tampering', async t => {
+  const {ArchiveConsole} = require(entry);
+  assert.equal(typeof ArchiveConsole, 'function');
+  const directory = await mkdtemp(join(tmpdir(), 'aegis-archive-export-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const fixture = {warc: Buffer.concat([Buffer.from('fictional WARC bytes'), Buffer.alloc(131089, 'a')]),
+    cdx: Buffer.from('fictional CDX bytes')};
+  const archives = Object.fromEntries(Object.entries(fixture).map(([kind, bytes]) => [kind, {
+    bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),
+  }]));
+  const client = new ArchiveConsole({});
+  await assert.rejects(client.execute({command: 'archive-export', kind: 'warc', output: join(directory, 'empty')}));
+  client.results = {storageReceipt: null, warcBlob: new Blob([fixture.warc]),
+    cdxBlob: new Blob([fixture.cdx]), coverage: {archives}};
+  for (const kind of ['warc', 'cdx']) {
+    const output = join(directory, 'memory.' + kind);
+    const result = await client.execute({command: 'archive-export', kind, output});
+    assert.equal(result.sha256, archives[kind].sha256);
+    assert.deepEqual(await readFile(output), fixture[kind]);
+    await assert.rejects(client.execute({command: 'archive-export', kind, output}));
+    assert.deepEqual(await readFile(output), fixture[kind]);
+  }
+  const saved = join(directory, 'saved.warc');
+  await writeFile(saved, fixture.warc);
+  client.results.storageReceipt = {warc_path: saved, archives};
+  const copy = join(directory, 'copy.warc');
+  await client.execute({command: 'archive-export', kind: 'warc', output: copy});
+  assert.deepEqual(await readFile(copy), fixture.warc);
+  await assert.rejects(client.execute({command: 'archive-export', kind: 'warc', output: join(root, 'forbidden.warc')}));
+  assert.equal(existsSync(join(root, 'forbidden.warc')), false);
+  await writeFile(saved, Buffer.alloc(fixture.warc.length, 'x'));
+  const rejected = join(directory, 'rejected.warc');
+  await assert.rejects(client.execute({command: 'archive-export', kind: 'warc', output: rejected}));
+  assert.equal(existsSync(rejected), false);
+  await assert.rejects(client.execute({command: 'archive-export', kind: 'invalid', output: rejected}));
+});
+
 test('profile editing retains the wizard scope and rejects invalid pacing', fixtureGate, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'aegis-profile-'));
   t.after(() => rm(directory, {recursive: true, force: true}));
@@ -391,6 +444,14 @@ test('Archive CLI resumes a verified checkpoint and extracts saved bytes', fixtu
   const resumed = value(await resumedClient.request(resume));
   assert.equal(resumed.state, 'complete');
   assert.equal(resumed.receipt.archive_id, paused.archive_id);
+  for (const kind of ['warc', 'cdx']) {
+    const output = join(directory, 'exported.' + kind);
+    const exported = value(await resumedClient.request({command: 'archive-export', kind, output}));
+    assert.equal(exported.source, 'saved');
+    assert.equal(exported.sha256, resumed.receipt.archives[kind].sha256);
+    assert.deepEqual(await readFile(output), await readFile(resumed.receipt[kind + '_path']));
+    assert.equal((await resumedClient.request({command: 'archive-export', kind, output})).ok, false);
+  }
   assert.equal(value(await resumedClient.request({command: 'coverage'})).coverage.counts.captured, 3);
   assert.ok(Array.isArray(value(await resumedClient.request({command: 'assets'})).assets));
   const audit = value(await resumedClient.request({command: 'audit'})).csv;

@@ -2,6 +2,7 @@
 'use strict';
 
 const {spawnSync} = require('node:child_process');
+const {createHash} = require('node:crypto');
 const {constants, existsSync, readFileSync} = require('node:fs');
 const {open, readFile, readdir, realpath, unlink} = require('node:fs/promises');
 const http = require('node:http');
@@ -40,13 +41,13 @@ const decompress = promisify(gunzip);
 const commands = [
   'help', 'profiles', 'profile', 'profile-create', 'profile-validate', 'discover',
   'start', 'capture', 'pause', 'resume', 'stop', 'suspend', 'wait', 'status', 'recover',
-  'assets', 'coverage', 'audit', 'report', 'coverage-report', 'link-graph', 'preview-rules',
+  'assets', 'coverage', 'audit', 'report', 'archive-export', 'coverage-report', 'link-graph', 'preview-rules',
   'station-status', 'debug-start', 'debug-status', 'index', 'record', 'quit',
   'viewer-open', 'viewer-list', 'viewer-select', 'viewer-follow', 'viewer-current',
   'viewer-back', 'viewer-forward', 'viewer-download', 'viewer-close',
 ];
 const liveOnly = new Set([
-  'start', 'pause', 'resume', 'stop', 'suspend', 'wait', 'quit',
+  'start', 'pause', 'resume', 'stop', 'suspend', 'wait', 'quit', 'archive-export',
   'viewer-open', 'viewer-list', 'viewer-select', 'viewer-follow', 'viewer-current',
   'viewer-back', 'viewer-forward', 'viewer-download', 'viewer-close',
 ]);
@@ -58,6 +59,12 @@ const usage = [
   'Profiles, saved coverage reports, rule previews and WARC records are available without a station.',
   'Commands: ' + commands.join(', ') + '. See docs/CLI.md for arguments and examples.',
 ].join('\n');
+const guide = [
+  {title: '1. Server Preservation by Design', text: 'AegisArchive enforces human-cadence browsing, decorrelated exponential backoff, and real-time latency monitoring. It automatically slows down when target servers experience load spikes, ensuring servers are protected against accidental denial-of-service (DDoS).'},
+  {title: '2. ISO 28500 WARC/1.1 Archival Standard', text: 'All captured HTTP request and response records are serialized into standard WARC containers accompanied by 11-field CDX indexes. Content-addressable SHA-256 deduplication ensures identical styles, images, and documents write lightweight revisit records, reducing storage footprints by up to 70%.'},
+  {title: '3. Replaying Captured Archives Offline', text: 'You can verify and browse captured archives completely offline by clicking the Offline WARC Viewer button. It loads your .warc file locally inside an isolated, sandboxed viewer with zero internet required.'},
+  {title: '4. Cross-Platform Standalone Execution', text: 'AegisArchive runs on Windows, macOS, and Linux without administrator permissions or external package installations. Use START_MAC.command, START_WINDOWS.cmd, or START_LINUX.sh to launch anywhere.'},
+];
 
 class CommandError extends Error {
   constructor(code, message) {
@@ -184,7 +191,7 @@ async function buildProfile(request, python) {
   return profile;
 }
 
-async function newFile(path, data) {
+async function freshOutput(path) {
   const destination = text(path, 'output');
   if (!isAbsolute(destination)) throw new CommandError('invalid_request', 'Use an absolute output path.');
   const source = await realpath(sourceRoot);
@@ -194,6 +201,11 @@ async function newFile(path, data) {
     throw new CommandError('invalid_request', 'Choose an output outside the application source.');
   }
   const file = await open(target, 'wx', 0o600);
+  return {destination, target, file};
+}
+
+async function newFile(path, data) {
+  const {destination, target, file} = await freshOutput(path);
   try {
     await file.writeFile(data);
     await file.close();
@@ -203,6 +215,58 @@ async function newFile(path, data) {
     throw error;
   }
   return destination;
+}
+
+async function exportArchive(results, kind, output) {
+  if (!['warc', 'cdx'].includes(kind)) throw new CommandError('invalid_request', 'Choose warc or cdx.');
+  if (!results) throw new CommandError('invalid_state', 'No finalized archive is available.');
+  const receipt = results.storageReceipt;
+  const expected = (receipt?.archives ?? results.coverage?.archives)?.[kind];
+  if (!expected || !Number.isSafeInteger(expected.bytes) || expected.bytes < 0 ||
+      typeof expected.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(expected.sha256)) {
+    throw new CommandError('invalid_receipt', 'A size and SHA-256 are required for the archive.');
+  }
+  let input;
+  let source;
+  try {
+    if (receipt) {
+      const flags = constants.O_RDONLY | (constants.O_NONBLOCK ?? 0) | (constants.O_NOFOLLOW ?? 0);
+      input = await open(text(receipt[kind + '_path'], kind + '_path'), flags);
+      const stat = await input.stat();
+      if (!stat.isFile() || stat.size !== expected.bytes) {
+        throw new CommandError('archive_integrity', 'Saved archive size or file type does not match its receipt.');
+      }
+      source = input.createReadStream({autoClose: false});
+    } else {
+      const blob = results[kind + 'Blob'];
+      if (!blob || typeof blob.stream !== 'function' || blob.size !== expected.bytes) {
+        throw new CommandError('archive_integrity', 'In-memory archive does not match its recorded size.');
+      }
+      source = Readable.fromWeb(blob.stream());
+    }
+    const {destination, target, file} = await freshOutput(output);
+    try {
+      const digest = createHash('sha256');
+      let bytes = 0;
+      for await (const chunk of source) {
+        bytes += chunk.length;
+        if (bytes > expected.bytes) throw new CommandError('archive_integrity', 'Archive exceeds its recorded size.');
+        digest.update(chunk);
+        await file.writeFile(chunk);
+      }
+      if (bytes !== expected.bytes || digest.digest('hex') !== expected.sha256) {
+        throw new CommandError('archive_integrity', 'Archive bytes do not match their recorded SHA-256.');
+      }
+      await file.close();
+      return {output: destination, kind, bytes, sha256: expected.sha256, source: receipt ? 'saved' : 'memory'};
+    } catch (error) {
+      await file.close().catch(() => {});
+      await unlink(target).catch(() => {});
+      throw error;
+    }
+  } finally {
+    await input?.close();
+  }
 }
 
 async function savedCoverageReport(request) {
@@ -484,7 +548,10 @@ class ArchiveConsole {
 
   async execute(request) {
     switch (request.command) {
-      case 'help': return {commands};
+      case 'help':
+        if (request.topic === 'guide') return {guide, note: 'This reproduces the GUI guide; platform and performance claims are not acceptance evidence.'};
+        if (request.topic !== undefined) throw new CommandError('invalid_request', 'Choose the guide topic or omit topic.');
+        return {commands};
       case 'profiles': return {profiles: (await profileNames()).map(name => name.slice(0, -5))};
       case 'profile': return {profile: await sourceProfile(request)};
       case 'profile-validate': await buildProfile(request, this.python); return {valid: true};
@@ -519,6 +586,7 @@ class ArchiveConsole {
         const output = await newFile(request.output, JSON.stringify(this.report, null, 2) + '\n');
         return {report: this.report, output};
       }
+      case 'archive-export': return exportArchive(this.results, request.kind, request.output);
       case 'coverage-report': case 'link-graph': {
         const report = await savedCoverageReport(request);
         let result = {report};
@@ -662,7 +730,11 @@ async function main(argv) {
   if (client.active()) await client.stop();
 }
 
-main(process.argv.slice(2)).catch(error => {
-  process.stderr.write('Archive console: ' + error.message + '\n');
-  process.exitCode = 64;
-});
+if (require.main === module) {
+  main(process.argv.slice(2)).catch(error => {
+    process.stderr.write('Archive console: ' + error.message + '\n');
+    process.exitCode = 64;
+  });
+} else {
+  module.exports = {ArchiveConsole};
+}

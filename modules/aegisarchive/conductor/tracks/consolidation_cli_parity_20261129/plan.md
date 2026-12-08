@@ -46,12 +46,13 @@
     testing the functional gaps, including archive export and presentation
     dispositions. This chat owns the bounded checkpoints below. T2's receiving
     and platform acceptance remains open until its own conditions are met.
-  - [ ] T2a Archive export, guide and presentation dispositions.
+  - [x] T2a Archive export, guide and presentation dispositions.
     - **Files**: `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
     - **Change**: Export receipt-backed or in-memory WARC/CDX bytes to fresh destinations with integrity checks. Expose guide content and record why theme, modal and prompt state are presentation-only.
     - **Verify**: Run focused archive-export and guide fixtures, including no-overwrite, tampered source and in-memory fallback; run the leak gate and station hardening checks.
     - **Done when**: Both byte sources and their failure paths are tested and the GUI-only state has a documented terminal disposition.
     - **Do not**: Overwrite files, load a whole saved archive merely to copy it, or report unverified bytes as saved.
+    - **Evidence**: The two new focused fixtures failed before implementation and passed afterward, including a multi-chunk archive, same-size tamper, no-overwrite and source-tree refusal. The full console suite passed 14 tests; 19 station checks and the leak gate passed. GUI guide extraction needed two fixture-normalization corrections before its exact text comparison passed. Native and hosted acceptance remain separate.
   - [ ] T2b Align quick-target scope, preservation flags and audit CSV.
     - **Files**: `web/index.html`, `web/lib/audit_csv.js` (new), `optional/browser_capture/archive_console.js`, focused JS tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
     - **Change**: Align effective quick-target scope and client preservation defaults; share the protected CSV serializer across both interfaces.
