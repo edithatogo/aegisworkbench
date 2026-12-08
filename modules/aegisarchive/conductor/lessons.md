@@ -222,6 +222,14 @@ historical references separately; chain integrity does not verify missing bytes.
 
 Historical test fixtures can be reviewed at immutable Git locations. Fingerprints for URI findings bind the detector, commit, file, line and both scanner value fields. Keep scanner diagnostics separate from any raw credential output.
 
+## 2026-12-08 — archive_console_parity_20261208
+
+Compare CLI profile editing against the actual GUI wizard, including multiple
+seed tiers, and verify the saved record bytes through the shared reader. An
+initial fixture timeout remains an observation even when subsequent tests pass;
+do not assign a cause without a reproducer or treat synthetic capture as
+target-device acceptance.
+
 ## 2026-11-27 — agentic_archive_search_20261127
 
 Resolve archive offsets with an input ID even when filenames match. Verify block

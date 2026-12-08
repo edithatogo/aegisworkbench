@@ -1,6 +1,6 @@
 # Archive console parity implementation plan
 
-## Status: IN PROGRESS
+## Status: COMPLETED
 
 - [x] T1 Support Workbench-local Python and profile wizard fields. *(AC1)*
   - **Files**: `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `docs/CLI.md`.
@@ -26,9 +26,10 @@
   - **Do not**: Test real targets, relax gate thresholds, or claim target-device acceptance from local fixtures.
   - **Evidence**: The direct console suite passed all 12 tests. The Archive baseline passed 400 Python tests with 12 capability skips, 19 station tests and 112 Node tests; the leak gate, CLI help, profile and diff checks passed on CPython 3.15.2 and Node 24.22.3. A direct comparison with the GUI wizard reproduced and fixed differing seed-tier replacement. The first run of the new robots-policy fixture timed out; its later isolated run and the complete baseline passed without a timeout increase.
 
-- [ ] T4 Verify the committed module and root integration. *(AC3)*
+- [x] T4 Verify the committed module and root integration. *(AC3)*
   - **Files**: This track's plan, metadata and evidence; `conductor/backlog.md`, `conductor/tracks.md`, `conductor/lessons.md` and root `conductor/verification.md`.
   - **Change**: Record root cross-module acceptance against the committed module tree and the exact tested revisions, capability skips and rollback.
   - **Verify**: Run `workbench.py verify` and `python -B -m unittest discover -s tests -v` using repo-local Python 3.15 against a clean checkout.
   - **Done when**: The committed module tree and root synthetic acceptance pass; evidence identifies the tested tree and preserves the separate native and hosted gates.
   - **Do not**: Treat synthetic results as target-device qualification.
+  - **Evidence**: Clean checkout `3821b578825fa4ef09e8cdfb76a6890d55ec262a`, Archive tree `f71ed9dbd00ea6f594c5d7555c6c96089e3cb017`: `workbench.py verify` reported `ok: true` and all 32 root synthetic tests passed on CPython 3.15.2. The completion commit changes Conductor records only. The implementation rollback base is `4fa24ea87fecb3e65379207f864ff02bd06bbafd`; retain the recorded evidence when preparing a revert.

@@ -263,3 +263,59 @@ and its backlog, contract and sample track paths resolved.
 The accessibility statement is on `main`. Its recorded acceptance still needs
 reconciliation against AC3. Reverting the documentation change restores the
 previous root layout while retaining the synced module trees.
+
+## Archive terminal parity — 8 December 2026
+
+The requested console actions use the existing crawler, station and WARC
+reader. The [action map](../modules/aegisarchive/conductor/tracks/archive_console_parity_20261208/action-map.md)
+records the terminal commands, synthetic evidence and remaining boundaries.
+The broader consolidation track retains its own original map and scope.
+
+On repo-local CPython 3.15.2 and Node 24.22.3, the Archive baseline passed
+400 Python tests with 12 capability skips, 19 station tests and 112 JavaScript
+tests. The console suite passed 12 tests; the leak, CLI help and profile checks
+passed. One new robots-policy fixture timed out on its first run; later isolated
+and full runs passed without extending its timeout. Its cause was not proven.
+
+In a clean checkout of `3821b578825fa4ef09e8cdfb76a6890d55ec262a`, Workbench
+tree verification returned `ok: true` for Archive tree
+`f71ed9dbd00ea6f594c5d7555c6c96089e3cb017`, and all 32 root synthetic tests
+passed. The acceptance log SHA-256 is
+`d859e8da3c859dcbe82cc90a42a47d83b5a2d8570235b96301b303559d642ecd`.
+The completion commit adds Conductor records only. Target-device, browser
+accessibility and hosted acceptance are not established by these local tests.
+The source-layout adapter requires Node and is not in the standalone Python
+wheel. The rollback base is `4fa24ea87fecb3e65379207f864ff02bd06bbafd`.
+
+### Documentation catalogue and review
+
+Both documents below are locally authored, unissued editions as committed in
+`59d7adf1e8dc73ff3056a0549aef38ffa179dc95`, catalogued on 8 December 2026.
+The date is the catalogue date, not an external publication date. Their source
+is the maintained repository; the exact saved editions are identified by SHA-256:
+
+| Document | SHA-256 |
+| --- | --- |
+| [Archive CLI guide](../modules/aegisarchive/docs/CLI.md) | `d84a02cff8f91d39b4a5734c079c4b9b7b23b8809f090aa0c6b6a2e623e2a477` |
+| [Console action map](../modules/aegisarchive/conductor/tracks/archive_console_parity_20261208/action-map.md) | `c45c74811b63306503b59b122c1361e48cc2ed67f02b8b7c5fbcbbac764e7a5d` |
+
+CiteWeft's deterministic core at `e6a7fd88c4b1dc767953014c581abae21f8effa1`
+reported no numbered references or callouts and `reference_section_not_found`
+for both. Its preview has no Markdown document adapter or CLI, so those results
+do not extract Markdown links. Sourceright 0.1.20 detected no sources and raised
+126 and 33 provenance issues respectively; its automatic results do not resolve
+this format. A manual link check resolved all three local links, checked the
+[Fetch Standard](https://fetch.spec.whatwg.org/#http-cors-protocol) source and
+traced the CORS behavior to the existing implementation and tests. The action
+map identifies the local tests for its operational claims. The machine
+diagnostics remain in the local receipt for later format-aware reconciliation.
+
+The AuthenText 3.3.0 technical guidance at
+`d4a5a6928bd5a7397f1947c130d71763375521c7` informed a contextual review of the
+prose and technical literals; no material editorial finding required a change.
+Repo-local Textstat 0.7.13 used `en_AU` on prose excluding headings, lists,
+tables, code fences and inline code. Link labels were retained. The guide's
+591-word selection scored 56.73 Flesch and 8.17 Flesch-Kincaid grade; the
+map's 94-word selection scored 29.83 and 12.99. These scores are advisory.
+The exact selections, extraction script, tool outputs and checksums are retained
+locally under the Git common directory in `aegis-cli-parity-20261208/`.
