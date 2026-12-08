@@ -16,7 +16,7 @@
 ## Remaining execution
 
 - [x] R7 thin Rust4PM type-count receiving adapter using existing pinned CLI; synthetic executable only.
-- [!] Native Mailweft/Rust4PM known-answer gate prepared; Cargo/rustc unavailable and Rust distribution DNS failed. Run on approved isolated host with authenticated build evidence.
+- [~] Native Mailweft/Rust4PM known-answer gate passed on one Mac with fictional input; authenticated release/build provenance and target-device qualification remain open. Earlier Cargo/DNS unavailability is historical.
 - [ ] Native Mailweft build/runtime acceptance against real compiled provider.
 - [ ] Full typed OCEL and XES consumer roundtrips, negative extensions and broader
   standards conformance. Never claim certification from a schema check.
@@ -25,13 +25,12 @@
 - [x] Selected-window ActivityWatch loopback GET adapter; synthetic server acceptance only.
 - [x] Reviewed semantic steps and additional typed OCEL event-object links; preserve XES selected-case view.
 - [x] Reviewed sequence comparison, held missing/censored/tied cases and descriptive variant/wait evidence.
-- [ ] Continuous native recording, late-data merge and task inference.
+- [~] Bounded selected loopback polling, late-data merge and reviewed temporal candidates implemented; native recording and semantic inference remain unqualified.
 - [!] Actual Windows/no-admin ActivityWatch capture qualification: target machine,
   executable policy, app accessibility and permitted data scope are not verified.
 - [!] Browser extension/native-host qualification subject to device policy.
 - [ ] Reviewed task inference from independent human-labelled sessions.
-- [ ] Process-mining conformance through existing Rust4PM APIs and validated
-  references; no new mining engine in this module.
+- [~] Process-mining conformance through Rust4PM's alignment API on explicit reviewed ordinary Petri nets; broader model validation and real-workflow acceptance remain open.
 - [ ] Independent root-cause identification and prospective intervention validation;
   descriptive variant comparisons and competing explanations delivered, not causal proof.
 - [ ] Optional Dapane observed-use/valuation and Kairos simulation adapters.
@@ -55,6 +54,6 @@ right-censoring, and use explicitly selected provider binaries and data roots.
 - [x] Add selected, bounded continuous observation and append-only handling of late data; preserve revisions and detect conflicts without claiming complete coverage.
 - [x] Generate revision-bound temporal candidates and accept caller-attested review; evaluate a one-person public boundary baseline without treating focus as a task or completion.
 - [!] Semantic task classification and independently reviewed multi-person task inference remain unqualified: the retained signals omit application and window content.
-- [~] Reuse Rust4PM for conformance and expand XES/OCEL roundtrip and negative cases using actual provider behavior where available.
+- [~] Rust4PM conformance and selected XES/OCEL roundtrips pass fictional native known answers on one Mac; empty-string OCEL XML loss is refused, broader formats and native targets remain open.
 - [ ] Qualify optional Dapane costing and Kairos simulation against explicit inputs and synthetic known answers, with observation and simulation kept distinct.
 - [ ] Record exact tests, provider hashes, target-device limits and remaining acceptance gaps in Conductor.

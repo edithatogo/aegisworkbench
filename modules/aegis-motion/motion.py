@@ -908,10 +908,179 @@ def rust4pm_stats(executable, expected_hash, source):
             'result':output,'qualification':'type_count_conservation_only; no mining_or_native_attestation'}
 
 
+def petri_reference(model):
+    """Validate the supported bounded, ordinary Petri-net JSON profile."""
+    if not isinstance(model, dict) or set(model) != {'places','transitions','arcs','initial_marking','final_markings'}:
+        raise ValueError('invalid_petri_net')
+    places, transitions, arcs = model['places'], model['transitions'], model['arcs']
+    if (not isinstance(places, dict) or not 1 <= len(places) <= 500 or
+            not isinstance(transitions, dict) or not 1 <= len(transitions) <= 500 or
+            set(places) & set(transitions) or not isinstance(arcs, list) or len(arcs) > 2000):
+        raise ValueError('invalid_petri_net')
+    for identifier, row in list(places.items()) + list(transitions.items()):
+        try:
+            valid_id = isinstance(identifier, str) and str(uuid.UUID(identifier)) == identifier
+        except ValueError:
+            valid_id = False
+        if not valid_id or not isinstance(row, dict) or row.get('id') != identifier:
+            raise ValueError('invalid_petri_node')
+        if identifier in places:
+            if set(row) != {'id'}: raise ValueError('invalid_petri_place')
+        else:
+            label = row.get('label')
+            if (set(row) != {'id','label'} or (label is not None and
+                    (not isinstance(label,str) or not 1 <= len(label) <= 256 or
+                     any(ord(c) < 32 or 0xD800 <= ord(c) <= 0xDFFF for c in label)))):
+                raise ValueError('invalid_petri_transition')
+    incoming, outgoing, seen = defaultdict(dict), defaultdict(dict), set()
+    for arc in arcs:
+        if not isinstance(arc,dict) or set(arc) != {'from_to','weight'}:
+            raise ValueError('invalid_petri_arc')
+        edge, weight = arc['from_to'], arc['weight']
+        if (not isinstance(edge,dict) or set(edge) != {'type','nodes'} or
+                not isinstance(edge['nodes'],list) or len(edge['nodes']) != 2 or
+                type(weight) is not int or not 1 <= weight <= 255):
+            raise ValueError('invalid_petri_arc')
+        source, target = edge['nodes']
+        if not isinstance(source,str) or not isinstance(target,str) or (source,target) in seen:
+            raise ValueError('invalid_petri_arc')
+        seen.add((source,target))
+        if edge['type'] == 'PlaceTransition' and source in places and target in transitions:
+            incoming[target][source] = weight
+        elif edge['type'] == 'TransitionPlace' and source in transitions and target in places:
+            outgoing[source][target] = weight
+        else:
+            raise ValueError('invalid_petri_arc')
+    def marking(value):
+        if (not isinstance(value,dict) or set(value)-set(places) or
+                any(type(n) is not int or not 0 <= n <= 255 for n in value.values())):
+            raise ValueError('invalid_petri_marking')
+        return {p:n for p,n in value.items() if n}
+    initial = marking(model['initial_marking'])
+    finals = model['final_markings']
+    if not isinstance(finals,list) or not 1 <= len(finals) <= 100:
+        raise ValueError('invalid_petri_final_markings')
+    return transitions, incoming, outgoing, initial, [marking(row) for row in finals]
+
+
+def check_alignment(result, activities, reference):
+    """Independently replay returned moves; this does not prove global optimality."""
+    transitions, incoming, outgoing, initial, finals = reference
+    if (not isinstance(result,dict) or set(result) != {'moves','cost','states_visited'} or
+            type(result['cost']) is not int or result['cost'] < 0 or
+            type(result['states_visited']) is not int or not 1 <= result['states_visited'] <= 100000 or
+            not isinstance(result['moves'],list) or len(result['moves']) > 10000):
+        raise ValueError('invalid_alignment_result')
+    marking, position, cost = dict(initial), 0, 0
+    for move in result['moves']:
+        if not isinstance(move,dict) or len(move) != 1: raise ValueError('invalid_alignment_move')
+        kind, details = next(iter(move.items()))
+        if not isinstance(details,dict): raise ValueError('invalid_alignment_move')
+        if kind in {'SyncMove','LogMove'}:
+            if (details.get('trace_event_index') != position or type(details.get('trace_event_index')) is not int
+                    or position >= len(activities)):
+                raise ValueError('invalid_alignment_trace_order')
+        if kind == 'LogMove' and set(details) == {'trace_event_index'}:
+            position += 1; cost += 1; continue
+        if kind not in {'SyncMove','ModelMove'} or set(details) != ({'transition','trace_event_index'} if kind == 'SyncMove' else {'transition'}):
+            raise ValueError('invalid_alignment_move')
+        transition = details['transition']
+        if not isinstance(transition,str) or transition not in transitions:
+            raise ValueError('invalid_alignment_transition')
+        label = transitions[transition]['label']
+        if kind == 'SyncMove':
+            if label is None or label != activities[position]: raise ValueError('invalid_alignment_activity')
+            position += 1
+        elif label is not None:
+            cost += 1
+        for place, n in incoming[transition].items():
+            if marking.get(place,0) < n: raise ValueError('invalid_alignment_firing')
+        for place, n in incoming[transition].items(): marking[place] -= n
+        for place, n in outgoing[transition].items(): marking[place] = marking.get(place,0) + n
+        if any(n > 255 for n in marking.values()): raise ValueError('invalid_alignment_marking')
+    marking = {p:n for p,n in marking.items() if n}
+    if position != len(activities) or marking not in finals or cost != result['cost']:
+        raise ValueError('invalid_alignment_completion_or_cost')
+
+
+def rust4pm_conformance(root, session, revision, reference_path, reference_hash, executable, executable_hash):
+    """Align selected reviewed completions; keep labels in stdin, not process arguments."""
+    if session_health(root,session)['head'] != revision: raise ValueError('stale session revision')
+    document = load_session(root,session,revision)
+    events,_ = prepare(document)
+    report = analyse(events,document.get('snapshot_at'))
+    raw = provider_bytes(reference_path,LIMIT)
+    if not re.fullmatch(r'[a-f0-9]{64}',reference_hash or '') or digest(raw) != reference_hash:
+        raise ValueError('reference SHA256 mismatch')
+    reference = provider_json(raw)
+    if (set(reference) != {'schema_version','reviewer','cases','model'} or
+            reference['schema_version'] != 'aegis-motion-petri-reference/1'):
+        raise ValueError('invalid reviewed Petri-net reference')
+    reviewer = token(reference['reviewer'])
+    cases = reference['cases']
+    if (not isinstance(cases,list) or not 1 <= len(cases) <= 100 or
+            any(not token(c) for c in cases) or len(set(cases)) != len(cases)):
+        raise ValueError('require distinct reviewed case IDs')
+    net = petri_reference(reference['model'])
+    completions = defaultdict(list)
+    for event in events:
+        if event['kind'] == 'task_complete': completions[event['case']].append(event)
+    rows, selected = [], []
+    for case in cases:
+        observed = completions[case]
+        times = [instant(e['at']) for e in observed]
+        row = {'case':case,'event_ids':[e['id'] for e in observed]}
+        if not observed or case in report.get('censored_cases',[]) or len(times) != len(set(times)):
+            row.update(status='not_assessable',reason='missing, open-task or tied completion evidence')
+        else:
+            activities = [e['label'] for e in observed]
+            selected.append({'case':case,'activities':activities})
+            row['observed'] = activities
+        rows.append(row)
+    if sum(len(row['activities']) for row in selected) > 1000:
+        raise ValueError('selected traces exceed alignment bound')
+    binary = trusted_executable(executable,executable_hash)
+    if selected:
+        request = encoded({'model':reference['model'],'traces':selected})
+        if len(request) > LIMIT: raise ValueError('alignment request exceeds bound')
+        result = subprocess.run([str(binary),'align'],input=request,stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL,timeout=30,check=False)
+        if result.returncode or len(result.stdout) > LIMIT:
+            raise ValueError('provider_failed_or_exceeded_output_bound')
+        response = provider_json(result.stdout)
+        if set(response) != {'cases','max_states'} or response['max_states'] != 100000 or not isinstance(response['cases'],list):
+            raise ValueError('invalid_alignment_response')
+        received = {}
+        for item in response['cases']:
+            if (not isinstance(item,dict) or set(item) != {'case','result','error'} or
+                    not isinstance(item['case'],str) or item['case'] in received):
+                raise ValueError('invalid_alignment_response')
+            received[item['case']] = item
+        if set(received) != {row['case'] for row in selected}:
+            raise ValueError('alignment_case_mismatch')
+        lookup = {row['case']:row for row in selected}
+        for row in rows:
+            if row['case'] not in received: continue
+            item = received[row['case']]
+            if item['result'] is None and isinstance(item['error'],str) and 1 <= len(item['error']) <= 1000:
+                row.update(status='not_assessable',reason='provider could not align selected trace',
+                           provider_error_sha256=digest(item['error'].encode()))
+            elif item['error'] is None:
+                check_alignment(item['result'],lookup[row['case']]['activities'],net)
+                row.update(status='aligned',alignment=item['result'])
+            else:
+                raise ValueError('invalid_alignment_response')
+    if session_health(root,session)['head'] != revision: raise ValueError('session changed during alignment')
+    return {'schema_version':'aegis-motion-conformance/1','session':session,'source_revision':revision,
+            'reference_sha256':reference_hash,'reviewer':reviewer,'provider':'Rust4PM',
+            'executable_sha256':executable_hash,'cases':rows,'causal_proof':False,
+            'scope':'Caller-attested model and case selection; standard alignment costs; independently replayed moves do not prove optimality, model validity, process closure or causation.'}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "observe-activitywatch", "propose-tasks", "review-tasks", "mailweft", "rust4pm-stats"])
+    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "observe-activitywatch", "propose-tasks", "review-tasks", "mailweft", "rust4pm-stats", "rust4pm-conformance"])
     parser.add_argument("input")
     parser.add_argument("--data-root", default=os.environ.get("AEGIS_DATA_ROOT", str(Path.home() / ".aegis-workbench")))
     parser.add_argument("--run-id", default=uuid.uuid4().hex)
@@ -923,6 +1092,7 @@ def main(argv=None):
     parser.add_argument("--session")
     parser.add_argument("--expect-revision")
     parser.add_argument("--reference")
+    parser.add_argument("--reference-sha256")
     parser.add_argument("--port", type=int, default=5600)
     parser.add_argument("--poll-seconds", type=float, default=30)
     parser.add_argument("--max-polls", type=int, default=60)
@@ -962,6 +1132,11 @@ def main(argv=None):
             if not all((args.executable, args.sha256, args.envelope)):
                 raise ValueError("Mailweft requires --executable --sha256 --envelope")
             files = {"mailweft.json": encoded(mailweft(args.executable, args.sha256, args.input, args.envelope))}
+        elif args.command == "rust4pm-conformance":
+            if not all((args.expect_revision,args.reference,args.reference_sha256,args.executable,args.sha256)):
+                raise ValueError("conformance requires revision, reviewed reference and both SHA256s")
+            files = {"conformance.json": encoded(rust4pm_conformance(args.data_root,args.input,args.expect_revision,
+                args.reference,args.reference_sha256,args.executable,args.sha256))}
         elif args.command == "rust4pm-stats":
             if not all((args.executable, args.sha256)):
                 raise ValueError("Rust4PM requires --executable --sha256")

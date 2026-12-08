@@ -252,8 +252,7 @@ The R7 receiving adapter calls the existing `r4pm ocel_type_stats --ocel INPUT O
 command (not a custom Rust process-mining engine). It reads the explicit JSON
 output file, not the mixed stdout diagnostics. The receiver checks declared types,
 unique IDs and event/object type-count conservation, permitting omitted declared
-zero-count types but not unknown types or inconsistent counts. No full typed
-attribute/relationship roundtrip or mining is claimed.
+zero-count types but not unknown types or inconsistent counts.
 
 ```sh
 python motion.py rust4pm-stats selected.ocel.json --executable /absolute/path/to/r4pm   --sha256 OPERATOR_VERIFIED_BINARY_SHA256 --data-root /private/aegis-data
@@ -273,9 +272,50 @@ python tests/qualify_native.py --mailweft /absolute/path/to/mailweft   --mail-ha
 This tests the known-answer one-message conversion, role links, deterministic
 replay, rejection of altered source bytes, and native type counts of Mailweft
 and Motion exports. Keep the successful receipt and separately authenticated
-build provenance. Cargo/rustc were unavailable here; the gate was exercised
-only for explicit unavailable refusal. Native acceptance, full roundtrips,
-DFG, variants and conformance remain open.
+build provenance. The pinned sources passed this fictional native gate on one
+macOS machine; the result does not qualify another machine or real mailbox.
+
+For selected completion traces, the optional `optional/rust4pm-bridge` is a
+small stdin/stdout adapter to the pinned Rust4PM alignment and interchange APIs.
+Build it with its committed Cargo lock, verify the resulting absolute executable
+and retain its SHA-256. The independent binary hash is required; a source pin
+does not authenticate a binary. A reviewed reference contains an explicit
+reviewer, case IDs and an ordinary weighted Petri net in Rust4PM JSON form; see
+`fixtures/synthetic-petri-reference.json` for fictional data. Record the
+reference file's exact SHA-256 and select the current session revision:
+
+```sh
+python motion.py rust4pm-conformance SESSION --expect-revision REVISION \
+  --reference /private/reviewed-reference.json --reference-sha256 REFERENCE_SHA256 \
+  --executable /absolute/path/to/aegis-motion-rust4pm-bridge --sha256 BINARY_SHA256 \
+  --data-root /private/aegis-data --run-id reviewed-alignment
+```
+
+Only explicit task completion labels are aligned. Missing, censored and tied
+cases are retained as not assessable. The receiver independently replays moves,
+checks trace order, enabled transitions, final marking and standard costs, and
+records source, reference and executable hashes. This verifies a returned path,
+not global optimality, the reference model's validity, case closure or causation.
+Review identity is caller-attested. Labels travel through stdin, not arguments.
+
+The bridge also accepts `roundtrip-xes xes xes.gz` (and the reverse) or
+`roundtrip-ocel json xml` (and the reverse), reading stdin and writing stdout.
+It verifies the imported provider object against a second import and checks OCEL
+type declarations, identities and links. This is not a complete schema validator:
+content discarded during the provider's initial import is outside that check.
+In particular, the current Rust4PM XML path changes empty strings to null; the
+bridge refuses that loss. The native fictional gate checks typed scalar values,
+Unicode, time, lifecycle, multiple cases and qualified object relationships:
+
+```sh
+python tests/qualify_rust4pm_bridge.py --executable /absolute/path/to/aegis-motion-rust4pm-bridge \
+  --sha256 BINARY_SHA256
+```
+
+The subprocess is trusted code, not sandboxed; its timeout and output bound do
+not confine memory, child processes or external effects. Review and qualify the
+selected binary and reference before use. Full format coverage, authenticated
+provider build provenance and other target platforms remain open.
 
 [Dapane](https://github.com/edithatogo/dapane/tree/b6aa4fae15a2b87654f9eab779fda19d24772fb9)
 owns observed-use/censoring and valuation contracts. [Kairos](https://github.com/edithatogo/kairos/tree/5562bbfc2da9a0149c94de60ace847809ebc103a)

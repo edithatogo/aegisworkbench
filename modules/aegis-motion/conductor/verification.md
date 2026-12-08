@@ -212,3 +212,32 @@ The machine-readable aggregate receipt at
 `~/.aegis-workbench/evaluations/motion-awt-20261209/awt-boundary-report.json`
 has SHA-256
 `3ab472ab9d885124677a702a579bb5c62ee2bbdc34cfc36a4285e4ab7a4507df`.
+
+## Rust4PM alignment and selected exchange roundtrips — 9 December 2026
+
+The optional bridge links the exact Rust4PM source revision
+`85179f2aa80ba0be2bc0855c6c21d771c58264c9`, with its own committed Cargo lock.
+`cargo build --locked -j 2` passed on macOS arm64, Rust 1.100.1. The resulting
+test executable SHA-256 was
+`199103978b672f0edadad7f8ac7382bbc563f17b6e77397b18bd5f57f30fcf69`.
+Source and dependency pins do not authenticate the executable or qualify another
+build. The explicit native known-answer harness produced receipt SHA-256
+`6d4e07af41a611624bdb8453d535d979501c5fa4ca903b63476e1b16b13caf1a`
+at `~/.aegis-workbench/evaluations/motion-rust4pm-20261209/synthetic-receipt.json`.
+
+On a fictional A-to-B Petri net, native alignment costs were 0 for A,B, 1 for A,
+and 2 for A,C; missing, open and tied cases remained not assessable. The real
+Motion CLI matched direct invocation. Synthetic negative tests reject changed
+hashes, stale revisions, substituted cases, incorrect ordering, invalid firing
+and altered costs. The receiver replays the returned path and marking, but does
+not independently prove minimum cost or reference-model validity.
+
+The same executable preserved a synthetic multi-case XES/XES.GZ projection with
+Unicode, timestamps, lifecycle and integer/float/boolean attributes, and typed
+OCEL JSON/XML with event-object and object-object qualified links. Dangling links
+were refused. A separate negative revealed that the Rust4PM XML path changes an
+empty string to null; the bridge refuses the changed roundtrip. The bridge checks
+the provider's imported object after export and reimport, so content already
+discarded by the initial import is not detected. These cases do not establish full
+XES/OCEL standards coverage, SQLite, authentication, Windows, or real-workflow
+acceptance. The complete Motion suite passed 22 tests on Python 3.15.2.

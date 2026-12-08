@@ -1,0 +1,151 @@
+"""Opt-in native known answers for the explicitly selected Rust4PM bridge."""
+import argparse
+import copy
+from datetime import datetime
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import motion
+from test_conformance import document, model
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def pipe(exe, args, data, accepted=True):
+    result = subprocess.run([str(exe),*args],input=data,capture_output=True,timeout=30,check=False)
+    require((result.returncode == 0) == accepted, 'unexpected_bridge_result')
+    if not accepted: require(not result.stdout, 'rejected_bridge_output_not_empty')
+    return result.stdout
+
+
+def instant(text):
+    return datetime.fromisoformat(text.replace('Z','+00:00')).timestamp()
+
+
+def xes_content(raw):
+    root = ET.fromstring(raw)
+    def name(node): return node.tag.rsplit('}',1)[-1]
+    def attrs(node):
+        result = []
+        for child in node:
+            tag = name(child)
+            if tag not in {'string','date','int','float','boolean','id'}: continue
+            value = child.attrib['value']
+            if tag == 'date': value = instant(value)
+            elif tag == 'int': value = int(value)
+            elif tag == 'float': value = float(value)
+            elif tag == 'boolean': value = value.lower() == 'true'
+            result.append((tag,child.attrib['key'],value))
+        return sorted(result)
+    traces = []
+    for trace in (n for n in root if name(n) == 'trace'):
+        traces.append((attrs(trace),[attrs(n) for n in trace if name(n) == 'event']))
+    return traces
+
+
+def typed_ocel():
+    definitions = [{'name':'text','type':'string'},{'name':'count','type':'integer'},
+                   {'name':'rate','type':'float'},{'name':'ok','type':'boolean'},
+                   {'name':'when','type':'time'}]
+    values = ['Résumé & <item>',7,1.25,True,'2026-12-01T09:30:00Z']
+    return {'eventTypes':[{'name':'step','attributes':definitions}],
+            'objectTypes':[{'name':'case','attributes':[{'name':'state','type':'string'}]},
+                           {'name':'document','attributes':[]}],
+            'objects':[{'id':'c1','type':'case','attributes':[{'name':'state','value':'ready','time':'2026-12-01T09:00:00Z'}],
+                        'relationships':[{'objectId':'d1','qualifier':'contains'}]},
+                       {'id':'d1','type':'document','attributes':[],'relationships':[]}],
+            'events':[{'id':'e1','type':'step','time':'2026-12-01T09:30:00Z',
+                       'attributes':[{'name':a['name'],'value':v} for a,v in zip(definitions,values)],
+                       'relationships':[{'objectId':'c1','qualifier':'case'},{'objectId':'d1','qualifier':'input'}]},
+                      {'id':'e2','type':'step','time':'2026-12-01T09:35:00Z','attributes':[],
+                       'relationships':[{'objectId':'d1','qualifier':'output'}]}]}
+
+
+def ocel_content(doc):
+    def declarations(rows):
+        return {row['name']:{attr['name']:attr['type'] for attr in row['attributes']} for row in rows}
+    event_types, object_types = declarations(doc['eventTypes']), declarations(doc['objectTypes'])
+    def value(v, typ):
+        if typ == 'time': return ('time',instant(v))
+        return (type(v).__name__,v)
+    def links(row): return sorted((x['objectId'],x['qualifier']) for x in row['relationships'])
+    events = sorted((e['id'],e['type'],instant(e['time']),
+                     sorted((a['name'],value(a['value'],event_types[e['type']][a['name']])) for a in e['attributes']),links(e)) for e in doc['events'])
+    objects = sorted((o['id'],o['type'],sorted((a['name'],instant(a['time']),value(a['value'],object_types[o['type']][a['name']])) for a in o['attributes']),links(o)) for o in doc['objects'])
+    return event_types,object_types,events,objects
+
+
+def qualify(executable, expected_hash):
+    exe = motion.trusted_executable(executable,expected_hash)
+    with tempfile.TemporaryDirectory(prefix='motion-rust4pm-native-') as directory:
+        root = Path(directory).resolve()
+        revision = motion.record(root,'study','none',document())['revision']
+        reference = root/'reference.json'
+        reference.write_bytes(motion.encoded({'schema_version':'aegis-motion-petri-reference/1','reviewer':'alice',
+            'cases':['match','missing','deviate','tied','open','unknown'],'model':model()}))
+        result = motion.rust4pm_conformance(root,'study',revision,reference,motion.digest(reference.read_bytes()),str(exe),expected_hash)
+        rows = {row['case']:row for row in result['cases']}
+        require([rows[k]['alignment']['cost'] for k in ('match','missing','deviate')] == [0,1,2], 'alignment_known_answers')
+        require(all(rows[k]['status'] == 'not_assessable' for k in ('tied','open','unknown')), 'alignment_censoring')
+        command = subprocess.run([sys.executable,'-B',str(ROOT/'motion.py'),'rust4pm-conformance','study',
+            '--expect-revision',revision,'--reference',str(reference),'--reference-sha256',motion.digest(reference.read_bytes()),
+            '--executable',str(exe),'--sha256',expected_hash,'--data-root',str(root),'--run-id','alignment'],
+            capture_output=True,timeout=30,check=False)
+        require(command.returncode == 0,'alignment_cli_failed')
+        cli = json.loads((root/'motion'/'alignment'/'conformance.json').read_bytes())
+        require(cli == result,'alignment_cli_mismatch')
+
+        source = document()
+        for event in source['events']:
+            if event['case'] == 'match': event['label'] = 'Résumé & <step>'
+        events,_ = motion.prepare(source)
+        _,xes = motion.exports(events)
+        xroot = ET.fromstring(xes)
+        event = xroot.find('.//event')
+        for tag,key,val in [('int','fixture:count','7'),('float','fixture:rate','1.25'),('boolean','fixture:ok','true')]:
+            ET.SubElement(event,tag,{'key':key,'value':val})
+        xes = ET.tostring(xroot,encoding='utf-8',xml_declaration=True)
+        zipped = pipe(exe,['roundtrip-xes','xes','xes.gz'],xes)
+        returned = pipe(exe,['roundtrip-xes','xes.gz','xes'],zipped)
+        require(xes_content(xes) == xes_content(returned),'xes_semantic_mismatch')
+
+        source = typed_ocel()
+        xml = pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(source))
+        returned = json.loads(pipe(exe,['roundtrip-ocel','xml','json'],xml))
+        require(ocel_content(source) == ocel_content(returned),'ocel_semantic_mismatch')
+        missing = copy.deepcopy(source); missing['events'][0]['relationships'][0]['objectId'] = 'missing'
+        pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(missing),accepted=False)
+        empty = copy.deepcopy(source); empty['eventTypes'][0]['attributes'].append({'name':'empty','type':'string'})
+        empty['events'][0]['attributes'].append({'name':'empty','value':''})
+        pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(empty),accepted=False)
+        return {'scope':'fictional native behavior on selected executable only; not a standards certificate',
+                'executable_sha256':expected_hash,'alignment_costs':[0,1,2],
+                'missing_censored_tied_held':True,'cli_result_matches':True,
+                'xes':'multi-case scalar attributes, Unicode, xes.gz and lifecycle',
+                'ocel':'typed JSON/XML, qualified event-object and object-object links',
+                'dangling_link_refused':True,'lossy_empty_string_refused':True}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--executable',required=True)
+    parser.add_argument('--sha256',required=True)
+    args = parser.parse_args()
+    try:
+        print(json.dumps(qualify(args.executable,args.sha256),indent=2))
+    except (ValueError,OSError,TypeError,KeyError,subprocess.SubprocessError):
+        print(json.dumps({'status':'not_qualified','reason':'native_known_answer_or_provider_unavailable'}),file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == '__main__': sys.exit(main())
