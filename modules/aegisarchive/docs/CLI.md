@@ -41,10 +41,17 @@ In a standalone Archive checkout use its own `.venv/bin/python`. Use `--python /
 
 The default `native` route uses the station's scoped acquisition and supports explicit authentication profiles. The `browser` route is anonymous and checks cross-origin sharing against the station origin. It gates the preflight and the GET through the crawler's politeness engine. Browser-managed sessions require their own authorized profile or browser context. [Fetch Standard](https://fetch.spec.whatwg.org/#http-cors-protocol)
 
-For `profile-create`, `allowed_domains` and `seeds` are JSON arrays. `seeds`
-updates the core tier while retaining other tiers in the selected profile. A
-quick `target` cannot be combined with explicit domains or seeds. Saving a
-profile creates a new file; it does not overwrite the selected profile.
+Sending `start` or `capture` is an explicit request to begin acquisition;
+select an authorised target and scope before sending it. Choosing
+`robots_policy: "ignore_authorised"` asserts that the operator has authority
+for that exception. `recover` stops the previous native session at the
+selected station; use it only for a station you control.
+
+For `profile-create`, `allowed_domains` and `seeds` are JSON arrays. Like the
+GUI profile wizard, `seeds` replaces the seed tiers with the supplied core tier.
+To retain other tiers, provide a complete profile and omit `seeds`. A quick
+`target` cannot be combined with explicit domains or seeds. Saving a profile
+creates a new file; it does not overwrite the selected profile.
 
 ### Capture and read back without a UI
 

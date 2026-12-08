@@ -147,7 +147,7 @@ async function buildProfile(request, python) {
     if (request[field] !== undefined) profile.target[field] = request[field];
   }
   if (request.seeds !== undefined) {
-    profile.target.seed_urls = {...profile.target.seed_urls, tier_1_core: request.seeds};
+    profile.target.seed_urls = {tier_1_core: request.seeds};
   }
   for (const field of ['min_delay_ms', 'max_delay_ms', 'max_requests_per_minute']) {
     if (request[field] !== undefined) profile.politeness[field] = request[field];

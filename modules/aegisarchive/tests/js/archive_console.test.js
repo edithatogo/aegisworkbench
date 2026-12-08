@@ -10,6 +10,7 @@ const {join, resolve} = require('node:path');
 const {createInterface} = require('node:readline');
 const {test} = require('node:test');
 const {setTimeout: delay} = require('node:timers/promises');
+const vm = require('node:vm');
 const WarcWriter = require('../../web/lib/warc_writer.js');
 
 const root = resolve(__dirname, '../..');
@@ -159,6 +160,40 @@ test('profile editing retains the wizard scope and rejects invalid pacing', fixt
   assert.equal(one(null, {...request, output: bad, target: 'http://127.0.0.1:8090/'}, 1).error.code, 'invalid_request');
   assert.equal(existsSync(bad), false);
   assert.equal(one(null, request, 1).ok, false);
+});
+
+test('profile edits match the GUI wizard with multiple seed tiers', fixtureGate, async () => {
+  const profile = await fixtureProfile('http://127.0.0.1:8090/old');
+  profile.target.seed_urls.tier_2_breadth = ['http://127.0.0.1:8090/old-tier'];
+  const fields = {
+    wizProfileName: 'Fixture profile',
+    wizDomains: '127.0.0.1',
+    wizSeeds: 'http://127.0.0.1:8090/new',
+    wizMinDelay: '300',
+    wizMaxDelay: '500',
+    wizMaxRpm: '25',
+    wizBlacklist: '/private|/temp',
+  };
+  const html = await readFile(join(root, 'web/index.html'), 'utf8');
+  const start = html.indexOf('    function saveProfileWizard(event)');
+  const end = html.indexOf('    let nativeCapture = null;', start);
+  assert.ok(start >= 0 && end > start);
+  const context = {
+    activeProfile: structuredClone(profile),
+    document: {getElementById: id => ({value: fields[id]})},
+    updateProfileDisplay() {}, closeModal() {}, log() {},
+  };
+  vm.createContext(context);
+  vm.runInContext(html.slice(start, end), context);
+  context.saveProfileWizard({preventDefault() {}});
+  const expected = JSON.parse(JSON.stringify(context.activeProfile));
+  const result = value(one(null, {
+    command: 'profile-create', profile, name: fields.wizProfileName,
+    allowed_domains: [fields.wizDomains], seeds: [fields.wizSeeds],
+    min_delay_ms: 300, max_delay_ms: 500, max_requests_per_minute: 25,
+    path_blacklist_regex: fields.wizBlacklist,
+  })).profile;
+  assert.deepEqual(result, expected);
 });
 
 test('profile validation finds the Workbench interpreter and protects its source', fixtureGate, async t => {
@@ -387,6 +422,122 @@ test('Archive CLI resumes a verified checkpoint and extracts saved bytes', fixtu
   assert.equal(gzip.status, 0, gzip.stderr);
   assert.equal(value(one(null, {command: 'index', archive: compressed})).records.length, 3);
   assert.deepEqual(observed.sort(), ['/', '/page', '/robots.txt', '/style.css'].sort());
+});
+
+test('Archive CLI stops an active capture and finalizes its saved prefix', fixtureGate, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'aegis-stop-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const address = await station(t, directory);
+  let reached, release;
+  const sawPage = new Promise(resolvePromise => { reached = resolvePromise; });
+  const waitForRelease = new Promise(resolvePromise => { release = resolvePromise; });
+  const observed = [];
+  const host = await site(t, async (request, response) => {
+    observed.push(request.url);
+    if (request.url === '/robots.txt') {
+      response.end('User-agent: *\nAllow: /\n');
+    } else if (request.url === '/') {
+      reached();
+      await waitForRelease;
+      response.setHeader('Content-Type', 'text/html');
+      response.end('<a href="/later">Later</a>');
+    } else {
+      response.end('unexpected follow-up');
+    }
+  });
+  const client = peer(address);
+  t.after(() => { release(); if (client.child.exitCode === null) client.child.kill(); });
+  const profile = await fixtureProfile(host + '/');
+  value(await client.request({command: 'start', profile}));
+  await sawPage;
+  assert.equal((await client.request({command: 'recover'})).error.code, 'invalid_state');
+  const stopping = client.request({command: 'stop'});
+  await delay(50);
+  release();
+  const stopped = value(await stopping);
+  assert.equal(stopped.state, 'incomplete');
+  assert.ok(stopped.receipt.warc_path);
+  const coverage = value(await client.request({command: 'coverage'})).coverage;
+  assert.equal(coverage.counts.captured, 1);
+  assert.equal(coverage.counts.pending, 1);
+  assert.equal(observed.includes('/later'), false);
+  assert.equal(value(one(null, {command: 'index', archive: stopped.receipt.warc_path})).records.length, 1);
+  assert.equal(value(await ask(address, {command: 'recover'})).stopped, true);
+  value(await client.request({command: 'quit'}));
+  client.child.stdin.end();
+  assert.equal((await client.exited)[0], 0);
+});
+
+test('Archive CLI enforces selected robots policy and rejects browser credentials', fixtureGate, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'aegis-policy-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const address = await station(t, directory);
+  const observed = [];
+  const host = await site(t, (request, response) => {
+    observed.push(request.url);
+    if (request.url === '/robots.txt') response.end('User-agent: *\nDisallow: /restricted\n');
+    else { response.setHeader('Content-Type', 'text/html'); response.end('<p>Fictional page</p>'); }
+  });
+  const profile = await fixtureProfile(host + '/restricted');
+  const client = peer(address);
+  t.after(() => { if (client.child.exitCode === null) client.child.kill(); });
+  const denied = value(await client.request({command: 'capture', profile, robots_policy: 'respect'}));
+  assert.equal(denied.state, 'failed');
+  assert.equal(observed.includes('/restricted'), false);
+  assert.equal(value(await client.request({command: 'coverage'})).coverage.counts.excluded, 1);
+  const credentialed = structuredClone(profile);
+  credentialed.authentication = {mode: 'headers_env', source: 'TEST_HEADER_NAME', allowed_domains: ['127.0.0.1']};
+  assert.equal((await client.request({command: 'capture', profile: credentialed, route: 'browser'})).error.code, 'invalid_profile');
+  assert.equal(observed.includes('/restricted'), false);
+  const allowed = value(await client.request({command: 'capture', profile, robots_policy: 'ignore_authorised'}));
+  assert.equal(allowed.state, 'complete');
+  assert.equal(observed.filter(path => path === '/restricted').length, 1);
+  assert.equal(value(await client.request({command: 'coverage'})).coverage.robots_policy, 'ignore_authorised');
+  assert.match(value(await client.request({command: 'audit'})).csv, /robots_policy/);
+  value(await client.request({command: 'quit'}));
+  client.child.stdin.end();
+  assert.equal((await client.exited)[0], 0);
+});
+
+test('Archive CLI recovers an abandoned native session before a new capture', fixtureGate, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'aegis-recover-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const address = await station(t, directory);
+  let reached, release;
+  const sawPage = new Promise(resolvePromise => { reached = resolvePromise; });
+  const waitForRelease = new Promise(resolvePromise => { release = resolvePromise; });
+  const host = await site(t, async (request, response) => {
+    if (request.url === '/robots.txt') { response.end('User-agent: *\nAllow: /\n'); return; }
+    if (request.url === '/held') { reached(); await waitForRelease; }
+    response.setHeader('Content-Type', 'text/html');
+    response.end(request.url === '/held' ? '<a href="/next">Next</a>' : '<p>Fictional recovery fixture</p>');
+  });
+  const abandoned = peer(address);
+  t.after(() => { release(); if (abandoned.child.exitCode === null) abandoned.child.kill(); });
+  value(await abandoned.request({command: 'start', profile: await fixtureProfile(host + '/held')}));
+  await sawPage;
+  assert.equal(value(await abandoned.request({command: 'pause'})).state, 'paused');
+  release();
+  let paused;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    paused = value(await abandoned.request({command: 'status'}));
+    if (!paused.processing && paused.generation >= 1) break;
+    await delay(25);
+  }
+  assert.equal(paused.processing, false);
+  assert.ok(paused.generation >= 1);
+  abandoned.child.kill('SIGKILL');
+  await abandoned.exited;
+  assert.equal(value(await ask(address, {command: 'recover'})).stopped, true);
+  assert.ok(value(one(address, {command: 'discover'})).archives.some(item => item.archive_id === paused.archive_id));
+  const replacement = peer(address);
+  t.after(() => { if (replacement.child.exitCode === null) replacement.child.kill(); });
+  const saved = value(await replacement.request({command: 'capture', profile: await fixtureProfile(host + '/fresh')}));
+  assert.equal(saved.state, 'complete');
+  assert.equal(value(one(null, {command: 'index', archive: saved.receipt.warc_path})).records[0].url, host + '/fresh');
+  value(await replacement.request({command: 'quit'}));
+  replacement.child.stdin.end();
+  assert.equal((await replacement.exited)[0], 0);
 });
 
 test('Archive CLI preserves CORS preflight and shares only allowed response fields', fixtureGate, async t => {
