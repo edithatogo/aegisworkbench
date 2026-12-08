@@ -89,3 +89,11 @@ interpreting the private database independently.
 | Corrupt source database | Health failure, no automatic deletion/reset | Verified backup or explicit source reimport |
 
 All repo agents use the same bounded loop: reproduce, select the owner, change one cause, run the relevant acceptance test, record the outcome and retain rollback. Project skills are code-reviewed repo assets. The scheduled workflow can report issues; it cannot grant itself new permission, merge its own changes or silently change user data.
+
+Explicitly selected Archive capture receipts, Knowledge and Motion health,
+Motion runs, Forge receipts and frozen benchmark reports can be projected into
+local, content-free telemetry summaries. Frozen comparisons bind exact file
+hashes and retain paired-case regressions. Bounded proposals bind those
+selected observations and the verified source revision for human review;
+they do not authorize or execute a repair. See
+[continuous improvement](CONTINUOUS_IMPROVEMENT.md) for the scope and limits.

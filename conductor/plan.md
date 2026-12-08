@@ -249,3 +249,17 @@ in `modules/aegis-forge/conductor/verification.md`. Generic commands, other
 destinations, process-tree containment, native browser and desktop providers,
 and the managed Windows target remain outside this acceptance. The branch is
 not integrated and retains the inherited Rust4PM security blocker.
+
+## Continuous improvement continuation — 9 December 2026
+
+Owner: `codex/continuous-improvement-20261209`, based on the local reviewed
+automation branch and its unmerged ancestry. Work in progress: opt-in shared
+telemetry, exact-byte frozen benchmark comparisons with paired-case guards,
+and evidence-bound, one-repair-at-a-time proposals. Preserve the existing
+read-only defaults and Forge review boundary; no autonomous repair or promotion.
+
+- [~] Reproduce and repair the retrieval comparator's masked per-case regression.
+- [~] Add selected, content-free telemetry from existing owner evidence and
+  produce bounded proposals without executing them.
+- [ ] Test unchanged-data, stale-evidence, hold and cross-module contracts;
+  record source revision, rollback and remaining platform limits.

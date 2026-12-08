@@ -696,7 +696,8 @@ def benchmark(data, collection, cases_file, limit, bundle=None, expected=None):
             start=time.monotonic();hit=c.search(case['query'],limit,graph=False,encoder=encoder,model=fingerprint)
             elapsed=time.monotonic()-start
             ranks=[i for i,row in enumerate(hit['hits'],1) if row['uri'] in gold and row['basis']=='ranked']
-            results.append({'recall':len(ranks)/len(gold),'reciprocal_rank':1/ranks[0] if ranks else 0,'elapsed_seconds':elapsed})
+            results.append({'case_index':len(results)+1,'recall':len(ranks)/len(gold),
+                            'reciprocal_rank':1/ranks[0] if ranks else 0,'elapsed_seconds':elapsed})
         if corpus!=canonical_hash(sorted((k,v['revision']) for k,v in c.active(metadata_only=True).items())):
             raise ValueError('benchmark_corpus_changed')
     return {'schema_version':1,'collection':collection,'cases_sha256':hashlib.sha256(content).hexdigest(),'corpus_sha256':corpus,
@@ -709,25 +710,43 @@ def benchmark(data, collection, cases_file, limit, bundle=None, expected=None):
 
 def benchmark_compare(baseline_file, candidate_file):
     reports=[json.loads(checked_file(path,limit=1024*1024)) for path in (baseline_file,candidate_file)]
-    a,b=reports
+    return benchmark_compare_reports(*reports)
+
+
+def benchmark_compare_reports(a, b):
+    """Recompute aggregate and paired-case changes for one frozen retrieval scope."""
     keys=('schema_version','collection','cases_sha256','corpus_sha256','k','cases')
-    if any(a[k]!=b[k] for k in keys) or a['schema_version']!=1:
+    if (not isinstance(a,dict) or not isinstance(b,dict) or any(a[k]!=b[k] for k in keys) or
+            type(a['schema_version']) is not int or a['schema_version']!=1):
         raise ValueError('benchmark_comparison_scope_changed')
     def metrics(report):
         rows=report['per_case']
-        if type(report['cases']) is not int or not 1<=report['cases']<=100 or len(rows)!=report['cases']:
+        if (type(report['cases']) is not int or not 1<=report['cases']<=100 or not isinstance(rows,list) or
+                len(rows)!=report['cases'] or type(report['k']) is not int or not 1<=report['k']<=50 or
+                not isinstance(report['collection'],str) or not report['collection'] or
+                any(not isinstance(report[k],str) or not re.fullmatch(r'[0-9a-f]{64}',report[k])
+                    for k in ('cases_sha256','corpus_sha256'))):
             raise ValueError('invalid_benchmark_report')
-        for row in rows:
+        numbered=['case_index' in row for row in rows if isinstance(row,dict)]
+        if len(numbered)!=len(rows) or (any(numbered) and not all(numbered)):
+            raise ValueError('invalid_benchmark_rows')
+        for index,row in enumerate(rows,1):
+            if all(numbered) and (type(row['case_index']) is not int or row['case_index']!=index):
+                raise ValueError('benchmark_case_order_changed')
             if any(type(row[k]) not in (int,float) or not math.isfinite(row[k]) or not 0<=row[k]<=1 for k in ('recall','reciprocal_rank')) or type(row['elapsed_seconds']) not in (int,float) or not math.isfinite(row['elapsed_seconds']) or row['elapsed_seconds']<0:
                 raise ValueError('invalid_benchmark_metrics')
         derived=[statistics.mean(row['recall'] for row in rows),statistics.mean(row['reciprocal_rank'] for row in rows),statistics.median(row['elapsed_seconds'] for row in rows)]
         if derived!=[report[k] for k in ('recall_at_k','mrr_at_k','median_elapsed_seconds')]:
             raise ValueError('benchmark_summary_mismatch')
-        return derived
-    x,y=map(metrics,reports)
+        return derived,rows,all(numbered)
+    x,ar,an=metrics(a);y,br,bn=metrics(b)
+    regressed=sum(after['recall']<before['recall'] or after['reciprocal_rank']<before['reciprocal_rank']
+                  for before,after in zip(ar,br,strict=True))
     return {'schema_version':1,'baseline_sha256':canonical_hash(a),'candidate_sha256':canonical_hash(b),
             'recall_change':y[0]-x[0],'mrr_change':y[1]-x[1],'median_latency_change_seconds':y[2]-x[2],
-            'no_relevance_regression':y[0]>=x[0] and y[1]>=x[1], 'automatic_promotion':False,
+            'baseline_median_latency_seconds':x[2],'candidate_median_latency_seconds':y[2],
+            'regressed_cases':regressed,'case_identity':'explicit_ordinal' if an and bn else 'legacy_frozen_order',
+            'no_relevance_regression':y[0]>=x[0] and y[1]>=x[1] and regressed==0, 'automatic_promotion':False,
             'basis':'operator_supplied_reports_same_label_set_and_corpus; latency_is_observed_not_a_statistical_test'}
 
 
@@ -891,6 +910,24 @@ def main(argv=None):
     entities=commands.add_parser('reviewed-entities');entities.add_argument('--collection',action='append',required=True);entities.add_argument('--links',required=True);entities.add_argument('--expect-links',required=True)
     regression=commands.add_parser('regression-guard');regression.add_argument('baseline');regression.add_argument('candidate');regression.add_argument('--max-case-regressions',type=int,default=0);regression.add_argument('--max-latency-ratio',type=float,default=2)
     history=commands.add_parser('evaluation-history');history.add_argument('reports',nargs='+');history.add_argument('--max-case-regressions',type=int,default=0);history.add_argument('--max-latency-ratio',type=float,default=2)
+    telemetry=commands.add_parser('telemetry',help='Summarize explicitly selected local evidence')
+    telemetry.add_argument('--maintenance',action='store_true');telemetry.add_argument('--motion-receipt',action='append',default=[])
+    telemetry.add_argument('--forge-plan-id',action='append',default=[])
+    telemetry.add_argument('--archive-receipt');telemetry.add_argument('--expect-archive')
+    telemetry.add_argument('--benchmark-kind',choices=('retrieval','evaluation'));telemetry.add_argument('--benchmark-report');telemetry.add_argument('--expect-benchmark')
+    frozen=commands.add_parser('frozen-compare',help='Compare two exactly selected benchmark snapshots')
+    frozen.add_argument('--kind',choices=('retrieval','evaluation'),required=True)
+    frozen.add_argument('--baseline',required=True);frozen.add_argument('--expect-baseline',required=True)
+    frozen.add_argument('--candidate',required=True);frozen.add_argument('--expect-candidate',required=True)
+    frozen.add_argument('--max-case-regressions',type=int,default=0);frozen.add_argument('--max-latency-ratio',type=float,default=2)
+    project=commands.add_parser('project-scifact',help='Project an existing public SciFact report for comparison')
+    project.add_argument('--report',required=True);project.add_argument('--expect-report',required=True)
+    project.add_argument('--provider',choices=('lexical','hybrid','reranked'),required=True)
+    repairs=commands.add_parser('repair-propose',help='Propose bounded reviews from selected frozen evidence')
+    repairs.add_argument('--telemetry');repairs.add_argument('--expect-telemetry')
+    repairs.add_argument('--kind',choices=('retrieval','evaluation'));repairs.add_argument('--baseline');repairs.add_argument('--expect-baseline')
+    repairs.add_argument('--candidate');repairs.add_argument('--expect-candidate')
+    repairs.add_argument('--max-case-regressions',type=int,default=0);repairs.add_argument('--max-latency-ratio',type=float,default=2)
     for name, help_text in (('serve', 'Open the selected scopes in the web console'),
                             ('console', 'Run one web-console action and return JSON')):
         console = commands.add_parser(name, help=help_text)
@@ -908,7 +945,7 @@ def main(argv=None):
             console.add_argument('--request', required=True, help='A JSON object with an action and its fields')
     args = parser.parse_args(argv)
     data = data_root(args.data_root)
-    if args.command in ('grounded','reviewed-entities','regression-guard','evaluation-history','serve','console'):
+    if args.command in ('grounded','reviewed-entities','regression-guard','evaluation-history','telemetry','frozen-compare','project-scifact','repair-propose','serve','console'):
         if not verify()['ok']:raise ValueError('suite_integrity_failed')
         spec=importlib.util.spec_from_file_location('aegis_extensions',ROOT/'extensions.py')
         ext=importlib.util.module_from_spec(spec);spec.loader.exec_module(ext)
@@ -916,6 +953,15 @@ def main(argv=None):
         elif args.command=='reviewed-entities':result=ext.reviewed_entities(data,args.collection,args.links,args.expect_links)
         elif args.command=='regression-guard':result=ext.guard(json.loads(checked_file(args.baseline,limit=1024*1024)),json.loads(checked_file(args.candidate,limit=1024*1024)),args.max_case_regressions,args.max_latency_ratio)
         elif args.command=='evaluation-history':result=ext.evaluation_history([json.loads(checked_file(path,limit=1024*1024)) for path in args.reports],args.max_case_regressions,args.max_latency_ratio)
+        elif args.command=='telemetry':result=ext.collect_telemetry(data,maintenance=args.maintenance,motion_receipts=args.motion_receipt,
+            forge_plan_ids=args.forge_plan_id,benchmark_kind=args.benchmark_kind,benchmark_report=args.benchmark_report,benchmark_digest=args.expect_benchmark,
+            archive_receipt=args.archive_receipt,archive_digest=args.expect_archive)
+        elif args.command=='frozen-compare':result=ext.frozen_compare(args.kind,args.baseline,args.expect_baseline,args.candidate,args.expect_candidate,
+            args.max_case_regressions,args.max_latency_ratio)
+        elif args.command=='project-scifact':result=ext.project_scifact(args.report,args.expect_report,args.provider)
+        elif args.command=='repair-propose':result=ext.repair_proposals(args.telemetry,args.expect_telemetry,kind=args.kind,baseline=args.baseline,
+            baseline_digest=args.expect_baseline,candidate=args.candidate,candidate_digest=args.expect_candidate,
+            max_case_regressions=args.max_case_regressions,max_latency_ratio=args.max_latency_ratio)
         elif args.command=='console':
             if not 1<=len(args.request.encode('utf-8'))<=65536:raise ValueError('request_size')
             action=ext.console_actions(data,args.collection,archive_catalogues=args.archive_catalogue,
@@ -932,7 +978,8 @@ def main(argv=None):
                 try:httpd.serve_forever()
                 except KeyboardInterrupt:pass
             return 0
-        print(json.dumps(result,indent=2,ensure_ascii=False,allow_nan=False));return 0
+        print(json.dumps(result,indent=2,ensure_ascii=False,allow_nan=False))
+        return 2 if args.command=='frozen-compare' and result['decision']=='hold' else 0
     if args.command in ('models','model-plan','model-embed','model-search','model-rerank','model-generate','graph','benchmark','benchmark-compare','dashboard','index-repository','intervention-propose','intervention-evaluate'):
         verification=verify()
         if not verification['ok']:

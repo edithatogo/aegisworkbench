@@ -156,6 +156,297 @@ def evaluation_history(reports,max_case_regressions=0,max_latency_ratio=2.0):
     return {'basis':'explicit_operator_order_same_frozen_cohort','entries':entries,'automatic_promotion':False,'automatic_remediation':False}
 
 
+def frozen_json(path, expected, kind, *, include_raw=False):
+    """Read a selected snapshot once and bind its exact bytes to the review digest."""
+    if not isinstance(expected,str) or not re.fullmatch(r'[0-9a-f]{64}',expected):
+        raise ValueError(kind+'_digest_required')
+    raw=w.checked_file(path,limit=1024*1024)
+    if hashlib.sha256(raw).hexdigest()!=expected:
+        raise ValueError(kind+'_file_digest_mismatch')
+    def unique(pairs):
+        value={}
+        for key,item in pairs:
+            if key in value:raise ValueError('duplicate_json_key')
+            value[key]=item
+        return value
+    def invalid_constant(_):raise ValueError('non_finite_json_number')
+    try:document=json.loads(raw,object_pairs_hook=unique,parse_constant=invalid_constant)
+    except UnicodeDecodeError:raise ValueError('invalid_json_evidence_encoding') from None
+    if not isinstance(document,dict):raise ValueError('object_evidence_required')
+    return (document,raw) if include_raw else document
+
+
+def frozen_compare(kind, baseline, baseline_digest, candidate, candidate_digest,
+                   max_case_regressions=0, max_latency_ratio=2.0):
+    if (kind not in ('retrieval','evaluation') or type(max_case_regressions) is not int or
+            not 0<=max_case_regressions<=1000 or type(max_latency_ratio) not in (int,float) or
+            not math.isfinite(max_latency_ratio) or max_latency_ratio<1):
+        raise ValueError('invalid_frozen_comparison_request')
+    a=frozen_json(baseline,baseline_digest,'benchmark');b=frozen_json(candidate,candidate_digest,'benchmark')
+    if kind=='evaluation':
+        result=guard(a,b,max_case_regressions,max_latency_ratio)
+        reasons=result['reasons']
+    else:
+        result=w.benchmark_compare_reports(a,b);reasons=[]
+        if result['recall_change']<0 or result['mrr_change']<0 or result['regressed_cases']>max_case_regressions:
+            reasons.append('quality_regression')
+        if result['candidate_median_latency_seconds']>max_latency_ratio*result['baseline_median_latency_seconds']:
+            reasons.append('latency_budget_exceeded')
+    return {'schema_version':1,'kind':kind,'baseline_file_sha256':baseline_digest,'candidate_file_sha256':candidate_digest,
+            'max_case_regressions':max_case_regressions,'max_latency_ratio':max_latency_ratio,'comparison':result,
+            'reasons':reasons,'decision':'hold' if reasons else 'eligible_for_human_review',
+            'automatic_promotion':False,'automatic_remediation':False,
+            'basis':'operator_selected_frozen_bytes_and_paired_cases_not_authenticated_or_statistical_proof'}
+
+
+def project_scifact(report_path, report_digest, provider):
+    """Project the existing public SciFact evidence-labelled subset into R8 rows."""
+    if provider not in ('lexical','hybrid','reranked'):raise ValueError('unsupported_scifact_provider')
+    report=frozen_json(report_path,report_digest,'benchmark');selection=report['selection'];cases=report['cases']
+    if (type(report.get('schema_version')) is not int or report['schema_version']!=1 or
+            any(not isinstance(report.get(k),str) or not re.fullmatch(r'[0-9a-f]{64}',report[k])
+                for k in ('beir_sha256','original_sha256','manifest_sha256')) or
+            not isinstance(report.get('source_commit'),str) or not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}',report['source_commit']) or
+            not isinstance(selection,dict) or not isinstance(selection.get('corpus_ids_sha256'),str) or
+            not re.fullmatch(r'[0-9a-f]{64}',selection['corpus_ids_sha256']) or
+            not isinstance(selection.get('input'),str) or not 1<=len(selection['input'])<=500 or
+            selection.get('result_limit')!=10 or not isinstance(cases,list) or not 1<=len(cases)<=1000 or
+            type(selection.get('evaluated_queries')) is not int or selection['evaluated_queries']!=len(cases)):
+        raise ValueError('invalid_scifact_report')
+    identifiers=set();rows=[];labelled=[]
+    for case in cases:
+        identifier=case['id'];count=case['gold_evidence_count']
+        if (not isinstance(identifier,str) or not re.fullmatch(r'[0-9]{1,20}',identifier) or identifier in identifiers or
+                type(count) is not int or not 0<=count<=10000):raise ValueError('invalid_scifact_case')
+        identifiers.add(identifier)
+        if not count:continue
+        metrics=case[provider]['evidence'];seconds=case['seconds']['reranked_total' if provider=='reranked' else provider]
+        rows.append({'id':identifier,'score':metrics['mrr_at_10'],'recall':metrics['recall_at_10'],'seconds':seconds})
+        labelled.append({'id':identifier,'gold_evidence_count':count})
+    if not rows:raise ValueError('scifact_evidence_labels_required')
+    dataset=w.canonical_hash({'beir_sha256':report['beir_sha256'],'original_sha256':report['original_sha256'],
+        'corpus_ids_sha256':selection['corpus_ids_sha256'],'input':selection['input'],'result_limit':10})
+    split=w.canonical_hash({'annotated_evidence_cases':sorted(labelled,key=lambda row:row['id'])})
+    result={'schema_version':1,'dataset_sha256':dataset,'split_sha256':split,'task':'scifact_evidence_mrr_at_10',
+            'provider':'scifact:'+provider,'per_case':rows,'mean_score':statistics.mean(row['score'] for row in rows),
+            'median_seconds':statistics.median(row['seconds'] for row in rows),
+            'source_report_sha256':report_digest,'source_commit':report.get('source_commit'),
+            'manifest_sha256':report['manifest_sha256'],
+            'basis':'sampled_public_scifact_annotated_evidence_cases_support_or_contradict_no_stance',
+            'qualification':'existing_report_projection_not_independent_reanalysis_or_model_promotion'}
+    guard(result,result)
+    return result
+
+
+def telemetry_event(source, event_type, data):
+    body={'specversion':'1.0','source':'urn:aegis:'+source,'type':'org.aegis.'+event_type+'.v1','data':data}
+    return {**body,'id':w.canonical_hash(body)}
+
+
+def collect_telemetry(data, *, maintenance=False, motion_receipts=(), forge_plan_ids=(),
+                      benchmark_kind=None, benchmark_report=None, benchmark_digest=None,
+                      archive_receipt=None, archive_digest=None):
+    """Project selected owner evidence to bounded, local, content-free summaries."""
+    if (type(maintenance) is not bool or len(motion_receipts)>10 or len(forge_plan_ids)>20 or
+            len(set(map(str,motion_receipts)))!=len(motion_receipts) or len(set(forge_plan_ids))!=len(forge_plan_ids)):
+        raise ValueError('telemetry_selection_limit')
+    if (benchmark_kind is None)!=(benchmark_report is None) or (benchmark_kind is None)!=(benchmark_digest is None):
+        raise ValueError('complete_benchmark_selection_required')
+    if (archive_receipt is None)!=(archive_digest is None):raise ValueError('complete_archive_selection_required')
+    if not (maintenance or motion_receipts or forge_plan_ids or benchmark_kind or archive_receipt):
+        raise ValueError('explicit_telemetry_selection_required')
+    events=[]
+    if archive_receipt is not None:
+        receipt,raw=frozen_json(archive_receipt,archive_digest,'archive_receipt',include_raw=True)
+        path=w.archive_root()/'cli'/'crawl_rules.py'
+        spec=importlib.util.spec_from_file_location('aegis_archive_crawl_rules',path)
+        archive=importlib.util.module_from_spec(spec);spec.loader.exec_module(archive)
+        try:source_text=raw.decode('utf-8')
+        except UnicodeDecodeError:raise ValueError('invalid_archive_receipt_encoding') from None
+        checked=archive.build_report(receipt,expected_receipt_sha256=archive_digest,receipt_text=source_text)
+        summary={'evidence_sha256':archive_digest,'complete':checked['receipt']['complete'],**checked['totals']}
+        events.append(telemetry_event('archive','archive.capture',summary))
+    if maintenance:
+        report=w.maintain(data);collections=report['collections'];sessions=report['motion_sessions'];ledger=report['forge_ledger']
+        summary={'evidence_sha256':w.canonical_hash(report),'suite_ok':report['doctor']['suite']['ok'],
+                 'knowledge_checked':len(collections),
+                 'knowledge_unhealthy':sum(not row['health'].get('ok') or bool(row['health'].get('stale_embeddings')) for row in collections),
+                 'knowledge_index_inconsistent':sum(row['health'].get('lexical_index',{}).get('consistent') is False for row in collections),
+                 'motion_checked':len(sessions),'motion_unhealthy':sum(not row['health'].get('ok') for row in sessions),
+                 'forge_ledger_ok':ledger.get('ok') if isinstance(ledger,dict) else None,
+                 'forge_review_required':ledger.get('review_required',0) if isinstance(ledger,dict) and ledger.get('ok') is True else None}
+        events.append(telemetry_event('workbench','maintenance.summary',summary))
+    if motion_receipts:
+        motion=w.module_owner('motion')
+        for path in motion_receipts:
+            _,_,report,effective,digest=w.verified_motion(data,path)
+            observations,_=motion.prepare(effective);computed=motion.analyse(observations,effective.get('snapshot_at'))
+            if any(computed[key]!=report.get(key) for key in ('event_count','observation_count','tasks','global_active_seconds')):
+                raise ValueError('motion_report_metrics_disagree')
+            summary={'evidence_sha256':digest,'events':computed['event_count'],'observations':computed['observation_count'],
+                     'tasks':len(computed['tasks']),'censored_cases':len(computed.get('censored_cases',[])),
+                     'global_active_seconds':computed['global_active_seconds']}
+            events.append(telemetry_event('motion','motion.summary',summary))
+    if forge_plan_ids:
+        forge=w.module_owner('forge')
+        for identifier in forge_plan_ids:
+            original=forge.receipt_event(identifier,data);receipt=original['data'];destination=receipt.get('destination')
+            summary={'evidence_sha256':original['id'],'status':receipt['status'],
+                     'execution_attempted':receipt['execution_attempted'],'elapsed_seconds':receipt.get('elapsed_seconds'),
+                     'postcondition':destination['postcondition'] if destination else None}
+            events.append(telemetry_event('forge','forge.outcome',summary))
+    if benchmark_kind:
+        report=frozen_json(benchmark_report,benchmark_digest,'benchmark')
+        if benchmark_kind=='retrieval':
+            checked=w.benchmark_compare_reports(report,report)
+            summary={'evidence_sha256':benchmark_digest,'kind':'retrieval','cases':report['cases'],
+                     'mean_score':report['mrr_at_k'],'mean_recall':report['recall_at_k'],
+                     'median_seconds':checked['baseline_median_latency_seconds']}
+        elif benchmark_kind=='evaluation':
+            checked=guard(report,report)
+            rows=report['per_case'];recalls=[row.get('recall') for row in rows]
+            if any(value is None for value in recalls) and not all(value is None for value in recalls):
+                raise ValueError('benchmark_metric_changed')
+            summary={'evidence_sha256':benchmark_digest,'kind':'evaluation','cases':len(rows),
+                     'mean_score':statistics.mean(row['score'] for row in rows),
+                     'mean_recall':None if all(value is None for value in recalls) else statistics.mean(recalls),
+                     'median_seconds':checked['baseline_median_latency_seconds']}
+        else:raise ValueError('unsupported_benchmark_kind')
+        events.append(telemetry_event('workbench','benchmark.summary',summary))
+    body={'schema_version':1,'events':events,'external_effects':False,'automatic_collection':False,
+          'basis':'explicit_local_selection_redacted_summaries_hashes_are_not_signatures'}
+    return validate_telemetry({**body,'telemetry_id':w.canonical_hash(body)})
+
+
+def validate_telemetry(document):
+    fields={'schema_version','events','external_effects','automatic_collection','basis','telemetry_id'}
+    types={'org.aegis.maintenance.summary.v1':'urn:aegis:workbench',
+           'org.aegis.archive.capture.v1':'urn:aegis:archive',
+           'org.aegis.motion.summary.v1':'urn:aegis:motion',
+           'org.aegis.forge.outcome.v1':'urn:aegis:forge',
+           'org.aegis.benchmark.summary.v1':'urn:aegis:workbench'}
+    if (set(document)!=fields or type(document['schema_version']) is not int or document['schema_version']!=1 or
+            document['external_effects'] is not False or document['automatic_collection'] is not False or
+            document['basis']!='explicit_local_selection_redacted_summaries_hashes_are_not_signatures' or
+            document['telemetry_id']!=w.canonical_hash({k:v for k,v in document.items() if k!='telemetry_id'}) or
+            not isinstance(document['events'],list) or not 1<=len(document['events'])<=33):
+        raise ValueError('invalid_telemetry_document')
+    seen=set()
+    for event in document['events']:
+        if (not isinstance(event,dict) or set(event)!={'specversion','source','type','data','id'} or
+                event['specversion']!='1.0' or event['type'] not in types or event['source']!=types[event['type']] or
+                not isinstance(event['data'],dict) or
+                event['id']!=w.canonical_hash({k:v for k,v in event.items() if k!='id'}) or event['id'] in seen):
+            raise ValueError('invalid_telemetry_event')
+        seen.add(event['id'])
+        summary=event['data']
+        if (not isinstance(summary.get('evidence_sha256'),str) or
+                not re.fullmatch(r'[0-9a-f]{64}',summary['evidence_sha256'])):
+            raise ValueError('invalid_telemetry_evidence')
+        if event['type']=='org.aegis.maintenance.summary.v1':
+            names={'evidence_sha256','suite_ok','knowledge_checked','knowledge_unhealthy','knowledge_index_inconsistent',
+                   'motion_checked','motion_unhealthy','forge_ledger_ok','forge_review_required'}
+            if (set(summary)!=names or type(summary['suite_ok']) is not bool or
+                    (summary['forge_ledger_ok'] is not None and type(summary['forge_ledger_ok']) is not bool) or
+                    any(type(summary[k]) is not int or not 0<=summary[k]<=1000000 for k in
+                        ('knowledge_checked','knowledge_unhealthy','knowledge_index_inconsistent','motion_checked','motion_unhealthy')) or
+                    (summary['forge_review_required'] is not None and
+                     (type(summary['forge_review_required']) is not int or not 0<=summary['forge_review_required']<=1000000)) or
+                    (summary['forge_ledger_ok'] is True)!=(summary['forge_review_required'] is not None) or
+                    summary['knowledge_unhealthy']>summary['knowledge_checked'] or
+                    summary['knowledge_index_inconsistent']>summary['knowledge_checked'] or
+                    summary['motion_unhealthy']>summary['motion_checked']):
+                raise ValueError('invalid_maintenance_telemetry')
+        elif event['type']=='org.aegis.archive.capture.v1':
+            names={'evidence_sha256','complete','discovered','captured','excluded','failed','pending','unsupported'}
+            if (set(summary)!=names or type(summary['complete']) is not bool or
+                    any(type(summary[k]) is not int or not 0<=summary[k]<=10000 for k in names-{'evidence_sha256','complete'}) or
+                    summary['discovered']!=sum(summary[k] for k in ('captured','excluded','failed','pending','unsupported')) or
+                    (summary['complete'] and (not summary['discovered'] or summary['captured']!=summary['discovered']))):
+                raise ValueError('invalid_archive_telemetry')
+        elif event['type']=='org.aegis.forge.outcome.v1':
+            if (set(summary)!={'evidence_sha256','status','execution_attempted','elapsed_seconds','postcondition'} or
+                    summary['status'] not in {'succeeded','failed','timed_out','launch_failed','changed_before_execution',
+                                              'running_or_interrupted','unverified_effect'} or
+                    type(summary['execution_attempted']) is not bool or
+                    (summary['elapsed_seconds'] is not None and
+                     (type(summary['elapsed_seconds']) not in (int,float) or not math.isfinite(summary['elapsed_seconds']) or summary['elapsed_seconds']<0)) or
+                    summary['postcondition'] not in ('matched','mismatched','unknown',None)):
+                raise ValueError('invalid_forge_telemetry')
+        elif event['type']=='org.aegis.motion.summary.v1':
+            if (set(summary)!={'evidence_sha256','events','observations','tasks','censored_cases','global_active_seconds'} or
+                    any(type(summary[k]) is not int or not 0<=summary[k]<=1000000 for k in ('events','observations','tasks','censored_cases')) or
+                    type(summary['global_active_seconds']) not in (int,float) or not math.isfinite(summary['global_active_seconds']) or
+                    summary['global_active_seconds']<0):
+                raise ValueError('invalid_motion_telemetry')
+        else:
+            if (set(summary)!={'evidence_sha256','kind','cases','mean_score','mean_recall','median_seconds'} or
+                    summary['kind'] not in ('retrieval','evaluation') or type(summary['cases']) is not int or not 1<=summary['cases']<=1000 or
+                    type(summary['mean_score']) not in (int,float) or not math.isfinite(summary['mean_score']) or not 0<=summary['mean_score']<=1 or
+                    (summary['mean_recall'] is not None and (type(summary['mean_recall']) not in (int,float) or
+                     not math.isfinite(summary['mean_recall']) or not 0<=summary['mean_recall']<=1)) or
+                    type(summary['median_seconds']) not in (int,float) or not math.isfinite(summary['median_seconds']) or summary['median_seconds']<0):
+                raise ValueError('invalid_benchmark_telemetry')
+    return document
+
+
+def repair_proposals(telemetry_file=None, telemetry_digest=None, *, kind=None, baseline=None, baseline_digest=None,
+                     candidate=None, candidate_digest=None, max_case_regressions=0, max_latency_ratio=2.0):
+    """Offer one-at-a-time reviews from exact evidence, without performing a repair."""
+    if (telemetry_file is None)!=(telemetry_digest is None):raise ValueError('complete_telemetry_selection_required')
+    selected=(kind,baseline,baseline_digest,candidate,candidate_digest)
+    if any(value is not None for value in selected) and not all(value is not None for value in selected):
+        raise ValueError('complete_benchmark_selection_required')
+    if telemetry_file is None and kind is None:raise ValueError('explicit_improvement_evidence_required')
+    suite=w.verify()
+    if not suite.get('ok'):raise ValueError('suite_integrity_failed')
+    revision=(w.git('rev-parse','HEAD') if suite['mode']=='monorepo_trees' else suite['revisions'].get('workbench'))
+    if not isinstance(revision,str) or not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}',revision):
+        raise ValueError('verified_workbench_revision_required')
+    proposals=[];evidence=[]
+    def add(code,owner,action,criterion,reference):
+        if any(item['kind']==code for item in proposals):return
+        proposals.append({'kind':code,'owner':owner,'review_action':action,'acceptance':criterion,
+                          'evidence_sha256':reference,'max_repairs':1,
+                          'competing_explanations':['source_or_provider_state','measurement_or_environment_variation'],
+                          'next_failure':'stop_and_reassess_evidence',
+                          'rollback':'preserve_authoritative_records_and_the_last_verified_revision',
+                          'execution_authorized':False})
+    if telemetry_file is not None:
+        telemetry=validate_telemetry(frozen_json(telemetry_file,telemetry_digest,'telemetry'))
+        evidence.append({'kind':'telemetry','file_sha256':telemetry_digest,'telemetry_id':telemetry['telemetry_id']})
+        for event in telemetry['events']:
+            if event['type']=='org.aegis.archive.capture.v1' and not event['data']['complete']:
+                add('archive_capture_review','archive','review_recorded_incomplete_capture_and_limits',
+                    'reconcile_missing_resources_before_any_authorized_retry',event['data']['evidence_sha256'])
+            if event['type']=='org.aegis.forge.outcome.v1' and event['data']['status']!='succeeded':
+                add('forge_operation_review','forge','reconcile_recorded_effects_before_any_revised_plan',
+                    'reviewed_outcomes_without_automatic_replay',event['data']['evidence_sha256'])
+            if event['type']!='org.aegis.maintenance.summary.v1':continue
+            item=event['data'];ref=item['evidence_sha256']
+            if not item['suite_ok']:add('module_integrity','workbench','review_and_restore_a_verified_revision','clean_integrity_check',ref)
+            if item['knowledge_unhealthy']:add('knowledge_health','knowledge','inspect_authoritative_health_and_verified_backup','authoritative_health_verified',ref)
+            if item['knowledge_index_inconsistent']:add('knowledge_index_inconsistent','knowledge','review_authoritative_health_before_explicit_derived_rebuild','source_unchanged_and_index_consistent',ref)
+            if item['motion_unhealthy']:add('motion_session_health','motion','inspect_history_and_verified_backup','session_history_verified_without_reset',ref)
+            if item['forge_ledger_ok'] is False:add('forge_ledger_health','forge','review_ledger_and_verified_backup','ledger_integrity_verified_without_reset',ref)
+            if item['forge_review_required']:add('forge_operation_review','forge','reconcile_recorded_effects_before_any_revised_plan','reviewed_outcomes_without_automatic_replay',ref)
+    comparison=None
+    if kind is not None:
+        comparison=frozen_compare(kind,baseline,baseline_digest,candidate,candidate_digest,max_case_regressions,max_latency_ratio)
+        evidence.append({'kind':'comparison','baseline_file_sha256':baseline_digest,'candidate_file_sha256':candidate_digest,
+                         'comparison_sha256':w.canonical_hash(comparison)})
+        if comparison['decision']=='hold':
+            add('benchmark_regression','archive_knowledge' if kind=='retrieval' else 'workbench',
+                'review_regressed_frozen_cases_and_qualified_baseline','same_frozen_cohort_meets_reviewed_quality_and_latency_budgets',
+                w.canonical_hash(comparison))
+    body={'schema_version':1,'workbench_revision':revision,'module_revisions':suite['revisions'],
+          'evidence':evidence,'proposals':proposals,'comparison':comparison,
+          'selection':'review_one_proposal_at_a_time','execution_authorized':False,'automatic_promotion':False,
+          'automatic_remediation':False,'external_effects':False,
+          'basis':'local_selected_evidence_and_unverified_caller_review_not_execution_authority'}
+    return {**body,'proposal_id':w.canonical_hash(body)}
+
+
 def review_queue(data,paths):
     """Selected plan/workflow files only; no implicit directory scan or approval."""
     if len(paths)>20:raise ValueError('review_queue_limit')
@@ -172,7 +463,9 @@ def review_queue(data,paths):
             prior=f.lookup_receipt(p['plan_id'],data)
             if prior:status=prior['status']
             else:
-                try:f.validate_bindings(p);status='ready_for_review'
+                try:
+                    f.validate_bindings(p);f.validate_recovery_reference(p,data);f.check_destination_holds(p,data)
+                    status='ready_for_review'
                 except (ValueError,OSError):status='stale_or_unavailable'
             steps.append({'plan_id':p['plan_id'],'status':status,'executable':Path(p['argv'][0]).name,'input_count':len(p['inputs'])})
         result.append({'id':identity,'file_sha256':hashlib.sha256(content).hexdigest(),'steps':steps,'execution_authorized':False})
