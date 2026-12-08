@@ -23,7 +23,7 @@ aegisarchive-console --station http://127.0.0.1:8000 --stdio
 ```
 
 The installed station is headless and requires an explicit writable data root
-outside the installation. It serves optional operator-provided inputs from that
+outside the installed package tree. It serves optional operator-provided inputs from that
 root's `station-inputs` directory on its loopback origin; the wheel does not
 include the graphical console. Place an optional `resume-settings.json` there
 only when the station should serve it. The portable source-bundle `--verify`
@@ -41,6 +41,14 @@ module entry points, or recreate the environment to regenerate its scripts:
 The local relocation check used a macOS environment whose interpreter remained
 available after the move. Other platforms and interpreter layouts need their
 own qualification.
+
+Maintainers can build a source distribution and then its wheel with `uv build`.
+From `modules/aegisarchive` in a Workbench checkout, set `AEGIS_ARCHIVE_TEST_SDIST` and
+`AEGIS_ARCHIVE_TEST_WHEEL` to those absolute artifact paths and run
+`../../.venv/bin/python -B -m unittest tests.test_console_distribution -v`.
+The editable-install check also requires `uv` and its build dependencies to be
+available locally. Without the artifact paths the distribution tests report
+their missing prerequisite as a skip.
 
 ### Source checkout
 
@@ -60,7 +68,7 @@ node optional/browser_capture/archive_console.js --request '{"command":"profiles
 node optional/browser_capture/archive_console.js --station http://127.0.0.1:8000 --stdio
 ```
 
-In a standalone Archive checkout use its own `.venv/bin/python`. Use `--python /absolute/path/to/python` when the verified Python 3.15 interpreter is elsewhere. The installed console selects its environment's interpreter unless `--python` is supplied. Offline search and record extraction do not require a station. Output files must be new paths outside application and installation trees.
+In a standalone Archive checkout use its own `.venv/bin/python`. Use `--python /absolute/path/to/python` when the verified Python 3.15 interpreter is elsewhere. The installed console selects its environment's interpreter unless `--python` is supplied. Offline search and record extraction do not require a station. Output files must be new paths outside the application source or installed package tree.
 
 ### Command protocol
 

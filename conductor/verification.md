@@ -380,3 +380,84 @@ The guide's 1,093-word selection scored 52.45 Flesch and 9.14 Flesch-Kincaid;
 the inventory's 564-word selection scored 45.32 and 10.12. Scores are advisory.
 Selections, scripts, tool outputs, links and test logs are retained in the Git
 common directory under `aegis-parity-closure-20261208/`.
+
+## Archive installed console distribution — 8 December 2026
+
+The selected contract packages the existing console adapter, its required
+project-owned JavaScript and profile data in the Python distribution. Installed
+`aegisarchive-console` requires Node 24 or later; the Python package has no Python
+runtime dependencies. `aegisarchive-station` starts the existing station headless
+with an explicit data root. The installed wheel does not contain the graphical
+console or MiniSearch code. The [CLI guide](../modules/aegisarchive/docs/CLI.md)
+records commands, test prerequisites and the relocation boundary. This
+supersedes the earlier source-layout-only distribution note.
+
+At clean commit `b83079ad730abf992775029b95864c889bb14205`, a Git-based source
+distribution and a wheel built from it passed the three distribution tests. The
+tests installed into a fresh Python environment, validated profiles through the
+console and MCP, captured fictional loopback content, exported WARC and CDX,
+and repeated validation, lookup and capture after moving the environment and
+using its relocated interpreter. They also checked the editable install, absent
+or old Node, installation-tree output refusal and the source licence. The
+generated environment scripts retain their original interpreter paths and must
+be regenerated after a move. The test used macOS, Python 3.15.2 and Node 24.22.3;
+other platforms remain unqualified.
+
+The local sdist SHA-256 is
+`5b1cfc6125e41d73f65da0ecb27615b74345a5395eca9c19851bc2782e62b43c` and the
+wheel SHA-256 is
+`663c55c3662cf9d747aaa61c31478b728b94988ec34f05dabb9d8cb78c71ed6e`.
+Their `0.0.0` version is the existing untagged-build fallback; these are local
+qualification artifacts, not a published release. The package test log hash is
+`8677f18da99b1310e8d1509dbb65e6297b9ec78abe1f72100d075fa0faca86fd`.
+
+The earlier module baseline passed 404 Python tests with 12 capability skips,
+19 station tests and 128 JavaScript tests; the subsequent startup message and
+licence/package changes were covered by the focused distribution tests. At
+`b83079a`, all 32 root integration tests passed and Workbench integrity returned
+`ok: true` for Archive tree `fac7e1dd2f33f1cb1182f174a2e8bb80adac0afb`. The root
+test log hash is `e75307799df4d8f90a28ef3b4c427a418000258fb178cc5139d63a4a6dc24871`.
+The final record changes documentation and Conductor evidence only. Hosted,
+target-device and receiving-owner acceptance remain separate; rollback is
+available at `8e03579e97ee0fc04dabc55400d9af0230d71058`.
+
+The Git-based source distribution contains the existing MiniSearch 7.1.1 file.
+Its retained MIT licence was copied verbatim from the official npm archive
+`minisearch-7.1.1.tgz`, SHA-256
+`e8922b3d466e1af063f7508331d785d314e5f9cbeaf69ae4be6b5f58e27d9ea7`.
+The licence text SHA-256 is
+`70d37354d6395629fb99edb28cb37a5d356ffa24a48cd02a5def5b83a300a899`.
+Project-owned code remains Apache-2.0; package metadata identifies the
+combined source distribution as `Apache-2.0 AND MIT`.
+
+### Documentation catalogue and review
+
+These locally authored, unissued editions were catalogued on 8 December 2026;
+the date is the catalogue date. Their repository locations and saved-byte
+fingerprints are:
+
+| Document | SHA-256 |
+| --- | --- |
+| [Archive README](../modules/aegisarchive/README.md) | `9ad17754f04657234603094cf118c1e7f454cf0fa55149d00749bd2132e04a32` |
+| [Archive CLI guide](../modules/aegisarchive/docs/CLI.md) | `99f7461167fa719b363b12ab02bb66c14c5dad277fac3aa9e4f7f5af76658e62` |
+| [GUI to CLI inventory](../modules/aegisarchive/docs/CONSOLIDATION_CLI_PARITY.md) | `2d22cd16fec8e88ff954105d881558aac2f47ea3ea5521178725a4d28a8c3949` |
+
+CiteWeft's deterministic core at `e6a7fd88c4b1dc767953014c581abae21f8effa1`
+found no numbered references or callouts and reported `reference_section_not_found`
+for each Markdown file; it does not extract Markdown links. Sourceright 0.1.20
+detected no sources and reported 125, 238 and 241 provenance issues respectively.
+The diagnostics remain unresolved for this format. A separate check resolved
+33 local link targets; three existing GitHub-relative badge paths were classified
+separately and their live endpoints were not rechecked. Package and licence
+claims were compared with the saved artifacts, source and official npm archive.
+
+The AuthenText 3.3.0 technical guidance at
+`d4a5a6928bd5a7397f1947c130d71763375521c7` informed a contextual review; the
+guide now distinguishes the installed package tree from the surrounding
+environment and states the script-relocation limit. Repo-local Textstat 0.7.13
+used `en_AU`, excluding headings, lists, tables, code fences and inline code while
+retaining link labels. The README's 362-word selection scored 34.31 Flesch and
+11.12 Flesch-Kincaid; the guide's 1,329-word selection scored 50.64 and 9.43;
+the inventory's 594-word selection scored 43.90 and 10.34. These scores are
+advisory. Artifacts, selections, checks and logs are retained under
+`aegis-installed-console-20261208/` in the Git common directory.

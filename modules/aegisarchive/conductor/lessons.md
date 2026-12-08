@@ -278,3 +278,11 @@ A terminal replay-server exit and a browser worker stop are separate events.
 Exercise both with the same fictional archive and more than one open tab, then
 record browser scheduling and worker-readback limits separately from process
 and synthetic-test results.
+
+## 2026-12-08 — installed Archive console
+
+Check a wheel from a Git-based source distribution as well as a clean installed
+and editable environment. Those paths can resolve profile schemas differently,
+and a source distribution can include vendored files absent from the wheel.
+Verify the vendored notice and exercise relocation with the moved interpreter;
+generated virtual-environment scripts retain their original paths.
