@@ -61,8 +61,8 @@
     - **Do not**: Relax Retry-After, adaptive backoff or spreadsheet-formula protections.
     - **Evidence**: Four paired source-function fixtures passed after the original three discrepancies and unsafe-target regression failed before correction. The targeted JS selection passed 45 tests; five web static checks, 19 station checks, inline script parsing and the leak gate passed. GUI/CLI client preservation settings now match without changing the profile used for checkpoint identity.
   - [ ] T2c Reconcile progressive debug and diagnostic summaries.
-    - **Files**: `optional/browser_capture/archive_console.js`, focused JS tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
-    - **Change**: Reuse the existing debug recorder for the CLI and expose current diagnostic summary fields.
+    - **Files**: `optional/browser_capture/archive_console.js`, `web/lib/debug_recorder.js`, `cli/debug_journal.py`, `cli/capture_bridge.py`, their focused tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
+    - **Change**: Reuse the existing debug recorder for the CLI, retain accurate browser/terminal event provenance and expose current diagnostic summary fields.
     - **Verify**: Exercise successful recording, failed activation and delivery failure with fictional station fixtures.
     - **Done when**: Debug events and failure handling are observable through terminal actions with no silent capture continuation after a recorded delivery failure.
     - **Do not**: Retry ambiguous mutations outside the existing recorder's acknowledged delivery contract.
