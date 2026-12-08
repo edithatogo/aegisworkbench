@@ -7,6 +7,18 @@ from cli.debug_journal import DebugJournal
 
 
 class DebugJournalTests(unittest.TestCase):
+    def test_client_origin_distinguishes_terminal_and_rejects_unknown(self):
+        with tempfile.TemporaryDirectory() as folder:
+            journal = DebugJournal(folder)
+            browser = journal.start()
+            terminal = journal.start('terminal')
+            with self.assertRaises(ValueError): journal.start('untrusted-origin')
+            journal.batch(browser['client_id'], 0, [{'event': 'browser_attached'}])
+            journal.batch(terminal['client_id'], 0, [{'event': 'terminal_attached'}])
+            rows = [json.loads(line) for line in Path(browser['log_file']).read_text().splitlines()]
+            self.assertEqual(next(row['origin'] for row in rows if row['event'] == 'browser_attached'), 'browser')
+            self.assertEqual(next(row['origin'] for row in rows if row['event'] == 'terminal_attached'), 'terminal')
+
     def test_windows_directory_junction_is_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             with patch.object(Path, 'is_junction', return_value=True, create=True):
@@ -56,6 +68,15 @@ class DebugJournalTests(unittest.TestCase):
                 request = urllib.request.Request('http://' + host + '/__station/capture/debug-start', data=b'{}', headers={'X-Capture-Token': server.capture_bridge.token})
                 with urllib.request.urlopen(request) as response: result = json.load(response)
                 self.assertTrue(Path(result['log_file']).is_file())
+                data = json.dumps({'source': 'terminal'}).encode()
+                request = urllib.request.Request('http://' + host + '/__station/capture/debug-start', data=data, headers={'X-Capture-Token': server.capture_bridge.token})
+                with urllib.request.urlopen(request) as response: terminal = json.load(response)
+                data = json.dumps({'client_id': terminal['client_id'], 'sequence': 0,
+                                   'events': [{'event': 'terminal_attached'}]}).encode()
+                request = urllib.request.Request('http://' + host + '/__station/capture/debug-events', data=data, headers={'X-Capture-Token': server.capture_bridge.token})
+                with urllib.request.urlopen(request) as response: json.load(response)
+                rows = [json.loads(line) for line in Path(result['log_file']).read_text().splitlines()]
+                self.assertTrue(any(row.get('event') == 'terminal_attached' and row.get('origin') == 'terminal' for row in rows))
             finally:
                 server.shutdown(); server.server_close(); thread.join()
 

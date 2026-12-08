@@ -59,7 +59,12 @@ You do **not** need Docker, Node.js, `npm`, or database installations to run the
 
 ### Python package (optional)
 
-Installing via `pipx install 'git+https://github.com/edithatogo/aegisarchive.git#subdirectory=modules/aegisarchive'` provides console entry points: `aegisarchive`, `aegisarchive-verify`, and `aegisarchive-mcp`. Note that the installed MCP server only lists profiles when run from a checkout repository.
+The built Python wheel provides `aegisarchive`, `aegisarchive-verify`,
+`aegisarchive-mcp`, `aegisarchive-console`, and `aegisarchive-station`. The
+installed MCP server and console include the profile data they need. The
+console requires Node 24 or later on `PATH`; the installed station is headless
+and requires an explicit data root. See the [CLI guide](docs/CLI.md) for wheel
+installation, use and relocation limits. A local build is not a published release.
 
 ## Usage
 
@@ -185,7 +190,9 @@ Cite using `CITATION.cff` (GitHub's *Cite this repository* button).
 
 AegisArchive is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for details.
 
-The file `web/lib/minisearch.min.js` is third-party software licensed under the MIT License; its license header is retained in the source file.
+The file `web/lib/minisearch.min.js` is third-party software licensed under the
+MIT License. Its copyright and licence text are retained in
+[web/lib/minisearch.LICENSE.txt](web/lib/minisearch.LICENSE.txt).
 
 ### Ethical archival charter
 

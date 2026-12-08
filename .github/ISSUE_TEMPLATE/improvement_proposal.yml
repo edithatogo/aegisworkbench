@@ -1,12 +1,12 @@
-name: Improvement proposal
-description: Propose a backlog item. Fields map 1:1 to the columns of conductor/backlog.md.
+name: Archive improvement proposal
+description: Propose an item for the Archive module backlog.
 title: "[PROPOSAL] "
 labels: ["proposal"]
 body:
   - type: markdown
     attributes:
       value: |
-        Proposals are appended under `## Proposed` in `conductor/backlog.md` by a maintainer. Read `conductor/implementation_contract.md` section 7 first. Do not include private hostnames, organisation names, or credentials.
+        A maintainer records proposals under `## Proposed` in `modules/aegisarchive/conductor/backlog.md`. Read section 7 of `modules/aegisarchive/conductor/implementation_contract.md` first. Do not include private hostnames, organisation names, or credentials.
   - type: dropdown
     id: priority
     attributes:
@@ -24,8 +24,8 @@ body:
     id: track_id
     attributes:
       label: track_id
-      description: Existing track directory name under conductor/tracks/, or `new` if no track fits.
-      placeholder: warc_interop_20260905
+      description: Existing directory under modules/aegisarchive/conductor/tracks/, or `new` if no track fits.
+      placeholder: workflow_reconciliation_20261127
     validations:
       required: true
   - type: textarea

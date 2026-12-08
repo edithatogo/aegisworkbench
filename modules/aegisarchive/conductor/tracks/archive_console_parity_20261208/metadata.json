@@ -1,0 +1,9 @@
+{
+  "track_id": "archive_console_parity_20261208",
+  "type": "feature",
+  "status": "completed",
+  "created_at": "2026-12-08T08:42:41Z",
+  "updated_at": "2026-12-08T10:58:05Z",
+  "description": "Complete the requested Archive terminal actions using the existing console adapter",
+  "dependencies": []
+}

@@ -217,6 +217,10 @@
   *Status: In progress. Documentation slice; migration and action qualification remain with existing owners.*
   *Link: [./tracks/consolidation_cli_parity_20261129/index.md](./tracks/consolidation_cli_parity_20261129/index.md)*
 
+- [x] **Track: Archive console parity**
+  *Status: Completed for the listed local terminal actions. Native-device and hosted qualification remain separate.*
+  *Link: [./tracks/archive_console_parity_20261208/index.md](./tracks/archive_console_parity_20261208/index.md)*
+
 ---
 
 - [x] **Track: Aegis Study macOS pilot**

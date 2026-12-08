@@ -244,3 +244,220 @@ station checks. Node 24.22.3 passed all 102 Archive JavaScript tests, including
 native capture, checkpoint recovery, and the off-origin rejection control. CLI
 help, profile and leak checks passed. The source parent remains the rollback
 point for this repair.
+
+## Workbench Conductor root — 8 December 2026
+
+Base `5284e42ab03af3b942de91e4ccfab120cd0c5174` was synchronised with remote
+`main`. The monorepo migration moved Archive's Conductor context into its
+module. The Workbench root still held a delivery roadmap and an accessibility
+track, so the root needed its own index, context and registry.
+
+The [root index](./index.md) now opens both the Workbench planning records and
+the existing module entry points. On repo-local CPython 3.15.2, the installed
+setup probe reported all five setup artifacts and no remaining setup step.
+The status read followed the registry to the [accessibility plan](./tracks/accessibility_statement_20261129/plan.md)
+and found one pending acceptance task. The Workbench and Archive index links
+resolved. The Archive issue form parsed with its existing field IDs and labels,
+and its backlog, contract and sample track paths resolved.
+
+The accessibility statement is on `main`. Its recorded acceptance still needs
+reconciliation against AC3. Reverting the documentation change restores the
+previous root layout while retaining the synced module trees.
+
+## Archive terminal parity — 8 December 2026
+
+The requested console actions use the existing crawler, station and WARC
+reader. The [action map](../modules/aegisarchive/conductor/tracks/archive_console_parity_20261208/action-map.md)
+records the terminal commands, synthetic evidence and remaining boundaries.
+The broader consolidation track retains its own original map and scope.
+
+On repo-local CPython 3.15.2 and Node 24.22.3, the Archive baseline passed
+400 Python tests with 12 capability skips, 19 station tests and 112 JavaScript
+tests. The console suite passed 12 tests; the leak, CLI help and profile checks
+passed. One new robots-policy fixture timed out on its first run; later isolated
+and full runs passed without extending its timeout. Its cause was not proven.
+
+In a clean checkout of `3821b578825fa4ef09e8cdfb76a6890d55ec262a`, Workbench
+tree verification returned `ok: true` for Archive tree
+`f71ed9dbd00ea6f594c5d7555c6c96089e3cb017`, and all 32 root synthetic tests
+passed. The acceptance log SHA-256 is
+`d859e8da3c859dcbe82cc90a42a47d83b5a2d8570235b96301b303559d642ecd`.
+The completion commit adds Conductor records only. Target-device, browser
+accessibility and hosted acceptance are not established by these local tests.
+The source-layout adapter requires Node and is not in the standalone Python
+wheel. The rollback base is `4fa24ea87fecb3e65379207f864ff02bd06bbafd`.
+
+### Documentation catalogue and review
+
+Both documents below are locally authored, unissued editions as committed in
+`59d7adf1e8dc73ff3056a0549aef38ffa179dc95`, catalogued on 8 December 2026.
+The date is the catalogue date, not an external publication date. Their source
+is the maintained repository; the exact saved editions are identified by SHA-256:
+
+| Document | SHA-256 |
+| --- | --- |
+| [Archive CLI guide](../modules/aegisarchive/docs/CLI.md) | `d84a02cff8f91d39b4a5734c079c4b9b7b23b8809f090aa0c6b6a2e623e2a477` |
+| [Console action map](../modules/aegisarchive/conductor/tracks/archive_console_parity_20261208/action-map.md) | `c45c74811b63306503b59b122c1361e48cc2ed67f02b8b7c5fbcbbac764e7a5d` |
+
+CiteWeft's deterministic core at `e6a7fd88c4b1dc767953014c581abae21f8effa1`
+reported no numbered references or callouts and `reference_section_not_found`
+for both. Its preview has no Markdown document adapter or CLI, so those results
+do not extract Markdown links. Sourceright 0.1.20 detected no sources and raised
+126 and 33 provenance issues respectively; its automatic results do not resolve
+this format. A manual link check resolved all three local links, checked the
+[Fetch Standard](https://fetch.spec.whatwg.org/#http-cors-protocol) source and
+traced the CORS behavior to the existing implementation and tests. The action
+map identifies the local tests for its operational claims. The machine
+diagnostics remain in the local receipt for later format-aware reconciliation.
+
+The AuthenText 3.3.0 technical guidance at
+`d4a5a6928bd5a7397f1947c130d71763375521c7` informed a contextual review of the
+prose and technical literals; no material editorial finding required a change.
+Repo-local Textstat 0.7.13 used `en_AU` on prose excluding headings, lists,
+tables, code fences and inline code. Link labels were retained. The guide's
+591-word selection scored 56.73 Flesch and 8.17 Flesch-Kincaid grade; the
+map's 94-word selection scored 29.83 and 12.99. These scores are advisory.
+The exact selections, extraction script, tool outputs and checksums are retained
+locally under the Git common directory in `aegis-cli-parity-20261208/`.
+
+## Archive parity functional closure — 8 December 2026
+
+The [current action inventory](../modules/aegisarchive/docs/CONSOLIDATION_CLI_PARITY.md)
+and [CLI guide](../modules/aegisarchive/docs/CLI.md) describe the local
+implementation and its presentation boundaries. The terminal can export
+receipt-backed or in-memory WARC/CDX bytes, select profiles, restore explicitly
+selected station settings, show bounded activity and diagnostics, and navigate
+saved records. GUI and terminal quick-target, preservation and CSV behavior
+share the documented checks. The consolidation receiving track remains open
+for its existing owner and hosted/device acceptance. The source-layout console
+is not in the standalone Python wheel.
+
+At clean checkout `dff2474c3c4974e23256d9c63afe9a5c2b5ed2b1`, CPython 3.15.2
+and Node 24.22.3 passed 402 Archive Python tests with 12 capability skips, 19
+station tests, 128 JavaScript tests and all 32 root integration tests. The
+Workbench integrity result was `ok: true` with Archive tree
+`8891e5d911bb51df445f20aa7b0f66a1f3d0a9f3`. The Archive and root test log
+SHA-256 values are `7593b3917e5f99a77e163a68262e5d618287d07ace402251954a56ff87703544`
+and `e25795ecab9b23120cd9e1a1e482562d59949dc029f6a5042b668bdcbb8a885b`.
+The completion record changes documentation and Conductor evidence only.
+
+For a separate native-interface check, two internal-browser tabs displayed the
+same fictional WARC and both visibly cleared after the replay server received
+Ctrl+C. The browser inspection interface did not expose service-worker
+registration readback; the worker/client fixture verifies the unregister call.
+The updated automated browser scenario, browser accessibility, hosted runs and
+other target-device checks remain unqualified. Background browser suspension can
+delay the cleanup. The rollback base for this local closure is `300ced9`.
+
+### Documentation catalogue and review
+
+The following locally authored, unissued editions were catalogued on 8 December
+2026; the date is the catalogue date, not an issue or publication date. Their
+maintained repository locations and saved-byte fingerprints are:
+
+| Document | SHA-256 |
+| --- | --- |
+| [Archive CLI guide](../modules/aegisarchive/docs/CLI.md) | `d6fe79bce199ae637b52a5f7847cb3cfbc66a94360bed5a9958596d496e4e0a7` |
+| [GUI to CLI action inventory](../modules/aegisarchive/docs/CONSOLIDATION_CLI_PARITY.md) | `7ffbda4a351cd987a19328ca2ce0f6b4d0e005bad8c2441d81c2ce50daf2d878` |
+
+CiteWeft's deterministic core at `e6a7fd88c4b1dc767953014c581abae21f8effa1`
+found no numbered references or callouts and reported `reference_section_not_found`
+for both Markdown files. It does not extract Markdown links. Sourceright 0.1.20
+detected no sources and reported 197 and 237 provenance issues; those machine
+diagnostics remain unresolved for this format. A separate local check found all
+17 relative link targets, with fragments reviewed in context. The Fetch Standard
+and PR 114 were checked through their official sources; implementation claims
+were compared with the linked source and synthetic tests. The inventory check
+matched 37 static IDs, 31 handlers, four links and seven generated-control markers.
+
+The AuthenText 3.3.0 technical guidance at
+`d4a5a6928bd5a7397f1947c130d71763375521c7` informed a contextual review of prose
+and technical literals. The review clarified that an explicit profile request
+returns profile contents and distinguished visible browser cleanup from worker
+registration readback. Repo-local Textstat 0.7.13 used `en_AU`, excluding
+headings, lists, tables, code fences and inline code while retaining link labels.
+The guide's 1,093-word selection scored 52.45 Flesch and 9.14 Flesch-Kincaid;
+the inventory's 564-word selection scored 45.32 and 10.12. Scores are advisory.
+Selections, scripts, tool outputs, links and test logs are retained in the Git
+common directory under `aegis-parity-closure-20261208/`.
+
+## Archive installed console distribution — 8 December 2026
+
+The selected contract packages the existing console adapter, its required
+project-owned JavaScript and profile data in the Python distribution. Installed
+`aegisarchive-console` requires Node 24 or later; the Python package has no Python
+runtime dependencies. `aegisarchive-station` starts the existing station headless
+with an explicit data root. The installed wheel does not contain the graphical
+console or MiniSearch code. The [CLI guide](../modules/aegisarchive/docs/CLI.md)
+records commands, test prerequisites and the relocation boundary. This
+supersedes the earlier source-layout-only distribution note.
+
+At clean commit `b83079ad730abf992775029b95864c889bb14205`, a Git-based source
+distribution and a wheel built from it passed the three distribution tests. The
+tests installed into a fresh Python environment, validated profiles through the
+console and MCP, captured fictional loopback content, exported WARC and CDX,
+and repeated validation, lookup and capture after moving the environment and
+using its relocated interpreter. They also checked the editable install, absent
+or old Node, installation-tree output refusal and the source licence. The
+generated environment scripts retain their original interpreter paths and must
+be regenerated after a move. The test used macOS, Python 3.15.2 and Node 24.22.3;
+other platforms remain unqualified.
+
+The local sdist SHA-256 is
+`5b1cfc6125e41d73f65da0ecb27615b74345a5395eca9c19851bc2782e62b43c` and the
+wheel SHA-256 is
+`663c55c3662cf9d747aaa61c31478b728b94988ec34f05dabb9d8cb78c71ed6e`.
+Their `0.0.0` version is the existing untagged-build fallback; these are local
+qualification artifacts, not a published release. The package test log hash is
+`8677f18da99b1310e8d1509dbb65e6297b9ec78abe1f72100d075fa0faca86fd`.
+
+The earlier module baseline passed 404 Python tests with 12 capability skips,
+19 station tests and 128 JavaScript tests; the subsequent startup message and
+licence/package changes were covered by the focused distribution tests. At
+`b83079a`, all 32 root integration tests passed and Workbench integrity returned
+`ok: true` for Archive tree `fac7e1dd2f33f1cb1182f174a2e8bb80adac0afb`. The root
+test log hash is `e75307799df4d8f90a28ef3b4c427a418000258fb178cc5139d63a4a6dc24871`.
+The final record changes documentation and Conductor evidence only. Hosted,
+target-device and receiving-owner acceptance remain separate; rollback is
+available at `8e03579e97ee0fc04dabc55400d9af0230d71058`.
+
+The Git-based source distribution contains the existing MiniSearch 7.1.1 file.
+Its retained MIT licence was copied verbatim from the official npm archive
+`minisearch-7.1.1.tgz`, SHA-256
+`e8922b3d466e1af063f7508331d785d314e5f9cbeaf69ae4be6b5f58e27d9ea7`.
+The licence text SHA-256 is
+`70d37354d6395629fb99edb28cb37a5d356ffa24a48cd02a5def5b83a300a899`.
+Project-owned code remains Apache-2.0; package metadata identifies the
+combined source distribution as `Apache-2.0 AND MIT`.
+
+### Documentation catalogue and review
+
+These locally authored, unissued editions were catalogued on 8 December 2026;
+the date is the catalogue date. Their repository locations and saved-byte
+fingerprints are:
+
+| Document | SHA-256 |
+| --- | --- |
+| [Archive README](../modules/aegisarchive/README.md) | `9ad17754f04657234603094cf118c1e7f454cf0fa55149d00749bd2132e04a32` |
+| [Archive CLI guide](../modules/aegisarchive/docs/CLI.md) | `99f7461167fa719b363b12ab02bb66c14c5dad277fac3aa9e4f7f5af76658e62` |
+| [GUI to CLI inventory](../modules/aegisarchive/docs/CONSOLIDATION_CLI_PARITY.md) | `2d22cd16fec8e88ff954105d881558aac2f47ea3ea5521178725a4d28a8c3949` |
+
+CiteWeft's deterministic core at `e6a7fd88c4b1dc767953014c581abae21f8effa1`
+found no numbered references or callouts and reported `reference_section_not_found`
+for each Markdown file; it does not extract Markdown links. Sourceright 0.1.20
+detected no sources and reported 125, 238 and 241 provenance issues respectively.
+The diagnostics remain unresolved for this format. A separate check resolved
+33 local link targets; three existing GitHub-relative badge paths were classified
+separately and their live endpoints were not rechecked. Package and licence
+claims were compared with the saved artifacts, source and official npm archive.
+
+The AuthenText 3.3.0 technical guidance at
+`d4a5a6928bd5a7397f1947c130d71763375521c7` informed a contextual review; the
+guide now distinguishes the installed package tree from the surrounding
+environment and states the script-relocation limit. Repo-local Textstat 0.7.13
+used `en_AU`, excluding headings, lists, tables, code fences and inline code while
+retaining link labels. The README's 362-word selection scored 34.31 Flesch and
+11.12 Flesch-Kincaid; the guide's 1,329-word selection scored 50.64 and 9.43;
+the inventory's 594-word selection scored 43.90 and 10.34. These scores are
+advisory. Artifacts, selections, checks and logs are retained under
+`aegis-installed-console-20261208/` in the Git common directory.

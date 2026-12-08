@@ -61,10 +61,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: asamarts/alint@465e70c48ec13774c8cb3bb58856b58b71e3a93d # v0.23.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          config: .alint.yml
-          args: --untrusted
+          python-version: '3.15.2'
+      - name: Run alint 0.23.0 in untrusted mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv .venv
+          printf '%s\n' 'alint==0.23.0 --hash=sha256:9b5dae83e058941ad1ea5c0b58fd7e31066cabddd7f1808de7430588d8662ece' > "$RUNNER_TEMP/alint-requirements.txt"
+          .venv/bin/python -m pip install --require-hashes --no-deps -r "$RUNNER_TEMP/alint-requirements.txt"
+          .venv/bin/alint --version
+          .venv/bin/alint --config .alint.yml --untrusted
+
 
   repohealth:
     name: RepoHealth

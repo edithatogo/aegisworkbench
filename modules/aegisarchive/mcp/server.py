@@ -23,7 +23,11 @@ else:
     from mcp.profile_schema import validate as validate_schema
     from cli.jobs import JobStore, STATES
 
-PROFILES_DIR = os.path.join(REPO_ROOT, "profiles")
+if (__package__ == "aegisarchive_mcp" and
+        os.path.basename(os.path.dirname(os.path.abspath(__file__))) == "aegisarchive_mcp"):
+    PROFILES_DIR = os.path.join(REPO_ROOT, "aegisarchive_console", "profiles")
+else:
+    PROFILES_DIR = os.path.join(REPO_ROOT, "profiles")
 DATA_ROOT = None
 
 def list_profiles():
