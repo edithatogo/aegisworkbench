@@ -56,4 +56,4 @@ right-censoring, and use explicitly selected provider binaries and data roots.
 - [!] Semantic task classification and independently reviewed multi-person task inference remain unqualified: the retained signals omit application and window content.
 - [~] Rust4PM conformance and selected XES/OCEL roundtrips pass fictional native known answers on one Mac; empty-string OCEL XML loss is refused, broader formats and native targets remain open.
 - [~] Dapane explicit usage/valuation passed a fictional native known answer. Kairos handoff separates evidence from assumptions; its existing fixed scheduler replay passed, but the CLI cannot yet consume a Motion process model.
-- [ ] Record exact tests, provider hashes, target-device limits and remaining acceptance gaps in Conductor.
+- [x] Record exact tests, provider hashes, target-device limits and remaining acceptance gaps in Conductor.

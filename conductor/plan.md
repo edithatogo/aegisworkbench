@@ -220,3 +220,19 @@ The first combined candidate `7c3e519045dda95a3e92ba99c518bba4f026675a` passed a
 - [ ] Evaluate additional domains and longer source inputs; the sampled evaluation truncated abstracts before indexing, and pretrained-model exposure to the public benchmark is unknown.
 - [ ] Qualify complete portable runtimes, accelerator resource use and the actual supported Windows and other target devices. The local Mac run does not establish those capabilities.
 - [ ] Integrate this local branch and its unmerged Knowledge ancestry through the repository's receiving checks; no model, runtime or code has been published by this work.
+
+## Motion process intelligence continuation — 9 December 2026
+
+The local Motion lane now contains bounded selected ActivityWatch polling, late
+observation reconciliation, caller-reviewed temporal candidates, Rust4PM Petri-net
+alignment and selected XES/OCEL checks, Dapane explicit-use valuation and a Kairos
+evidence handoff. Exact implementation and qualification details are in
+`modules/aegis-motion/conductor/verification.md`. The work is local to
+`codex/process-intelligence-20261209`, based on the preceding local Knowledge and
+intelligence changes; it has not been integrated or promoted.
+
+Native ActivityWatch and target-device acceptance, independently reviewed
+multi-person semantic task inference, full interchange coverage and a Kairos
+Motion-model adapter remain open. Rust4PM's lossy OCEL empty-string XML case is
+refused. Dapane's synthetic result does not validate real usage or prices, and
+Kairos's fixed scheduler smoke is not a domain simulation or causal evidence.

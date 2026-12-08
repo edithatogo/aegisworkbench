@@ -274,3 +274,14 @@ The bundle manifest SHA-256 was `06fe2be84bcb97b3d0ea5be93b125c4796f6dd1d542163e
 The [aggregate receipt](evaluations/2026-12-09-scifact-summary.json) has SHA-256 `4764300612986d82b8fcf7aa0c84b7ef20935b91fc46254dcce9f05203267040`. The full per-case report and checkpoint are retained outside Git under `~/.aegis-workbench/evaluations/local-intelligence-20261209/`, with SHA-256 values `48ac18742e042470a202ea0f171ef3ff5cec6b7616286cb4395458d3e1881b42` and `86988f0d67462c37728d5369ab026a45aef06b17080af3e0bf9b4ca89f3f7314`. A separate calculation recomputed every case's recall, MRR and nDCG from predicted IDs and original labels, checked the summary aggregates, and confirmed the source and journal hashes. The [BEIR dataset card](https://huggingface.co/datasets/BeIR/scifact) declares CC-BY-SA-4.0, while the [original SciFact licence](https://github.com/allenai/scifact/blob/master/LICENSE.md) lists CC-BY-4.0 for claims and annotations and ODC-By-1.0 for abstracts; preserve the applicable source terms rather than treating those declarations as identical.
 
 Verification: 49 Archive portable model/provisioning tests and 19 station-hardening tests passed on the implemented source; Python compile, command-help, profile and leak checks passed. The complete 40-test Workbench suite passed on `db119fe` before the explicit embedding-device change. On `9475525`, the seven local-intelligence contracts, two benchmark contracts, five shared-model tests, ten evidence/console tests and the selected Knowledge–Motion–Forge synthetic journey passed. Actual terminal smoke checks exercised the reviewed identity group, exact citation fields, Metal model reranking and Metal-backed grounded retrieval. Hosted checks, Windows, portable dependency closure, calibrated abstention and wider-domain accuracy remain unverified.
+
+## Motion process intelligence continuation — 9 December 2026
+
+On clean implementation revision `dff1fb650fcee56a382c2f157c1c63e47c968d43`,
+repository-local CPython 3.15.2 on macOS arm64 passed the complete 28-test Motion
+suite and the selected Knowledge–Motion–Forge exactly-once synthetic journey.
+The latter took 7.747 seconds. No personal observation was collected. Exact
+provider binaries, source pins, fictional native receipts, the public one-person
+boundary baseline and the remaining standards and target-device limits are in
+`modules/aegis-motion/conductor/verification.md`. The only subsequent changes in
+this closeout are Conductor records; implementation code is unchanged.
