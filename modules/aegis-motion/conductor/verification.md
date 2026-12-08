@@ -322,3 +322,10 @@ remains local; native provider inputs used here were fictional. After this
 experiment, the complete 28-test Motion suite passed in 6.597 seconds on
 repository-local Python 3.15.2; the native bridge harness also passed its
 fictional known answers while retaining the failed dependency audit.
+
+The subsequent isolated provider dependency candidate compiled and its scratch
+bridge audit reported no vulnerabilities, but the fictional OCEL XML gate failed
+with escaped Unicode text truncated. The provider's complete workspace audit
+also reported 36 vulnerabilities. These are distinct audit scopes, and no
+candidate was promoted. Exact candidate revision, receipts and the next bounded
+repair are in [the security repair proposal](rust4pm-security-repair-proposal.md).

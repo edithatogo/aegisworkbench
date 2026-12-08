@@ -285,3 +285,7 @@ provider binaries, source pins, fictional native receipts, the public one-person
 boundary baseline and the remaining standards and target-device limits are in
 `modules/aegis-motion/conductor/verification.md`. A subsequent Rust4PM SQLite
 interchange experiment and its security audit are recorded there separately.
+On the later clean implementation revision `50df075474ca6f1a1a10e254f03b6143ac6146c1`,
+the same selected cross-module journey passed in 6.647 seconds. A subsequent
+provider-repair proposal records failed compatibility and audit results; it
+does not change the Motion implementation.

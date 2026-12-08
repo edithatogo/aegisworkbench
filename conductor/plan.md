@@ -234,5 +234,8 @@ intelligence changes; it has not been integrated or promoted.
 Native ActivityWatch and target-device acceptance, independently reviewed
 multi-person semantic task inference, full interchange coverage and a Kairos
 Motion-model adapter remain open. Rust4PM dependency advisories block promotion;
-lossy OCEL XML empty-string and SQLite boolean cases are refused. Dapane's synthetic result does not validate real usage or prices, and
+lossy OCEL XML empty-string and SQLite boolean cases are refused. An isolated
+dependency-update candidate failed the OCEL escaped-text interoperability test;
+the bounded follow-up is in `modules/aegis-motion/conductor/rust4pm-security-repair-proposal.md`.
+Dapane's synthetic result does not validate real usage or prices, and
 Kairos's fixed scheduler smoke is not a domain simulation or causal evidence.
