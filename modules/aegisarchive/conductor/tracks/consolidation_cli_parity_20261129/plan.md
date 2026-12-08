@@ -81,12 +81,13 @@
     - **Done when**: Terminal shutdown has a tested cleanup path and remaining browser scheduling limits are documented.
     - **Do not**: Depend on a live external browser, bypass the worker scope, or claim immediate cleanup while a browser has suspended a page.
     - **Evidence**: Worker and local-server health fixtures failed before implementation and passed after it. Ten focused JS replay/navigation tests, seven Python replay/static tests, 19 station checks and the leak gate passed. The updated real-browser scenario has not been run. Active pages clear through the existing worker path after detecting server loss; browser suspension can delay it.
-  - [ ] T2g Expose live capture activity and reconcile empty reports.
+  - [x] T2g Expose live capture activity and reconcile empty reports.
     - **Files**: `optional/browser_capture/archive_console.js`, focused JS tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
     - **Change**: Expose the crawler's GUI activity messages in the current terminal session with a bounded, explicitly loss-aware buffer; describe an unavailable diagnostic report clearly.
     - **Verify**: Exercise real fictional capture messages, incremental reads, overflow and the no-report case.
     - **Done when**: The activity stream and report absence are available from terminal requests without silently writing sensitive source URLs to a new log.
     - **Do not**: Persist activity beyond the session, weaken debug privacy or treat an empty report as capture success.
+    - **Evidence**: The new activity fixture failed before implementation. Twenty-five focused console, parity and debug tests then passed, including actual fictional capture messages, incremental reads, buffer loss and truncation, and explicit report absence. Nineteen station checks, CLI help and the leak gate passed. Activity is session-only and debug journal sanitization is unchanged.
   - [ ] T2e Verify the committed module and root integration.
     - **Files**: This track's plan, metadata and evidence; `conductor/lessons.md` and root `conductor/verification.md`.
     - **Change**: Record the final local baseline, cross-module acceptance, rollback and remaining native or hosted limits.

@@ -43,13 +43,13 @@ const decompress = promisify(gunzip);
 const commands = [
   'help', 'profiles', 'profile', 'profile-select', 'profile-create', 'profile-validate', 'discover',
   'start', 'capture', 'pause', 'resume', 'stop', 'suspend', 'wait', 'status', 'recover',
-  'assets', 'coverage', 'audit', 'report', 'summary', 'archive-export', 'coverage-report', 'link-graph', 'preview-rules',
+  'assets', 'activity', 'coverage', 'audit', 'report', 'summary', 'archive-export', 'coverage-report', 'link-graph', 'preview-rules',
   'station-status', 'debug-start', 'debug-status', 'index', 'record', 'quit',
   'viewer-open', 'viewer-list', 'viewer-select', 'viewer-follow', 'viewer-current',
   'viewer-back', 'viewer-forward', 'viewer-download', 'viewer-close',
 ];
 const liveOnly = new Set([
-  'profile-select', 'start', 'pause', 'resume', 'stop', 'suspend', 'wait', 'quit', 'archive-export',
+  'profile-select', 'start', 'pause', 'resume', 'stop', 'suspend', 'wait', 'quit', 'archive-export', 'activity',
   'viewer-open', 'viewer-list', 'viewer-select', 'viewer-follow', 'viewer-current',
   'viewer-back', 'viewer-forward', 'viewer-download', 'viewer-close',
 ]);
@@ -427,6 +427,8 @@ class ArchiveConsole {
       ? archivePython : join(workbenchRoot, '.venv', ...pythonPath));
     this.state = 'idle';
     this.suspended = false;
+    this.activityEvents = [];
+    this.activitySequence = 0;
     if (this.station) {
       globalThis.location = this.station;
       globalThis.fetch = stationTransport(this.station);
@@ -440,6 +442,22 @@ class ArchiveConsole {
   withSelectedProfile(request) {
     const hasSource = ['profile', 'profile_path', 'preset', 'profile_url'].some(field => request[field] !== undefined);
     return !hasSource && this.selectedProfile ? {...request, profile: this.selectedProfile} : request;
+  }
+
+  recordActivity(message) {
+    const value = String(message);
+    this.activityEvents.push({sequence: ++this.activitySequence, timestamp: new Date().toISOString(),
+      message: value.slice(0, 4096), truncated: value.length > 4096});
+    if (this.activityEvents.length > 1000) this.activityEvents.shift();
+  }
+
+  activity(since = 0) {
+    if (!Number.isSafeInteger(since) || since < 0 || since > this.activitySequence) {
+      throw new CommandError('invalid_request', 'since must be an activity sequence in the current capture.');
+    }
+    const oldest = this.activityEvents[0]?.sequence ?? this.activitySequence + 1;
+    return {events: this.activityEvents.filter(event => event.sequence > since),
+      latest_sequence: this.activitySequence, dropped: Math.max(0, oldest - since - 1)};
   }
 
   async ensureDebugRecorder() {
@@ -598,7 +616,8 @@ class ArchiveConsole {
       }
     }
     Object.assign(this, {state: 'connecting', results: undefined, report: undefined, diagnosticPath: undefined,
-      archive: undefined, crawler: undefined, native: undefined, checkpoint: undefined, checkpointInfo: undefined, closing: undefined});
+      archive: undefined, crawler: undefined, native: undefined, checkpoint: undefined, checkpointInfo: undefined, closing: undefined,
+      activityEvents: [], activitySequence: 0});
     try {
       this.debugRecorder?.record('capture_start_requested', {route});
       this.debugRecorder?.record('capture_configuration', {...profile.politeness,
@@ -614,7 +633,10 @@ class ArchiveConsole {
         streamer: this.archive,
         fetchResource: this.native ? (url, options) => this.native.fetch(url, options)
           : (url, options) => corsFetch(this.station.origin, this.crawler, url, options),
-        onLog: message => this.debugRecorder?.record('activity', {label: /^\[([A-Za-z ]+)/.exec(String(message))?.[1]?.trim() || 'application'}),
+        onLog: message => {
+          this.recordActivity(message);
+          this.debugRecorder?.record('activity', {label: /^\[([A-Za-z ]+)/.exec(String(message))?.[1]?.trim() || 'application'});
+        },
         onAudit: event => this.debugRecorder?.record('audit', event),
         onDebug: (event, fields) => this.debugRecorder?.record(event, fields),
         onProgress: stats => this.debugRecorder?.record('progress', {...stats, ...stats.telemetry}),
@@ -766,8 +788,10 @@ class ArchiveConsole {
         if (this.active()) throw new CommandError('invalid_state', 'Use stop or suspend for your active capture.');
         return NativeCapture.recover();
       case 'assets': return {assets: this.results?.documents ?? this.crawler?.documents ?? []};
+      case 'activity': return this.activity(request.since);
       case 'coverage': return {coverage: this.results?.coverage ?? this.report?.coverage ?? liveCoverage(this.crawler)};
       case 'report': {
+        if (!this.report && request.output === undefined) return {report: null, message: 'No report available.'};
         if (request.output === undefined) return {report: this.report, output: this.diagnosticPath};
         if (!this.report) throw new CommandError('invalid_state', 'No diagnostic report is available.');
         const output = await newFile(request.output, JSON.stringify(this.report, null, 2) + '\n');

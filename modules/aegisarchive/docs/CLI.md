@@ -28,7 +28,7 @@ In a standalone Archive checkout use its own `.venv/bin/python`. Use `--python /
 | Read the console guide | `help` lists commands. `help` with `topic: "guide"` returns the four sections shown by the GUI; its platform and performance statements are not acceptance evidence. |
 | Configure or import a profile | `profile-create` takes a preset, inline `profile`, `profile_path`, or station `profile_url`, plus optional `target`, `name`, `robots_policy`, `max_pages`, `max_depth`, `allowed_domains`, `seeds`, `path_blacklist_regex`, `min_delay_ms`, `max_delay_ms`, `max_requests_per_minute`, and absolute `output`. `profile-validate` applies the repository schema and checks delay ordering. |
 | Start capture | `start` launches asynchronously in `--stdio`. `capture` waits for the final state and file receipt. Both accept the profile fields and `route` (`native` or `browser`). |
-| Monitor coverage and asset discovery | `status` shows progress and storage receipt. `assets` gives discovered document rows. `coverage` gives states and link edges after completion. `wait` waits for terminal state. |
+| Monitor coverage and asset discovery | `status` shows progress and storage receipt. `activity` returns the current capture's messages, optionally after a `since` sequence. `assets` gives discovered document rows. `coverage` gives states and link edges after completion. `wait` waits for terminal state. |
 | Pause, resume and stop | `pause` completes the active request before sleeping. `resume` continues the live run. `stop` finalizes the captured prefix. |
 | Find and resume a saved capture | `discover` returns archive ID, generation, profile fingerprint and frontier counts. `start` or `capture` accepts `archive_id` and `generation` with the same profile and route, or `restore_settings: true` to load matching station settings. `suspend` safely exits after the latest durable checkpoint. |
 | Stop an abandoned capture on the station | `recover` uses the station's existing recovery command. Use it only for a station you own. |
@@ -61,7 +61,14 @@ resume and suspend are refused while a batch remains unacknowledged. A permanent
 storage failure blocks resume, while `stop` and `recover` remain available.
 The recorder retries only its frozen, sequence-bound batch. `summary.text` can
 be copied or piped by the terminal client; the console does not alter the system
-clipboard.
+clipboard. `report` returns `report: null` and a message before a report exists.
+
+`activity` is available in the capture's `--stdio` session. It retains the last
+1,000 crawler messages in memory and resets when a new capture starts. Each
+reply includes `latest_sequence` for the next `since` request and `dropped` for
+messages older than the retained window. Messages longer than 4,096 characters
+are shortened and marked `truncated`. Activity may contain target URLs; it is
+not added to the debug journal or saved as a separate log by this command.
 
 For `profile-create`, `allowed_domains` and `seeds` are JSON arrays. Like the
 GUI profile wizard, `seeds` replaces the seed tiers with the supplied core tier.

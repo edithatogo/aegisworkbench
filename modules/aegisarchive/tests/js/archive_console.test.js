@@ -252,6 +252,28 @@ test('rule preview rejects a configuration larger than the GUI input limit', asy
   assert.equal((await client.exited)[0], 0);
 });
 
+test('activity is bounded, incremental and reports lost or truncated messages', async () => {
+  const {ArchiveConsole} = require(entry);
+  const client = new ArchiveConsole({});
+  assert.equal(one(null, {command: 'activity'}, 1).error.code, 'stdio_required');
+  assert.deepEqual(await client.execute({command: 'report'}), {report: null, message: 'No report available.'});
+  for (let index = 0; index < 1005; index++) client.recordActivity('Fictional event ' + index);
+  client.recordActivity('x'.repeat(5000));
+  const all = await client.execute({command: 'activity', since: 0});
+  assert.equal(all.events.length, 1000);
+  assert.equal(all.dropped, 6);
+  assert.equal(all.latest_sequence, 1006);
+  assert.equal(all.events[0].sequence, 7);
+  assert.equal(all.events.at(-1).message.length, 4096);
+  assert.equal(all.events.at(-1).truncated, true);
+  const incremental = await client.execute({command: 'activity', since: 1003});
+  assert.deepEqual(incremental.events.map(event => event.sequence), [1004, 1005, 1006]);
+  assert.equal(incremental.dropped, 0);
+  for (const since of [-1, 1007, '1']) {
+    await assert.rejects(client.execute({command: 'activity', since}), error => error.code === 'invalid_request');
+  }
+});
+
 test('profile editing retains the wizard scope and rejects invalid pacing', fixtureGate, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'aegis-profile-'));
   t.after(() => rm(directory, {recursive: true, force: true}));
@@ -507,8 +529,13 @@ test('Archive CLI resumes a verified checkpoint and extracts saved bytes', fixtu
   assert.ok(debugRows.some(row => row.event === 'terminal_attached' && row.origin === 'terminal'));
   assert.ok(debugRows.some(row => row.event === 'capture_start_requested' && row.origin === 'terminal'));
   await sawRoot;
+  const activity = value(await client.request({command: 'activity'}));
+  assert.ok(activity.events.some(event => event.message.startsWith('[AegisArchive] Engine started.')));
   assert.equal(value(await client.request({command: 'pause'})).state, 'paused');
   assert.equal(value(await client.request({command: 'resume'})).state, 'running');
+  const changes = value(await client.request({command: 'activity', since: activity.latest_sequence}));
+  assert.ok(changes.events.some(event => event.message.includes('Resuming operations')));
+  assert.equal(changes.dropped, 0);
   assert.equal(value(await client.request({command: 'pause'})).state, 'paused');
   assert.equal(value(await client.request({command: 'status'})).processing, true);
   releaseRoot();
