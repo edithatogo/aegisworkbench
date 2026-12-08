@@ -88,6 +88,12 @@
     - **Done when**: The activity stream and report absence are available from terminal requests without silently writing sensitive source URLs to a new log.
     - **Do not**: Persist activity beyond the session, weaken debug privacy or treat an empty report as capture success.
     - **Evidence**: The new activity fixture failed before implementation. Twenty-five focused console, parity and debug tests then passed, including actual fictional capture messages, incremental reads, buffer loss and truncation, and explicit report absence. Nineteen station checks, CLI help and the leak gate passed. Activity is session-only and debug journal sanitization is unchanged.
+  - [ ] T2h Package the installed console and qualify relocation.
+    - **Files**: `pyproject.toml`, installed-console and headless-station adapters in `cli/`, `optional/browser_capture/archive_console.js`, focused distribution tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`, and this track's plan and evidence.
+    - **Change**: Adopt the user's installed-wheel contract: ship the existing Node adapter and required project-owned assets, provide executable entry points, and document the Node prerequisite and supported relocation route.
+    - **Verify**: Reproduce the missing installed command; build from clean source, install the wheel into an isolated Python 3.15 environment, run offline and fictional loopback station/capture actions, move the installation and repeat the supported relocated invocation. Check missing Node and package contents.
+    - **Done when**: The installed and relocated commands work without the source checkout and their prerequisite and limits are explicit.
+    - **Do not**: Add Python runtime dependencies, copy unlicensed third-party assets, edit protected station files, write application source at runtime, or claim hosted/device qualification from local tests.
   - [x] T2e Verify the committed module and root integration.
     - **Files**: This track's plan, metadata and evidence; `conductor/lessons.md` and root `conductor/verification.md`.
     - **Change**: Record the final local baseline, cross-module acceptance, rollback and remaining native or hosted limits.
