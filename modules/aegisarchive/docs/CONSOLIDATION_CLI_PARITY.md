@@ -27,13 +27,16 @@ that R11 was local-only and main still had a standalone layout is historical.
 The CLI-parity implementation remains on a local branch based on the Workbench
 Conductor repair; it was not present on that remote main at this check.
 
-The [installed Python package](../pyproject.toml) exposes `aegisarchive`,
-`aegisarchive-verify` and `aegisarchive-mcp` with no Python runtime dependencies.
-The optional console adapter requires Node and the matching full source layout;
-it is not included in the standalone Python wheel. A wheel-distributed adapter
-and a source-only distribution are different release choices, not evidence of
-function-level parity. Existing provider, licensing, release and rollback
-boundaries remain with their owners.
+The chosen [Python package](../pyproject.toml) includes the console adapter,
+its required project-owned JavaScript and profile data, with installed
+`aegisarchive-console` and headless `aegisarchive-station` entry points. The
+console requires separately installed Node 24 or later; there are no Python
+runtime dependencies. A clean local wheel installation and a moved environment
+using its relocated Python module entry points are tested. Generated executable
+scripts retain the environment's original interpreter path. This local package
+result does not establish a published release, hosted or other platform
+acceptance. Existing provider, licensing, release and rollback boundaries remain
+with their owners.
 
 ## How to read the comparison
 

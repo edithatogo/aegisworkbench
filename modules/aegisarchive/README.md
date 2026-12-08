@@ -59,7 +59,12 @@ You do **not** need Docker, Node.js, `npm`, or database installations to run the
 
 ### Python package (optional)
 
-Installing via `pipx install 'git+https://github.com/edithatogo/aegisarchive.git#subdirectory=modules/aegisarchive'` provides console entry points: `aegisarchive`, `aegisarchive-verify`, and `aegisarchive-mcp`. Note that the installed MCP server only lists profiles when run from a checkout repository.
+The built Python wheel provides `aegisarchive`, `aegisarchive-verify`,
+`aegisarchive-mcp`, `aegisarchive-console`, and `aegisarchive-station`. The
+installed MCP server and console include the profile data they need. The
+console requires Node 24 or later on `PATH`; the installed station is headless
+and requires an explicit data root. See the [CLI guide](docs/CLI.md) for wheel
+installation, use and relocation limits. A local build is not a published release.
 
 ## Usage
 

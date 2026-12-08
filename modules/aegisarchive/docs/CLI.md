@@ -2,10 +2,54 @@
 
 Archive provides two command paths. `cli/aegis_cli.py --profile PROFILE --output-dir DIR` runs a standalone static capture and produces WARC, CDX and coverage. The optional console adapter exposes the web console's capture, recovery and offline record operations using the same crawler, storage and WARC reader.
 
-Use a repository-local Python 3.15 interpreter and a Node runtime with Fetch and Web Crypto. The console adapter uses Node's built-in modules and opens no browser window. In a Workbench checkout it finds the root `.venv` when the Archive module has no local `.venv`. When using an assembled station, run the adapter from the matching full source release. For capture, start your own local station in a separate terminal. From `modules/aegisarchive` in a Workbench checkout:
+The console requires Python 3.15.2 or later in the 3.15 series and Node 24 or
+later on `PATH`; the local checks used Python 3.15.2 and Node 24.22.3. It uses
+Node's built-in modules and opens no browser window. The Python package has no
+Python runtime dependencies. Choose one of the installed or source layouts
+below, and start your own local station for capture.
+
+### Installed wheel
+
+Install the built wheel into a Python 3.15 environment. The wheel contains the
+console adapter, its project-owned JavaScript modules and profile data; it does
+not bundle Node. From any working directory, with that environment activated:
 
 ```sh
-../../.venv/bin/python -I -B cli/launch.py --no-browser --port 8000
+python -m pip install /path/to/aegisarchive-VERSION-py3-none-any.whl
+aegisarchive-station --data-root /path/outside/application/data --port 8000
+aegisarchive-console --help
+aegisarchive-console --request '{"command":"profiles"}'
+aegisarchive-console --station http://127.0.0.1:8000 --stdio
+```
+
+The installed station is headless and requires an explicit writable data root
+outside the installation. It serves optional operator-provided inputs from that
+root's `station-inputs` directory on its loopback origin; the wheel does not
+include the graphical console. Place an optional `resume-settings.json` there
+only when the station should serve it. The portable source-bundle `--verify`
+operation is not available on the installed station.
+
+Moving a virtual environment leaves its generated executable scripts with their
+original interpreter paths. After moving it, use the relocated interpreter's
+module entry points, or recreate the environment to regenerate its scripts:
+
+```sh
+/new/environment/bin/python -I -B -m aegisarchive_cli.console_station --data-root /path/outside/application/data --port 8000
+/new/environment/bin/python -I -B -m aegisarchive_cli.console_entry --station http://127.0.0.1:8000 --stdio
+```
+
+The local relocation check used a macOS environment whose interpreter remained
+available after the move. Other platforms and interpreter layouts need their
+own qualification.
+
+### Source checkout
+
+In a Workbench checkout the adapter finds the root `.venv` when the Archive
+module has no local `.venv`. When using an assembled station, run the adapter
+from the matching full source release. From `modules/aegisarchive`:
+
+```sh
+../../.venv/bin/python -I -B cli/launch.py --no-browser --data-root /path/outside/source/data --port 8000
 ```
 
 Pass the numeric loopback origin printed by the station. Only run one capture owner per station. The adapter uses the station's fixed bootstrap and token checks.
@@ -16,7 +60,7 @@ node optional/browser_capture/archive_console.js --request '{"command":"profiles
 node optional/browser_capture/archive_console.js --station http://127.0.0.1:8000 --stdio
 ```
 
-In a standalone Archive checkout use its own `.venv/bin/python`. Use `--python /absolute/path/to/python` when the verified Python 3.15 interpreter is elsewhere. Offline search and record extraction do not require a station. Output files must be new paths outside the application source tree.
+In a standalone Archive checkout use its own `.venv/bin/python`. Use `--python /absolute/path/to/python` when the verified Python 3.15 interpreter is elsewhere. The installed console selects its environment's interpreter unless `--python` is supplied. Offline search and record extraction do not require a station. Output files must be new paths outside application and installation trees.
 
 ### Command protocol
 

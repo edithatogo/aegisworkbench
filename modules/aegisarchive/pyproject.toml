@@ -30,17 +30,38 @@ Changelog = "https://github.com/edithatogo/aegisarchive/blob/main/CHANGELOG.md"
 aegisarchive = "aegisarchive_cli.aegis_cli:main"
 aegisarchive-verify = "aegisarchive_cli.warc_verify:main"
 aegisarchive-mcp = "aegisarchive_mcp.server:main"
+aegisarchive-console = "aegisarchive_cli.console_entry:main"
+aegisarchive-station = "aegisarchive_cli.console_station:main"
 
 # On-disk folders stay cli/ and mcp/ (launchers and ci.yml depend on them).
 # Installed import names are prefixed so they never shadow the PyPI packages
 # "mcp" (the official MCP SDK) or "cli".
 [tool.setuptools]
-packages = ["aegisarchive_cli", "aegisarchive_mcp"]
+packages = ["aegisarchive_cli", "aegisarchive_mcp", "aegisarchive_console"]
 include-package-data = false
 
 [tool.setuptools.package-dir]
 aegisarchive_cli = "cli"
 aegisarchive_mcp = "mcp"
+aegisarchive_console = "."
+
+[tool.setuptools.package-data]
+aegisarchive_console = [
+  "optional/browser_capture/archive_console.js",
+  "profiles/*.json",
+  "web/lib/audit_csv.js",
+  "web/lib/capture_report.js",
+  "web/lib/core_crawler.js",
+  "web/lib/crawl_rules.js",
+  "web/lib/debug_recorder.js",
+  "web/lib/mirror_resources.js",
+  "web/lib/native_capture.js",
+  "web/lib/offline_navigation.js",
+  "web/lib/politeness_engine.js",
+  "web/lib/self_reflection.js",
+  "web/lib/warc_reader.js",
+  "web/lib/warc_writer.js",
+]
 
 [tool.setuptools_scm]
 # Version comes from the CalVer git tag (vYYYY.MM.DD). Shallow CI checkouts fall back to 0.0.0.
