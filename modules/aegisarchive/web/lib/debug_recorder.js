@@ -1,7 +1,9 @@
 /* Progressive USB journal. Never serializes profiles, headers, bodies or errors. */
 class DebugRecorder {
-  constructor(call, notify = () => {}, failed = () => {}) {
+  constructor(call, notify = () => {}, failed = () => {}, options = {}) {
     this.call = call; this.notify = notify; this.onFailure = failed;
+    this.source = options.source ?? 'browser';
+    if (!['browser', 'terminal'].includes(this.source)) throw new TypeError('Invalid debug client source');
     this.queue = []; this.active = false; this.sending = false; this.sequence = 0;
     this.dropped = 0; this.droppedTotal = 0;
   }
@@ -24,11 +26,11 @@ class DebugRecorder {
       this.onFailure(); return;
     }
     if (!create && !status.active) return;
-    const result = await this.call('debug-start', {});
+    const result = await this.call('debug-start', this.source === 'browser' ? {} : {source: this.source});
     this.client = result.client_id; this.path = result.log_file;
     this.sequence = result.next_sequence; this.active = true; this.terminal = false;
     this.notify({saved: result.saved_events, pending: 0, path: this.path});
-    this.record('browser_attached');
+    this.record(this.source === 'browser' ? 'browser_attached' : 'terminal_attached');
   }
   record(event, fields = {}) {
     if (!this.active || this.terminal) return;

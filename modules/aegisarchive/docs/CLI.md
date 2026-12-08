@@ -32,7 +32,8 @@ In a standalone Archive checkout use its own `.venv/bin/python`. Use `--python /
 | Pause, resume and stop | `pause` completes the active request before sleeping. `resume` continues the live run. `stop` finalizes the captured prefix. |
 | Find and resume a saved capture | `discover` returns archive ID, generation, profile fingerprint and frontier counts. `start` or `capture` accepts `archive_id` and `generation` with the same profile and route. `suspend` safely exits after the latest durable checkpoint. |
 | Stop an abandoned capture on the station | `recover` uses the station's existing recovery command. Use it only for a station you own. |
-| Open audit and diagnostics | `audit` returns `csv` or writes a new file at absolute `output`. `report` returns final JSON and the saved diagnostic path, or writes a copy to a new absolute `output`. `debug-start` opens the station journal and `debug-status` reads its progress. |
+| Open audit and diagnostics | `audit` returns `csv` or writes a new file at absolute `output`. `report` returns final JSON and the saved diagnostic path, or writes a copy to a new absolute `output`. `summary` returns capture, coverage, checkpoint and debug fields plus a text summary. |
+| Record progressive debug events | `debug-start` attaches this terminal session to the station journal. `debug-status` reports saved events and this client's pending, failed and terminal state. Client events use a declared `terminal` origin; this label is not an identity attestation. |
 | Export a finalized WARC or CDX | In the capture's `--stdio` session, `archive-export` takes `kind` (`warc` or `cdx`) and an absolute `output`. It streams saved receipt-backed bytes, or writes the in-memory fallback, and verifies the recorded size and SHA-256. |
 | Inspect station health | `station-status` returns the JSON shown by the station status page. Pass the local station origin. |
 | Reconcile a saved coverage receipt | `coverage-report` takes a local `receipt` path and optional `sha256` and absolute `output`. It validates the source bytes and returns totals, storage, redirects, duplicates and missing resources. |
@@ -53,6 +54,14 @@ select an authorised target and scope before sending it. Choosing
 `robots_policy: "ignore_authorised"` asserts that the operator has authority
 for that exception. `recover` stops the previous native session at the
 selected station; use it only for a station you control.
+
+When debug recording is active, the console records bounded client events in
+the same journal as native events. A delivery failure pauses a running capture;
+resume and suspend are refused while a batch remains unacknowledged. A permanent
+storage failure blocks resume, while `stop` and `recover` remain available.
+The recorder retries only its frozen, sequence-bound batch. `summary.text` can
+be copied or piped by the terminal client; the console does not alter the system
+clipboard.
 
 For `profile-create`, `allowed_domains` and `seeds` are JSON arrays. Like the
 GUI profile wizard, `seeds` replaces the seed tiers with the supplied core tier.

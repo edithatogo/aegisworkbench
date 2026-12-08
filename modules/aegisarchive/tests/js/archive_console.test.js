@@ -3,7 +3,7 @@ const {spawn, spawnSync} = require('node:child_process');
 const {createHash} = require('node:crypto');
 const {once} = require('node:events');
 const {existsSync} = require('node:fs');
-const {cp, mkdir, mkdtemp, readFile, rm, writeFile} = require('node:fs/promises');
+const {cp, mkdir, mkdtemp, readFile, rm, unlink, writeFile} = require('node:fs/promises');
 const http = require('node:http');
 const {tmpdir} = require('node:os');
 const {join, resolve} = require('node:path');
@@ -71,14 +71,23 @@ const stationCode = [
   'class Fixture(launch.AegisArchiveHandler):',
   '    def log_message(self, *args): pass',
   '    def do_POST(self):',
-  '        if len(sys.argv) > 2 and self.path == "/__station/capture/start":',
+  '        if "hold-start" in sys.argv[2:] and self.path == "/__station/capture/start":',
   '            directory = Path(sys.argv[1])',
   '            (directory / "start-seen").touch()',
   '            deadline = time.monotonic() + 5',
   '            while not (directory / "release-start").is_file() and time.monotonic() < deadline:',
   '                time.sleep(0.02)',
-  '        if len(sys.argv) > 2 and self.path == "/__station/capture/stop":',
+  '        if "hold-start" in sys.argv[2:] and self.path == "/__station/capture/stop":',
   '            (Path(sys.argv[1]) / "stop-seen").touch()',
+  '        if "debug-failure" in sys.argv[2:] and self.path == "/__station/capture/debug-events" and (Path(sys.argv[1]) / "fail-debug").exists():',
+  '            self.rfile.read(int(self.headers.get("Content-Length", "0")))',
+  '            body = __import__("json").dumps({"error": "Synthetic debug delivery failure"}).encode()',
+  '            self.send_response(503)',
+  '            self.send_header("Content-Type", "application/json")',
+  '            self.send_header("Content-Length", str(len(body)))',
+  '            self.end_headers()',
+  '            self.wfile.write(body)',
+  '            return',
   '        super().do_POST()',
   'server = launch.ThreadingHTTPServer(("127.0.0.1", 0), Fixture)',
   'port = server.server_port',
@@ -423,8 +432,12 @@ test('Archive CLI resumes a verified checkpoint and extracts saved bytes', fixtu
   const client = peer(address);
   t.after(() => { releaseRoot(); if (client.child.exitCode === null) client.child.kill(); });
   value(await client.request({command: 'profile-validate', profile}));
-  value(await client.request({command: 'debug-start'}));
+  const debug = value(await client.request({command: 'debug-start'}));
+  assert.equal(debug.client.active, true);
   value(await client.request({command: 'start', profile}));
+  const debugRows = (await readFile(debug.log_file, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  assert.ok(debugRows.some(row => row.event === 'terminal_attached' && row.origin === 'terminal'));
+  assert.ok(debugRows.some(row => row.event === 'capture_start_requested' && row.origin === 'terminal'));
   await sawRoot;
   assert.equal(value(await client.request({command: 'pause'})).state, 'paused');
   assert.equal(value(await client.request({command: 'resume'})).state, 'running');
@@ -524,6 +537,59 @@ test('Archive CLI stops an active capture and finalizes its saved prefix', fixtu
   assert.equal(observed.includes('/later'), false);
   assert.equal(value(one(null, {command: 'index', archive: stopped.receipt.warc_path})).records.length, 1);
   assert.equal(value(await ask(address, {command: 'recover'})).stopped, true);
+  value(await client.request({command: 'quit'}));
+  client.child.stdin.end();
+  assert.equal((await client.exited)[0], 0);
+});
+
+test('terminal debug pauses and resumes around a station delivery failure', fixtureGate, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'aegis-debug-station-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const address = await station(t, directory, 'debug-failure');
+  let releaseRoot, sawRoot;
+  const requested = new Promise(resolvePromise => { sawRoot = resolvePromise; });
+  const release = new Promise(resolvePromise => { releaseRoot = resolvePromise; });
+  const host = await site(t, async (request, response) => {
+    if (request.url === '/robots.txt') return response.end('User-agent: *\nAllow: /\n');
+    if (request.url === '/') {
+      sawRoot();
+      await release;
+      response.setHeader('Content-Type', 'text/html');
+      return response.end('<a href="/next">Next</a>');
+    }
+    response.setHeader('Content-Type', 'text/html');
+    response.end('<p>Fictional page</p>');
+  });
+  const client = peer(address);
+  t.after(() => { releaseRoot(); if (client.child.exitCode === null) client.child.kill(); });
+  value(await client.request({command: 'debug-start'}));
+  value(await client.request({command: 'start', profile: await fixtureProfile(host + '/')}));
+  await requested;
+  const marker = join(directory, 'fail-debug');
+  await writeFile(marker, 'fail');
+  releaseRoot();
+  let debug;
+  let deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    debug = value(await client.request({command: 'debug-status'}));
+    if (debug.client.failed) break;
+    await delay(25);
+  }
+  assert.equal(debug.client.failed, true);
+  assert.ok(debug.client.pending > 0);
+  assert.equal(value(await client.request({command: 'status'})).state, 'paused');
+  assert.equal((await client.request({command: 'resume'})).error.code, 'debug_unavailable');
+  await unlink(marker);
+  deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    debug = value(await client.request({command: 'debug-status'}));
+    if (!debug.client.failed && debug.client.pending === 0) break;
+    await delay(25);
+  }
+  assert.equal(debug.client.failed, false);
+  assert.equal(debug.client.pending, 0);
+  assert.equal(value(await client.request({command: 'resume'})).state, 'running');
+  value(await client.request({command: 'stop'}));
   value(await client.request({command: 'quit'}));
   client.child.stdin.end();
   assert.equal((await client.exited)[0], 0);

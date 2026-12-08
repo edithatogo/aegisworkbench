@@ -406,7 +406,7 @@ def handle(handler):
             if not isinstance(payload, dict):
                 raise ValueError('JSON object required')
             if path == '/__station/capture/debug-start':
-                result = bridge.debug.start()
+                result = bridge.debug.start(payload.get('source', 'browser'))
             elif path == '/__station/capture/debug-status':
                 result = bridge.debug.status()
             elif path == '/__station/capture/debug-events':

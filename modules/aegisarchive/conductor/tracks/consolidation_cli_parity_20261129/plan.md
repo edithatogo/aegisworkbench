@@ -60,12 +60,13 @@
     - **Done when**: Matching inputs yield matching safe scope, preservation flags and CSV data without losing guards.
     - **Do not**: Relax Retry-After, adaptive backoff or spreadsheet-formula protections.
     - **Evidence**: Four paired source-function fixtures passed after the original three discrepancies and unsafe-target regression failed before correction. The targeted JS selection passed 45 tests; five web static checks, 19 station checks, inline script parsing and the leak gate passed. GUI/CLI client preservation settings now match without changing the profile used for checkpoint identity.
-  - [ ] T2c Reconcile progressive debug and diagnostic summaries.
+  - [x] T2c Reconcile progressive debug and diagnostic summaries.
     - **Files**: `optional/browser_capture/archive_console.js`, `web/lib/debug_recorder.js`, `cli/debug_journal.py`, `cli/capture_bridge.py`, their focused tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
     - **Change**: Reuse the existing debug recorder for the CLI, retain accurate browser/terminal event provenance and expose current diagnostic summary fields.
     - **Verify**: Exercise successful recording, failed activation and delivery failure with fictional station fixtures.
     - **Done when**: Debug events and failure handling are observable through terminal actions with no silent capture continuation after a recorded delivery failure.
     - **Do not**: Retry ambiguous mutations outside the existing recorder's acknowledged delivery contract.
+    - **Evidence**: The new terminal recorder, client-origin and failure fixtures failed before implementation and passed afterward. A loopback station test exercised pause, identical-batch recovery and resume after an injected delivery failure; focused regressions also cover permanent failure, stop, unacknowledged suspend and an overflow notice following a failed delivery. The targeted JS selection passed 29 tests; 38 journal/bridge tests, 19 station checks, compilation and the leak gate passed. A subsequent saved-count summary regression passed after correction.
   - [ ] T2d Reconcile remaining action-level differences.
     - **Files**: `optional/browser_capture/archive_console.js`, `web/index.html` if a shared behavior requires it, focused JS tests, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`.
     - **Change**: Address remaining functional differences in profile/session, viewer navigation and report inputs; record justified presentation or distribution boundaries.

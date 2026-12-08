@@ -19,6 +19,7 @@ const CrawlRules = require('../../web/lib/crawl_rules.js');
 const OfflineNavigation = require('../../web/lib/offline_navigation.js');
 const ArchiveReports = require('../../web/lib/capture_report.js');
 const AuditCSV = require('../../web/lib/audit_csv.js');
+const {DebugRecorder} = require('../../web/lib/debug_recorder.js');
 
 globalThis.PolitenessEngine = require('../../web/lib/politeness_engine.js');
 globalThis.WarcWriter = require('../../web/lib/warc_writer.js');
@@ -42,7 +43,7 @@ const decompress = promisify(gunzip);
 const commands = [
   'help', 'profiles', 'profile', 'profile-create', 'profile-validate', 'discover',
   'start', 'capture', 'pause', 'resume', 'stop', 'suspend', 'wait', 'status', 'recover',
-  'assets', 'coverage', 'audit', 'report', 'archive-export', 'coverage-report', 'link-graph', 'preview-rules',
+  'assets', 'coverage', 'audit', 'report', 'summary', 'archive-export', 'coverage-report', 'link-graph', 'preview-rules',
   'station-status', 'debug-start', 'debug-status', 'index', 'record', 'quit',
   'viewer-open', 'viewer-list', 'viewer-select', 'viewer-follow', 'viewer-current',
   'viewer-back', 'viewer-forward', 'viewer-download', 'viewer-close',
@@ -388,6 +389,85 @@ class ArchiveConsole {
     if (!this.station) throw new CommandError('station_required', 'Pass --station with the local station origin.');
   }
 
+  async ensureDebugRecorder() {
+    this.requireStation();
+    if (!this.debugRecorder) {
+      const session = (await NativeCapture.archive()).session;
+      this.debugRecorder = new DebugRecorder((action, payload) => session.call(action, payload),
+        state => {
+          this.debugInfo = state;
+          if (Number.isSafeInteger(state.saved)) this.debugSaved = state.saved;
+          if (state.failed && !state.overflow) this.debugDeliveryFailed = true;
+          else if (!state.failed) this.debugDeliveryFailed = false;
+        },
+        () => { if (this.crawler?.isRunning && !this.crawler.isPaused) this.crawler.pause(); },
+        {source: 'terminal'});
+    }
+    return this.debugRecorder;
+  }
+
+  debugClient() {
+    const recorder = this.debugRecorder;
+    return {active: !!recorder?.active, terminal: !!recorder?.terminal, saved: this.debugSaved ?? 0,
+      pending: recorder?.queue.length ?? 0, dropped: recorder?.droppedTotal ?? 0,
+      failed: !!this.debugDeliveryFailed || !!this.debugInfo?.failed, overflow: !!this.debugInfo?.overflow,
+      path: recorder?.path};
+  }
+
+  async attachDebug(create) {
+    const recorder = await this.ensureDebugRecorder();
+    try {
+      await recorder.enable(create);
+    } catch (error) {
+      if (create) {
+        recorder.terminal = true;
+        this.debugDeliveryFailed = true;
+        this.debugInfo = {failed: true, permanent: true, pending: recorder.queue.length};
+      }
+      throw error;
+    }
+    if (recorder.active && !this.debugTimer) {
+      this.debugTimer = setInterval(() => {
+        if (recorder.active) {
+          recorder.record('heartbeat', this.crawler?.getProgressStats() ?? {});
+          void recorder.flush();
+        }
+      }, 1000);
+      this.debugTimer.unref();
+    }
+    return recorder;
+  }
+
+  async requireDebugReady() {
+    const recorder = this.debugRecorder;
+    if (!recorder) return;
+    while (recorder.sending) await delay(10);
+    if (recorder.terminal || this.debugDeliveryFailed) {
+      throw new CommandError('debug_unavailable', 'Debug recording failed or has an unacknowledged delivery.');
+    }
+  }
+
+  async debugStatus() {
+    const recorder = await this.ensureDebugRecorder();
+    const server = await recorder.call('debug-status', {});
+    return {...server, client: this.debugClient()};
+  }
+
+  summary() {
+    const coverage = this.results?.coverage ?? this.report?.coverage ?? liveCoverage(this.crawler);
+    const debug = this.debugClient();
+    const checkpoint = this.checkpointInfo ?? null;
+    const counts = coverage?.counts ?? {};
+    const outcome = this.report?.outcome ?? null;
+    const text = [
+      'Capture state: ' + this.state,
+      'Outcome: ' + (outcome ?? 'not finalized') + '; coverage: ' + JSON.stringify(counts),
+      'Checkpoint: ' + (checkpoint ? JSON.stringify(checkpoint) : 'no save confirmed in this session'),
+      'Debug: ' + JSON.stringify(debug),
+    ].join('\n');
+    return {state: this.state, outcome, counts, checkpoint, debug, text};
+  }
+
   active() {
     return ['connecting', 'running', 'paused', 'stopping', 'finalizing'].includes(this.state);
   }
@@ -398,6 +478,7 @@ class ArchiveConsole {
       processing: !!this.crawler?.processingTask, progress: this.crawler?.getProgressStats(),
       receipt: this.results?.storageReceipt, diagnostic_path: this.diagnosticPath,
       failure: this.report?.outcome === 'failed' ? this.report.events?.[0] : undefined,
+      debug: this.debugClient(),
     };
   }
 
@@ -410,6 +491,9 @@ class ArchiveConsole {
 
   async connect(request) {
     await this.running;
+    if (this.debugRecorder?.terminal) await this.requireDebugReady();
+    try { await this.attachDebug(false); } catch { /* A disabled journal must not prevent station diagnostics. */ }
+    await this.requireDebugReady();
     const route = request.route ?? 'native';
     if (!['native', 'browser'].includes(route)) throw new CommandError('invalid_request', 'Choose native or browser route.');
     const profile = await buildProfile(request, this.python);
@@ -430,38 +514,60 @@ class ArchiveConsole {
       if (!existing) throw new CommandError('checkpoint_mismatch', 'The saved archive ID, generation and profile must all match.');
     }
     Object.assign(this, {state: 'connecting', results: undefined, report: undefined, diagnosticPath: undefined,
-      archive: undefined, crawler: undefined, native: undefined, checkpoint: undefined, closing: undefined});
+      archive: undefined, crawler: undefined, native: undefined, checkpoint: undefined, checkpointInfo: undefined, closing: undefined});
     try {
+      this.debugRecorder?.record('capture_start_requested', {route});
+      this.debugRecorder?.record('capture_configuration', {...profile.politeness,
+        max_pages: profile.target.max_pages, max_depth: profile.target.max_depth});
+      await this.requireDebugReady();
       this.archive = await NativeCapture.archive();
       if (existing) checkpoint = await this.archive.reopen(existing, profileHash);
       await this.archive.init();
       if (route === 'native') this.native = await NativeCapture.start(profile, this.archive);
+      this.debugRecorder?.record('capture_connected', {native_log_name: this.native?.logFile?.split(/[\\/]/).pop() || 'browser'});
+      await this.requireDebugReady();
       this.crawler = new CoreCrawler(crawlerProfile, {
         streamer: this.archive,
         fetchResource: this.native ? (url, options) => this.native.fetch(url, options)
           : (url, options) => corsFetch(this.station.origin, this.crawler, url, options),
+        onLog: message => this.debugRecorder?.record('activity', {label: /^\[([A-Za-z ]+)/.exec(String(message))?.[1]?.trim() || 'application'}),
+        onAudit: event => this.debugRecorder?.record('audit', event),
+        onDebug: (event, fields) => this.debugRecorder?.record(event, fields),
+        onProgress: stats => this.debugRecorder?.record('progress', {...stats, ...stats.telemetry}),
         onRecoveryCheckpoint: state => {
-          this.checkpoint = this.archive.checkpoint(state, profileHash);
+          this.checkpoint = this.archive.checkpoint(state, profileHash).then(result => {
+            if (state) this.checkpointInfo = {generation: this.archive.generation,
+              visited: state.frontier?.visited?.length, queued: state.frontier?.queue?.length};
+            return result;
+          });
           return this.checkpoint;
         },
-        onStatusChange: state => { this.state = state === 'STOPPED' ? 'finalizing' : state.toLowerCase(); },
+        onStatusChange: state => {
+          this.state = state === 'STOPPED' ? 'finalizing' : state.toLowerCase();
+          this.debugRecorder?.record('capture_state', {state});
+        },
         onComplete: async results => {
           this.results = results;
           this.report = SelfReflectionEngine.generateJSONReport(results, {route, native_log_file: this.native?.logFile});
           await this.saveReport();
           this.state = this.report.outcome;
+          this.debugRecorder?.record('capture_complete', {...results.coverage?.counts,
+            complete: !!results.coverage?.complete, archive_storage_verified: !!results.storageReceipt,
+            archive_id: this.archive?.id});
         },
       });
       if (checkpoint) this.crawler.importRecoveryState(checkpoint);
       this.running = this.crawler.start().catch(async error => {
         this.report = captureFailureReport(error, this.crawler);
         this.state = 'failed';
+        this.debugRecorder?.record('capture_failed', this.report.events?.[0]);
         await this.saveReport();
       }).finally(() => this.closeTransport());
       return this.status();
     } catch (error) {
       this.report = captureFailureReport(error, this.crawler);
       this.state = 'failed';
+      this.debugRecorder?.record('capture_start_failed', this.report.events?.[0]);
       await this.closeTransport();
       throw error;
     }
@@ -502,6 +608,7 @@ class ArchiveConsole {
     if (!this.crawler.isRunning || !this.archive.generation) {
       throw new CommandError('checkpoint_unavailable', 'Wait for a durable checkpoint before suspending.');
     }
+    await this.requireDebugReady();
     await this.closeTransport();
     this.suspended = true;
     this.state = 'suspended';
@@ -560,6 +667,7 @@ class ArchiveConsole {
         return this.status();
       case 'resume':
         if (!this.crawler?.isPaused) throw new CommandError('invalid_state', 'The capture is not paused.');
+        await this.requireDebugReady();
         this.crawler.resume();
         return this.status();
       case 'stop': case 'quit': return this.stop();
@@ -576,6 +684,7 @@ class ArchiveConsole {
         const output = await newFile(request.output, JSON.stringify(this.report, null, 2) + '\n');
         return {report: this.report, output};
       }
+      case 'summary': return this.summary();
       case 'archive-export': return exportArchive(this.results, request.kind, request.output);
       case 'coverage-report': case 'link-graph': {
         const report = await savedCoverageReport(request);
@@ -603,10 +712,12 @@ class ArchiveConsole {
         const csv = AuditCSV.serialize(this.results?.auditLedger ?? this.crawler?.auditLedger ?? []);
         return request.output ? {output: await newFile(request.output, csv)} : {csv};
       }
-      case 'debug-start': case 'debug-status': {
-        this.requireStation();
-        return (await NativeCapture.archive()).session.call(request.command, {});
+      case 'debug-start': {
+        const recorder = await this.attachDebug(true);
+        await this.requireDebugReady();
+        return {...await this.debugStatus(), client_id: recorder.client, next_sequence: recorder.sequence};
       }
+      case 'debug-status': return this.debugStatus();
       case 'index': {
         const {index, reader} = await readArchive(request.archive);
         return {records: matchingRecords(reader, index, request.query ?? '')};
