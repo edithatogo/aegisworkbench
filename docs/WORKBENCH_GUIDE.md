@@ -82,6 +82,8 @@ Motion's normal command emits a completion receipt to stdout; keep that selected
 
 For an output that actually depends on a selected Knowledge record, pass `--knowledge-ref RECORD_ID:REVISION` to `index-evidence` or `index-repository`; repeat it for additional inputs in the same collection. The import refuses stale or out-of-scope references. A later revision or withdrawal of an input makes its dependent imported outputs ineligible transactionally, including transitive dependants. Historical versions and previously exported files remain; no external deletion is implied.
 
+Imported local ICS files are expanded through Knowledge's explicitly selected, hash-locked provider via `run knowledge -- ... calendar-window ... --ics-python PATH`. The shared console does not select an executable; without the provider selection it reports those sources as unknown. See the [Knowledge guide](../modules/aegis-knowledge/README.md#offline-icalendar) for setup and limits.
+
 ```sh
 python -I -B workbench.py --data-root /private/aegis-data index-evidence --collection demo --observed-at 2026-01-01T00:00:00Z --motion-receipt /private/run-receipt.json
 python -I -B workbench.py --data-root /private/aegis-data index-evidence --collection demo --observed-at 2026-01-01T00:00:00Z --forge-plan-id REVIEWED_PLAN_SHA256

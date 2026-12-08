@@ -244,3 +244,9 @@ station checks. Node 24.22.3 passed all 102 Archive JavaScript tests, including
 native capture, checkpoint recovery, and the off-origin rejection control. CLI
 help, profile and leak checks passed. The source parent remains the rollback
 point for this repair.
+
+## Offline calendar and provenance — 9 December 2026
+
+At `fa04375`, the committed Knowledge tree `6db33a8d50b5da43f88873becc1ed5e421a1cf02` passed all 46 module tests using repo-local CPython 3.15.2 and a separate hash-locked iCalendar provider; all 32 Workbench synthetic tests passed on the same source revision. Workbench tree verification returned `ok: true`. A later 47-test module run at `c204c52` included a fictional event beginning before the selected window. The tests cover DST, exclusions, moved and cancelled events, unknown coverage, revision changes, atomic source withdrawal, collection isolation and transitive removal from search/graph. The provider was also installed into a clean environment from cached hash-locked wheels using `uv` offline mode; this does not establish OS-level network isolation.
+
+These results are local and synthetic. The shared console does not select a calendar-provider executable; native Windows browser/device, hosted platform and live provider qualification remain separate. Historical source bytes and already exported files are not erased. Roll back the increment by reverting its implementation commit and this evidence record together.

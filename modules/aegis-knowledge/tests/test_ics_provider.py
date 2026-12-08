@@ -139,6 +139,14 @@ class ICalendarProvider(unittest.TestCase):
         self.assertEqual(report['busy_intervals'], [])
         self.assertEqual(report['unknown_events'][0]['reason'], 'ics_unsupported_component')
 
+    def test_event_starting_before_window_remains_busy_inside_it(self):
+        event = (b'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:boundary\r\n'
+                 b'DTSTART:20260228T233000Z\r\nDURATION:PT1H\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n')
+        self.path.write_bytes(event)
+        self.import_file()
+        self.assertEqual(self.report()['busy_intervals'],
+                         [['2026-03-01T00:00:00+00:00','2026-03-01T00:30:00+00:00']])
+
     def test_withdrawal_during_expansion_refuses_stale_calendar_report(self):
         self.import_file()
         current = next(iter(self.collection.active().values()))
