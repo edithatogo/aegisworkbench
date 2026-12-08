@@ -308,3 +308,19 @@ On the later clean implementation revision `50df075474ca6f1a1a10e254f03b6143ac61
 the same selected cross-module journey passed in 6.647 seconds. A subsequent
 provider-repair proposal records failed compatibility and audit results; it
 does not change the Motion implementation.
+
+## Forge reviewed automation continuation — 9 December 2026
+
+The local implementation at `d16f666e5061d80f7044c188a223f3734148a5de`
+passed all 31 Forge tests, the selected existing cross-module synthetic journey,
+the new file-effect receipt exchange through Motion and Knowledge, and the
+Forge review-queue check using repo-local CPython 3.15.2. Clean-tree Workbench
+integrity returned `ok: true`. Two narrow macOS file-write sandbox probes passed;
+one used an explicitly reviewed recovery after a recorded Codex CLI argument
+failure. Source-bound receipts, limits and rollback are recorded in
+`modules/aegis-forge/conductor/verification.md`.
+
+The profile covers one local regular-file destination and cannot constrain or
+fully observe the command. Actual browser, desktop and managed Windows
+qualification and broader sandbox policy remain open. This local branch has
+not been integrated and inherits Motion's Rust4PM security blocker.

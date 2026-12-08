@@ -239,3 +239,13 @@ dependency-update candidate failed the OCEL escaped-text interoperability test;
 the bounded follow-up is in `modules/aegis-motion/conductor/rust4pm-security-repair-proposal.md`.
 Dapane's synthetic result does not validate real usage or prices, and
 Kairos's fixed scheduler smoke is not a domain simulation or causal evidence.
+
+## Forge reviewed automation continuation — 9 December 2026
+
+The local Forge lane adds a declared local-file simulation, destination
+postcondition receipts, same-ledger holds and separately reviewed recovery or
+compensation. Synthetic verification and narrow local macOS sandbox results are
+in `modules/aegis-forge/conductor/verification.md`. Generic commands, other
+destinations, process-tree containment, native browser and desktop providers,
+and the managed Windows target remain outside this acceptance. The branch is
+not integrated and retains the inherited Rust4PM security blocker.
