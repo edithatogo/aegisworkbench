@@ -1,8 +1,8 @@
 # Distribution plan
 
-- [~] Inventory current release, source export, runtime pins, licences and tests;
-  reproduce missing portable/reproducibility behavior.
-- [ ] Implement bounded portable assembly, metadata and verification using the
+- [x] Inventory current release, source export, runtime pins, licences and tests;
+  reproduce missing portable runtime after relocation.
+- [~] Implement bounded portable assembly, metadata and verification using the
   existing source export and qualified Python assets.
 - [ ] Verify repeated builds, alteration refusal, relocation and fictional
   runtime behavior on each available target platform.

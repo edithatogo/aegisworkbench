@@ -112,7 +112,10 @@ The exporter reads committed Git content, includes the four committed module tre
 
 Keep writable data outside the exported application. Relocate the application and data deliberately; opaque provider checkpoints belong to the same account/scope, and Forge plans bind a specific workspace. See [standards and providers](../docs/STANDARDS_AND_PROVIDERS.md) for reuse decisions, external specifications and qualification limits.
 
-License: Apache-2.0 for this parent. Child repositories and third-party providers retain their own licenses; Forge is MIT. The private archived CareOps Process repository is not included or copied.
+Project-owned code is Apache-2.0. Forge retains its historical MIT licence and
+copyright notice; third-party components retain their own terms. The private
+archived CareOps Process repository is not included or copied. See the
+[distribution guide](DISTRIBUTION.md) for source and portable candidates.
 
 ## R7 shared capabilities
 
