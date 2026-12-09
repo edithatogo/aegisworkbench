@@ -25,6 +25,13 @@ def run(command,environment,stage,*,parse=True):
     return json.loads(result.stdout) if parse else result.stdout
 
 
+def check_knowledge_fixture(receipt,search):
+    if (receipt.get('records')!=2 or receipt.get('checkpoint_advanced') is not True or
+            receipt.get('external_effects') is not False or
+            not any(row.get('uri')=='urn:aegis:graph:synthetic-one' for row in search.get('hits',[]))):
+        raise ValueError('knowledge_fixture_receipt_or_search_failed')
+
+
 def qualify(package,expected,output,artifact_sha256=None):
     if sys.version_info[:2]!=(3,15) or sys.version_info[:3]<(3,15,2):raise ValueError('python_3_15_2_required')
     package=Path(package).absolute();output=Path(output).absolute()
@@ -33,8 +40,9 @@ def qualify(package,expected,output,artifact_sha256=None):
         raise ValueError('choose_new_external_receipt')
     before=builder.verify_package(package,expected)
     if before['target']!=builder.native_target():raise ValueError('native_package_target_required')
-    with tempfile.TemporaryDirectory(prefix='aegis relocated ') as directory:
-        scratch=Path(directory).resolve();moved=scratch/'package with spaces';shutil.copytree(package,moved)
+    scratch=Path(tempfile.mkdtemp(prefix='aegis relocated ')).resolve()
+    try:
+        moved=scratch/'package with spaces';shutil.copytree(package,moved)
         data=scratch/'fictional-data';workspace=scratch/'workspace';workspace.mkdir()
         dest=scratch/'destination';dest.mkdir();target=dest/'result.txt';plan_path=scratch/'plan.json'
         home=scratch/'home';home.mkdir();tmp=scratch/'temp';tmp.mkdir()
@@ -63,8 +71,11 @@ def qualify(package,expected,output,artifact_sha256=None):
         application=moved/'application'
         knowledge=run(launch('run','knowledge','--','--collection','portable','import-graph-page',
                              application/'modules/aegis-knowledge/examples/calendar-page.json'),env,'knowledge')
+        knowledge_search=run(launch('run','knowledge','--','--collection','portable','search','Draft review'),env,'knowledge_search')
+        check_knowledge_fixture(knowledge,knowledge_search)
         motion=run(launch('run','motion','--','analyse',application/'modules/aegis-motion/fixtures/synthetic.json',
                           '--run-id','portable-fixture'),env,'motion')
+        if motion.get('status')!='complete':raise ValueError('motion_fixture_incomplete')
         run(launch('run','archive','--','--help'),env,'archive_help',parse=False)
         fixture=b'fictional portable output\n';(workspace/'step.py').write_text(
             "from pathlib import Path\nimport sys\nPath(sys.argv[1]).write_bytes(b'fictional portable output\\n')\n")
@@ -73,9 +84,10 @@ def qualify(package,expected,output,artifact_sha256=None):
                         '--',executable,'step.py',target),env,'forge_plan')
         receipt=run(launch('run','forge','--','run',plan_path,'--execute','--expect-plan',plan['plan_id']),env,'forge_execute')
         duplicate=run(launch('run','forge','--','run',plan_path,'--execute','--expect-plan',plan['plan_id']),env,'forge_replay')
-        if (knowledge.get('complete') is not True or motion.get('status')!='complete' or receipt.get('status')!='succeeded' or
-                not duplicate.get('duplicate') or duplicate.get('execution_attempted') is not False or target.read_bytes()!=fixture):
-            raise ValueError('portable_synthetic_behavior_failed')
+        event=run(launch('run','forge','--','receipt-event',plan['plan_id']),env,'forge_receipt')
+        if (receipt.get('status')!='succeeded' or not duplicate.get('duplicate') or
+                duplicate.get('execution_attempted') is not False or event.get('data')!=receipt or target.read_bytes()!=fixture):
+            raise ValueError('forge_fixture_or_nonreplay_failed')
         after=builder.verify_package(moved,expected)
         if before['manifest_sha256']!=after['manifest_sha256']:raise ValueError('portable_inventory_changed')
         result={'schema_version':1,'target':before['target'],'system':runtime['system'],'machine':runtime['machine'],
@@ -84,9 +96,14 @@ def qualify(package,expected,output,artifact_sha256=None):
                 'revisions':before['revisions'],'relocated_with_spaces':True,'sqlite_fts5':True,
                 'launcher':'passed','archive_help':'passed','knowledge_fixture':'passed','motion_fixture':'passed',
                 'forge_effect_and_nonreplay':'passed','package_inventory_after':'passed',
+                'forge_plan':plan,'forge_receipt_event':event,
                 'scope':'synthetic_core_runtime_only_no_models_browser_managed_policy_or_external_data',
                 'network_isolation':'not_established_by_this_test','publisher_signature':'not_supplied'}
-    with output.open('x',encoding='utf-8') as stream:stream.write(json.dumps(result,indent=2)+'\n')
+        with output.open('x',encoding='utf-8') as stream:stream.write(json.dumps(result,indent=2)+'\n')
+    except Exception:
+        print(json.dumps({'status':'qualification_failed','preserved_scratch':str(scratch)}),file=sys.stderr)
+        raise
+    shutil.rmtree(scratch)
     return result
 
 

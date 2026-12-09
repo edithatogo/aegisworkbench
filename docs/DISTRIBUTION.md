@@ -84,8 +84,10 @@ extracts and relocates the package to a path with spaces, then exercises the
 actual bundled interpreter, SQLite FTS5, launcher, Archive help, a fictional
 Knowledge import, a fictional Motion analysis and an explicitly reviewed
 Forge effect. It verifies the package inventory again afterward. Its JSON
-receipt reports the tested platform and source revision; it does not assert
-network isolation or provider qualification.
+receipt records the fictional Forge plan and receipt event, the tested platform
+and the source revision; it does not assert network isolation or provider
+qualification. If qualification fails, its scratch directory is retained and
+its path is reported so any partially executed effect can be reconciled.
 
 The three-platform GitHub workflow is prepared to build twice and run that
 smoke test on each hosted OS. Read the actual run results for the exact commit;

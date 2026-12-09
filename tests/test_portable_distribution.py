@@ -9,11 +9,14 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('portable_builder',ROOT/'scripts/portable_bundle.py')
 builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)
+spec=importlib.util.spec_from_file_location('portable_qualifier',ROOT/'scripts/qualify_portable.py')
+qualifier=importlib.util.module_from_spec(spec);spec.loader.exec_module(qualifier)
 
 
 class PortableDistribution(unittest.TestCase):
@@ -82,6 +85,30 @@ class PortableDistribution(unittest.TestCase):
         builder.deterministic_zip(one,a);builder.deterministic_zip(two,b)
         self.assertEqual(a.read_bytes(),b.read_bytes())
         with self.assertRaises(FileExistsError):builder.deterministic_zip(one,a)
+
+    def test_knowledge_smoke_requires_real_fixture_receipt_and_search(self):
+        receipt={'records':2,'checkpoint_advanced':True,'external_effects':False}
+        search={'hits':[{'uri':'urn:aegis:graph:synthetic-one'}]}
+        qualifier.check_knowledge_fixture(receipt,search)
+        for bad in ({**receipt,'records':1},{**receipt,'checkpoint_advanced':False}):
+            with self.assertRaisesRegex(ValueError,'knowledge_fixture_receipt_or_search_failed'):
+                qualifier.check_knowledge_fixture(bad,search)
+        with self.assertRaisesRegex(ValueError,'knowledge_fixture_receipt_or_search_failed'):
+            qualifier.check_knowledge_fixture(receipt,{'hits':[]})
+
+    def test_failed_qualification_preserves_scratch_and_reports_its_path(self):
+        scratch=self.root/'retained';scratch.mkdir();(scratch/'ledger').write_text('fictional receipt')
+        output=self.root/'receipt.json';errors=io.StringIO()
+        with (patch.object(qualifier.builder,'verify_package',return_value={'target':'test'}),
+              patch.object(qualifier.builder,'native_target',return_value='test'),
+              patch.object(qualifier.tempfile,'mkdtemp',return_value=str(scratch)),
+              patch.object(qualifier.shutil,'copytree',side_effect=OSError('fictional failure')),
+              patch.object(qualifier.sys,'stderr',errors)):
+            with self.assertRaisesRegex(OSError,'fictional failure'):
+                qualifier.qualify(self.root/'package','0'*64,output)
+        self.assertEqual((scratch/'ledger').read_text(),'fictional receipt')
+        self.assertFalse(output.exists())
+        self.assertEqual(json.loads(errors.getvalue())['preserved_scratch'],str(scratch))
 
 
 if __name__=='__main__':unittest.main()
