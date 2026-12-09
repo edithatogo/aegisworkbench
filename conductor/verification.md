@@ -405,3 +405,93 @@ representative held-out quality, hosted and target-device qualification, and
 the inherited Rust4PM/Archive security gates remain open. Roll back by
 reverting the implementation and its Conductor record together; preserve
 selected evidence and Forge receipts rather than resetting source state.
+
+## Workbench distribution candidate — 9 December 2026
+
+The tested source revision is `c0244f1e7c9ed80e61ec95db0d91399bfc47ae48`.
+The builders export that clean committed tree, record the module tree IDs and
+Python/zlib build identity, and create source or platform-specific portable
+candidates without asserting a release version or signature. The original
+source-only export could not start after relocation without a separately
+supplied interpreter. Portable candidates now include pinned Python 3.15.2,
+project/module notices and 21 pinned Python/third-party licence texts. Runtime
+inputs and licence texts were acquired into the private evidence directory
+under reviewed Forge plans and matched their pinned hashes. The Linux runtime
+omits only the recorded optional terminfo database to avoid its case-colliding
+paths; confined runtime file links are materialized. The package inventory is
+an integrity comparison, not publisher authentication.
+
+Two builds of each candidate on macOS ARM64 with Python 3.15.2 and zlib 1.2.12
+were byte-identical within that build environment. Their SHA-256 values are:
+
+| Candidate | Archive SHA-256 | Manifest SHA-256 |
+| --- | --- | --- |
+| Source | `ab556199c2673b5c9485314d011ee514a0aa26ebb09a7bcad8299f85dc53c3d1` | `b37cc9ddb6abfbcfc7e555808c55919ba80b9ea9242a7a50d2670dbb57b57358` |
+| macOS ARM64 | `86a097e46acf99b701cc72b82b00672825a8a0f3614acfab8ab0d63ef416e4ba` | `dbd3cc0648345364a8bcc118b019b084378a6013c67fe2d50ab3335e8dc5b8ea` |
+| Linux ARM64 | `b8ffa604dbf683f2ec9df22738f2f7dd78f24f96da17e6241ffc3fd9fe10025e` | `34644917f6501f11fb3a208e1655feb6f640685d40e92fe9192d51290a8807f2` |
+| Windows AMD64 | `bf832ef88023145053c34528e510000433adc9c0bb252a22ab63501ec9ddc876` | `8b97c65b06a8ac54261864e404aee3d8a3435eea993ad042f1739010f21f0ac8` |
+
+The pinned macOS, Linux and Windows runtime archives respectively have SHA-256
+`ca5a25ce351817d7c6fcc7c2f2c327ec28c540f728d2a5c8b4e380ed92c68936`,
+`f0d81c7a7490c51676e44462c9630ceb9bed6298af6cfcdb0c05c1c798c971e6` and
+`d012f3aa29cf07436dae8aea1fec0fd195c2612a0b059b1f915ae0afb9ad1f62`.
+
+The macOS ARM64 candidate passed relocation on the host. The Linux ARM64
+candidate passed in a non-root Apple Container 1.7.1 Ubuntu 24.04 environment
+using the pinned image index `168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391`
+and ARM64 image `0441d7a15b4d567b3e581c598cea45bd2f38cb2834c3b706550c8bebf075064f`.
+Both checks verified exact archive and manifest hashes, relocated to a path with
+spaces, ran the bundled interpreter and SQLite FTS5, checked Archive help,
+fictional Knowledge and Motion operations, and a reviewed Forge effect and
+non-replay. They verified the inventory again afterward. Their receipt hashes
+are respectively `39a253d1b3889442755a3422327d1cf81b30cb7d1ebfed535646ac84d01d344e`
+and `613c603b97bf731656eeea189f49243b08a4610b222c92b5987d0826349d7a6a`.
+These are synthetic core checks; network isolation, optional providers,
+managed-device policy and user acceptance were not established.
+
+The first macOS qualification of an earlier candidate stopped because its
+test incorrectly expected a `complete` field in the Knowledge ingest receipt.
+The test was corrected to check the real record count, checkpoint, external
+effects and search result. The revised qualifier retains failure scratch for
+reconciliation and includes its fictional Forge plan and receipt in a
+successful result. Eight focused packaging tests pass. The root synthetic suite
+passed 62 tests on repo-local Python 3.15.2 with `TMPDIR=/private/tmp`; its first
+run with macOS's symlinked default temporary path produced 12 failures and
+seven errors, including path-refusal failures. The retained passing log has
+SHA-256 `1eb1fbb957f038ba152e5e7bbe15ba941bfe833b4d6a77c147e684d40c6f1fbb`.
+`actionlint` passed both changed workflows. The prepared hosted workflow has
+not run for this revision.
+
+Windows assembly and repeatability were verified on macOS, but the Windows
+candidate has not run on Windows: the selected PleiadesWIN Tailscale peer was
+offline and its saved SSH route timed out. Its launcher, embedded Python,
+relocation and managed-device behavior remain unqualified. Other declared
+architecture pins have not been executed by this track. Windows embedded
+runtime component and redistributable rights, the inherited Rust4PM and Archive
+security gates, accessibility and any release publication remain open. The
+release workflow's provenance is explicitly unsigned. No push or publication
+was performed.
+
+The authored [distribution guide](../docs/DISTRIBUTION.md) is the edition at
+the tested source revision, authored and catalogued 9 December 2026, SHA-256
+`2e1c0c6c9581cc79ebc5ee8563a25ef1e7043edf2622a36c50000a6b0b31388a`.
+It has no scholarly reference list or citation callouts, as manually checked;
+CiteWeft was unavailable. SourceRight 0.1.20 produced 85 unsupported
+line-fragment claims and four quote-without-citation flags, not source
+verification. Material claims were manually mapped to exact source and local
+receipts in `distribution-source-map.json`, SHA-256
+`12f5adabddff81b0bbda75322f7dd34dfc2e0b98eddd123dba4b97c384a9d4f7`;
+the raw SourceRight output hash is
+`3cef7f485c3a0177459d71e8687384495327d94db58504677658c17d59013d4f`.
+Repo-local Textstat 0.7.13 on the prose excluding headings and code, with
+`en_AU` and Pyphen's `en` fallback, gave Flesch reading ease 37.32 and
+Flesch–Kincaid grade 11.66. These are advisory; the receipt hash is
+`5d9eeb84fdf1ed350f7363589c2d4e21132dcef017aa3c126dea6f8441efd458`.
+The maintained AuthenText skill was unavailable, so that editorial check is
+open and this is not a fully reviewed-document claim.
+
+Private candidate artifacts and receipts are under
+`~/.aegis-workbench/evaluations/workbench-distribution-20261209.mF6rSb/`.
+Roll back the distribution commits and their Conductor record together; retain
+the evidence and reviewed receipts. The track remains open for Windows and the
+listed release gates.

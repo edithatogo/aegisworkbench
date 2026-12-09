@@ -9,4 +9,4 @@ for suite milestones and the [Conductor index](./index.md) for module plans.
 
 - [~] **Track: Workbench distribution**
   *Link: [./tracks/distribution_20261209/index.md](./tracks/distribution_20261209/index.md)*
-  *Status: Source and portable package implementation and platform evidence in progress.*
+  *Status: Reproducible candidates and macOS/Linux synthetic relocation passed; Windows, hosted checks and release gates remain open.*
