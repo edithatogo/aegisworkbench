@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from fractions import Fraction
 import hashlib
 import http.client
+import importlib.util
 import json
 import math
 import os
@@ -21,13 +22,16 @@ import time
 import uuid
 from urllib.parse import quote, urlencode
 
-# Isolated Python omits the script directory. Load the adjacent source only.
-if __name__ == "__main__" and sys.flags.safe_path:
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-from motion_events import (
-    FIELDS, KINDS, LIFECYCLE, SCHEMA, STATES, activitywatch, analyse, difference,
-    digest, exports, instant, prepare, reference_check, seconds, token, union,
-)
+# The CLI and Workbench both run in isolation, without the sibling on sys.path.
+_event_spec = importlib.util.spec_from_file_location("aegis_motion_events", Path(__file__).with_name("motion_events.py"))
+_events = importlib.util.module_from_spec(_event_spec)
+_event_spec.loader.exec_module(_events)
+SCHEMA, STATES, KINDS = _events.SCHEMA, _events.STATES, _events.KINDS
+FIELDS, LIFECYCLE = _events.FIELDS, _events.LIFECYCLE
+digest, token, instant = _events.digest, _events.token, _events.instant
+union, difference, seconds = _events.union, _events.difference, _events.seconds
+prepare, analyse, exports = _events.prepare, _events.analyse, _events.exports
+activitywatch, reference_check = _events.activitywatch, _events.reference_check
 
 VERSION = "0.2.0"
 LIMIT = 8 * 1024 * 1024

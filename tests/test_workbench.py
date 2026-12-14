@@ -16,6 +16,13 @@ workbench = importlib.util.module_from_spec(spec); spec.loader.exec_module(workb
 
 
 class Integration(unittest.TestCase):
+    def test_motion_owner_loads_in_isolated_python(self):
+        result = subprocess.run(
+            [sys.executable, '-I', '-B', '-c',
+             "import runpy; print(runpy.run_path('workbench.py')['module_owner']('motion').SCHEMA)"],
+            cwd=ROOT, text=True, capture_output=True, check=True, timeout=30)
+        self.assertEqual(result.stdout.strip(), 'aegis-motion/1')
+
     @unittest.skipIf(sys.platform=='win32','synthetic POSIX executable transport only')
     def test_dispatches_rust4pm_stats_and_withholds_mismatched_output(self):
         with tempfile.TemporaryDirectory() as directory:
