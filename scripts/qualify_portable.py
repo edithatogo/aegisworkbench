@@ -19,8 +19,23 @@ spec=importlib.util.spec_from_file_location('portable_builder',ROOT/'scripts/por
 builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)
 
 
+def windows_command(interpreter,launcher,*args):
+    """Give cmd.exe one /s /c command string, with each batch argument quoted."""
+    def quote(value):
+        token=str(value)
+        # Percent substitution still applies inside double quotes. Delayed
+        # expansion is disabled below, and our fixtures need no embedded quotes.
+        if any(c in token for c in '"%\0\r\n'):
+            raise ValueError('unsafe_windows_command_argument')
+        return f'"{token}"'
+    batch=' '.join(quote(arg) for arg in (launcher,*args))
+    return f'{quote(interpreter)} /d /v:off /s /c "{batch}"'
+
+
 def run(command,environment,stage,*,parse=True):
-    result=subprocess.run(list(map(str,command)),env=environment,capture_output=True,text=True,timeout=60,check=False)
+    # Windows receives a preformatted command line for batch files. Converting
+    # it to argv would escape its quotes a second time for the C runtime.
+    result=subprocess.run(command,env=environment,capture_output=True,text=True,timeout=60,check=False)
     if result.returncode!=0:raise RuntimeError(stage+'_failed_exit_'+str(result.returncode))
     return json.loads(result.stdout) if parse else result.stdout
 
@@ -54,8 +69,7 @@ def qualify(package,expected,output,artifact_sha256=None):
                 PATH=str(Path(systemroot)/'System32')+';'+systemroot)
             executable=moved/'runtime/python/python.exe';launcher=moved/'aegis.cmd'
             def launch(*args):
-                command=subprocess.list2cmdline([str(launcher),*map(str,args)])
-                return [env['COMSPEC'],'/d','/s','/c','"'+command+'"']
+                return windows_command(env['COMSPEC'],launcher,*args)
         else:
             executable=moved/'runtime/python/bin/python3';launcher=moved/'aegis.sh'
             def launch(*args):return [str(launcher),*map(str,args)]

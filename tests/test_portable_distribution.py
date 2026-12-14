@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import tarfile
 import tempfile
@@ -22,6 +23,32 @@ qualifier=importlib.util.module_from_spec(spec);spec.loader.exec_module(qualifie
 class PortableDistribution(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name).resolve()
+
+    def test_windows_command_reaches_createprocess_without_second_quoting(self):
+        cmd=r'C:\Windows\System32\cmd.exe'
+        launcher=r'C:\Temp\package with spaces\aegis.cmd'
+        command=qualifier.windows_command(cmd,launcher,'search','Draft review','A & B')
+        with patch.object(qualifier.subprocess,'run') as child:
+            child.return_value.returncode=0
+            child.return_value.stdout='{"ok":true}'
+            self.assertEqual(qualifier.run(command,{},'search'),{'ok':True})
+        self.assertEqual(child.call_args.args[0],
+            r'"C:\Windows\System32\cmd.exe" /d /v:off /s /c ""C:\Temp\package with spaces\aegis.cmd" "search" "Draft review" "A & B""')
+        self.assertFalse(child.call_args.kwargs.get('shell',False))
+
+    def test_windows_command_refuses_unsafe_cmd_expansion(self):
+        for value in ('%TEMP%', 'bad"quote', 'bad\rline', 'bad\nline', 'bad\0arg'):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError,'unsafe_windows'):
+                qualifier.windows_command('cmd.exe','aegis.cmd',value)
+
+    @unittest.skipUnless(os.name=='nt','Requires the Windows command interpreter')
+    def test_windows_batch_launch_in_relocated_directory(self):
+        directory=self.root/'package with spaces';directory.mkdir()
+        script=directory/'aegis.cmd'
+        script.write_bytes(b'@echo off\r\necho [%~1] [%~2]\r\n')
+        line=qualifier.windows_command(os.environ['COMSPEC'],script,'search','Draft review')
+        self.assertEqual(qualifier.run(line,os.environ.copy(),'batch',parse=False).strip(),
+                         '[search] [Draft review]')
 
     def tar(self,name,members):
         path=self.root/name
