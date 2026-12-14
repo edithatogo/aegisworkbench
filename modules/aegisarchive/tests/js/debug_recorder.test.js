@@ -3,6 +3,19 @@ const assert = require('node:assert/strict');
 const {DebugRecorder} = require('../../web/lib/debug_recorder.js');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
+test('terminal recorder identifies its client and attached event', async () => {
+  const calls = [];
+  const recorder = new DebugRecorder(async (action, payload) => {
+    calls.push({action, payload});
+    if (action === 'debug-status') return {active: false};
+    if (action === 'debug-start') return {client_id: 'terminal', log_file: 'debug.jsonl', next_sequence: 0};
+    return {next_sequence: payload.sequence + payload.events.length, saved_events: 1};
+  }, () => {}, () => {}, {source: 'terminal'});
+  await recorder.enable(); await tick();
+  assert.equal(calls.find(call => call.action === 'debug-start').payload.source, 'terminal');
+  assert.equal(calls.find(call => call.action === 'debug-events').payload.events[0].event, 'terminal_attached');
+});
+
 test('concurrent Debug clicks share one server client', async () => {
   let release;const gate=new Promise(resolve=>release=resolve);let starts=0;const batches=[];
   const recorder=new DebugRecorder(async (action,payload)=>{

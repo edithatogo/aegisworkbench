@@ -157,7 +157,11 @@ test('worker replay starts on a fresh origin after an unclean exit and keeps the
   await expect(oldSibling.frameLocator('#replayFrame').getByRole('heading', {name:'Old session'})).toBeVisible();
   ended.child.kill();
   await ended.closed;
-  expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(1);
+  await expect(page.getByRole('status')).toContainText('Replay cleared');
+  await expect(oldSibling.getByRole('status')).toContainText('Replay cleared');
+  await expect(page.locator('#replayFrame')).toBeHidden();
+  await expect(oldSibling.locator('#replayFrame')).toBeHidden();
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
 
   const next = await replay.launch('fresh.warc.gz', 'New session');
   expect(next.address.origin).not.toBe(ended.address.origin);
@@ -178,10 +182,6 @@ test('worker replay starts on a fresh origin after an unclean exit and keeps the
   await fresh.getByRole('button', {name:'Stop replay'}).click();
   await expect(fresh.getByRole('status')).toContainText('Replay stopped');
 
-  await page.getByRole('button', {name:'Stop replay'}).click();
-  await expect(page.getByRole('status')).toContainText('If the replay server is still running');
-  await expect(oldSibling.getByRole('status')).toContainText('Replay cleared');
-  await expect(oldSibling.locator('#replayFrame')).toBeHidden();
   expect(await oldSibling.locator('#replayFrame').evaluate(frame => frame.contentDocument.title)).toBe('');
   await expect.poll(() => oldSibling.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
 

@@ -58,8 +58,10 @@ class DebugJournal:
             return {'active': self.path is not None, 'failed': self.failed,
                     'log_file': str(self.path) if self.path else None, 'saved_events': self.sequence}
 
-    def start(self):
+    def start(self, source='browser'):
         with self.lock:
+            if source not in ('browser', 'terminal'):
+                raise ValueError('Invalid debug client source')
             if self.failed:
                 raise OSError('Debug journal unavailable')
             if len(self.clients) >= 64:
@@ -74,7 +76,7 @@ class DebugJournal:
                 self.path = path
                 self._append([{'event': 'debug_started'}], 'server')
             client = secrets.token_hex(12)
-            self.clients[client] = {'next': 0, 'last': None}
+            self.clients[client] = {'next': 0, 'last': None, 'source': source}
             return {**self.status(), 'client_id': client, 'next_sequence': 0}
 
     def _open_file(self, path, create=False):
@@ -151,7 +153,7 @@ class DebugJournal:
                 return {**self.status(), 'next_sequence': state['next']}
             if sequence != state['next']:
                 raise ValueError('Debug sequence mismatch')
-            self._append(events, 'browser')
+            self._append(events, state['source'])
             state['last'] = (sequence, fingerprint)
             state['next'] += len(events)
             return {**self.status(), 'next_sequence': state['next']}

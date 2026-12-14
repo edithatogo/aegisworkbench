@@ -22,9 +22,10 @@
 
 ## Gates
 
-- G1 User authorized incorporating recommendations and implementation in the
-  current session, including ordinary source/documentation branches and draft
-  PRs. No merge, release, archive, visibility or accepted-provider promotion.
+- G1 The original authorization covered ordinary source/documentation branches
+  and draft PRs. On 9 December 2026 the user also requested integration of the
+  parity branch into the shared branch through the repository checks. Release,
+  archive, visibility and accepted-provider promotion remain separate.
 - G2 Mandatory baseline, leak and pre-commit checks, then independent review.
 - G3 Existing owners reconcile migration/provider lanes and receiving-head
   protected/native/browser/device checks. T1 does not satisfy this gate.
