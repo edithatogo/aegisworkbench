@@ -23,7 +23,7 @@ def unambiguous_midnight(day, zone):
 
 
 def run(request):
-    if sys.version_info[:3] != (3, 15, 2) or any(version(name) != expected for name, expected in EXPECTED.items()):
+    if sys.version_info[:3] != (3, 15, 3) or any(version(name) != expected for name, expected in EXPECTED.items()):
         raise ValueError('ics_provider_version_mismatch')
     # Use the installed, pinned tzdata instead of host-specific zoneinfo files.
     zoneinfo.reset_tzpath(())

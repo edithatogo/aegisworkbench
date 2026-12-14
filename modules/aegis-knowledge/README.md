@@ -2,7 +2,7 @@
 
 Understand an explicitly selected local collection and produce evidence-linked organisation proposals. This module reuses AegisArchive's text extraction, BM25/vector rank fusion, local BGE adapter and sourced graph. It adds transactional source records and incremental tranche state; it does not implement a second model or process-mining engine.
 
-Use the repo-local Python 3.15.2 interpreter for the standard-library core. Place the AegisArchive checkout beside this module, or pass `--archive-root /path/to/aegisarchive`. Within Aegis Workbench, the parent supplies that path. All state lives under `<data-root>/knowledge/<collection>/` outside application source.
+Use the repo-local Python 3.15.3 interpreter for the standard-library core. Place the AegisArchive checkout beside this module, or pass `--archive-root /path/to/aegisarchive`. Within Aegis Workbench, the parent supplies that path. All state lives under `<data-root>/knowledge/<collection>/` outside application source.
 
 ## Run a bounded file tranche
 
@@ -59,7 +59,7 @@ Calendar suggestions use known timezone-aware event instances; floating times, a
 
 ## Offline iCalendar
 
-Prepare the provider separately using Python 3.15.2. The hash-locked dependencies include `icalendar` (BSD-2-Clause) and `recurring-ical-events` (LGPL-3.0-or-later); they remain separately installed upstream packages.
+Prepare the provider separately using Python 3.15.3. The hash-locked dependencies include `icalendar` (BSD-2-Clause) and `recurring-ical-events` (LGPL-3.0-or-later); they remain separately installed upstream packages.
 
 ```sh
 uv venv --python /path/to/python3.15 /private/aegis-ical

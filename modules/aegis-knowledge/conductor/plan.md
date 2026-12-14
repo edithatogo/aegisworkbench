@@ -89,3 +89,10 @@ An additional all-day fixture initially remained unknown despite its declared ca
 Merged receiving main `d3f42fcc4bed264e72b340294e0cb6bbd3986726` into the original calendar history `7f96801e01403929f8065e15cf117a08842357fd`. All 12 three-way source blobs were checked against their Git object hashes. The code merged without conflict; the Conductor append conflict retains both the attended-download and calendar records above. An AST comparison verifies every receiving function and method is unchanged except `Collection.calendar_window`, whose AST exactly matches the independently reviewed calendar candidate. The receiving intake implementation, source URL/capture-time/digest handling, transactional and refusal behavior are preserved.
 
 Actual focused module tests passed on local Python 3.12.14/Linux: all three calendar cases (existing interval semantics, revision-bound uncertainty and empty collection) and all four receiving browser-download cases (exact original/receipt/search, link/credential/incomplete refusal, extraction-failure recovery and over-limit preservation). The tests use real Collection state and synthetic files. This is supplemental evidence, not the declared Python 3.15.2 or full three-platform receiving qualification. Require current-head hosted module checks, parent acceptance, independent review and applicable security checks before merge. Shared offline/Qodana repairs remain separately owned. Rollback: revert this reconciliation without discarding either parent history.
+
+## Calendar integration — 15 December 2026
+
+The worker rejected Python 3.15.3 before parsing, causing nine errors and one
+failed assertion. The provider and module acceptance workflow now select
+3.15.3 with the same dependency hashes. All 49 Knowledge tests passed with
+the isolated provider, including DST, exceptions and withdrawal during a query.
