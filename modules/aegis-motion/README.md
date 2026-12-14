@@ -278,7 +278,8 @@ build provenance. The pinned sources passed this fictional native gate on one
 macOS machine; the result does not qualify another machine or real mailbox.
 
 For selected completion traces, the optional `optional/rust4pm-bridge` is a
-small stdin/stdout adapter to the pinned Rust4PM alignment and interchange APIs.
+small stdin/stdout adapter to the locked Rust4PM process_mining 0.7.1 crate.
+The separate r4pm statistics executable retains its own source pin.
 Build it with its committed Cargo lock, verify the resulting absolute executable
 and retain its SHA-256. The independent binary hash is required; a source pin
 does not authenticate a binary. A reviewed reference contains an explicit
@@ -305,10 +306,12 @@ The bridge also accepts `roundtrip-xes xes xes.gz` (and the reverse) or
 It verifies the imported provider object against a second import and checks OCEL
 type declarations, identities and links. This is not a complete schema validator:
 content discarded during the provider's initial import is outside that check.
-In particular, the current Rust4PM XML path changes empty strings to null and
-its SQLite path drops a tested boolean attribute; the bridge refuses these losses.
-The native fictional gate checks typed scalar values, Unicode, time, lifecycle,
-multiple cases and qualified object relationships:
+The 0.7.1 bridge preserves the tested XML empty string and distinguishes SQLite
+true, false and absent attributes. Its fictional checks cover escaped Unicode,
+typed scalars, lifecycle, alternate final markings and qualified relationships.
+Explicit null strings and dangling links fail closed. All final markings share
+the 100,000-state search budget per trace. A provider search error leaves the
+case unassessed.
 
 ```sh
 python tests/qualify_rust4pm_bridge.py --executable /absolute/path/to/aegis-motion-rust4pm-bridge \
@@ -320,11 +323,10 @@ not confine memory, child processes or external effects. Review and qualify the
 selected binary and reference before use. Full format coverage, authenticated
 provider build provenance and other target platforms remain open.
 
-The bridge is **not qualified for deployment or real data**: its locked Rust4PM
-dependencies currently have unresolved RustSec advisories for `quick-xml` and
-bundled SQLite. The exact audit and dependency constraints are recorded in
-[verification](conductor/verification.md). Fictional known-answer results do not
-clear this security blocker; do not suppress it to obtain a passing gate.
+**Deployment and real-data qualification remain open.** The selected lock now
+clears the three earlier RustSec vulnerabilities. The audit still flags
+unmaintained chrono. See the [verification record](conductor/verification.md)
+for versions and scope. No broader Rust4PM workspace audit is implied.
 
 [Dapane](https://github.com/edithatogo/dapane) owns quotation and valuation.
 `dapane-evaluate` consumes a caller-reviewed bundle containing an explicit

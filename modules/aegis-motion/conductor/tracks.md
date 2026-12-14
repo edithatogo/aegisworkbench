@@ -54,6 +54,6 @@ right-censoring, and use explicitly selected provider binaries and data roots.
 - [x] Add selected, bounded continuous observation and append-only handling of late data; preserve revisions and detect conflicts without claiming complete coverage.
 - [x] Generate revision-bound temporal candidates and accept caller-attested review; evaluate a one-person public boundary baseline without treating focus as a task or completion.
 - [!] Semantic task classification and independently reviewed multi-person task inference remain unqualified: the retained signals omit application and window content.
-- [!] Rust4PM conformance and selected XES/OCEL roundtrips pass fictional native known answers on one Mac, but dependency advisories block promotion. XML empty-string and SQLite boolean losses are refused; broader formats and native targets remain open.
+- [~] Rust4PM 0.7.1 bridge passed the macOS fictional Petri-net, XES and OCEL checks, including XML empty strings and SQLite booleans. Three vulnerabilities cleared in the selected lock. The chrono maintenance warning, wider format coverage and other targets remain open.
 - [~] Dapane explicit usage/valuation passed a fictional native known answer. Kairos handoff separates evidence from assumptions; its existing fixed scheduler replay passed, but the CLI cannot yet consume a Motion process model.
 - [x] Record exact tests, provider hashes, target-device limits and remaining acceptance gaps in Conductor.

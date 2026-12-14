@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import motion
-from test_conformance import document, model
+from test_conformance import P2, document, model
 
 
 def require(condition, reason):
@@ -105,6 +105,16 @@ def qualify(executable, expected_hash):
         cli = json.loads((root/'motion'/'alignment'/'conformance.json').read_bytes())
         require(cli == result,'alignment_cli_mismatch')
 
+        alternate = model()
+        alternate['final_markings'].append({P2:1})
+        request = {'model':alternate, 'traces':[{'case':'short','activities':['A']}]}
+        aligned = json.loads(pipe(exe,['align'],motion.encoded(request)))
+        short = aligned['cases'][0]['result']
+        motion.check_alignment(short,['A'],motion.petri_reference(alternate))
+        require(short['cost'] == 0 and aligned['max_states'] == 100000,'alternate_final_marking')
+        alternate['final_markings'].append({'missing':1})
+        pipe(exe,['align'],motion.encoded(request),accepted=False)
+
         source = document()
         for event in source['events']:
             if event['case'] == 'match': event['label'] = 'Résumé & <step>'
@@ -134,20 +144,33 @@ def qualify(executable, expected_hash):
                      ('event','object','event_object','object_object')] == [2,2,3,1],'sqlite_identity_or_link_mismatch')
         sqlite_returned = json.loads(pipe(exe,['roundtrip-ocel','sqlite','json'],sqlite_bytes))
         require(ocel_content(sqlite_source) == ocel_content(sqlite_returned),'sqlite_semantic_mismatch')
-        # The provider currently drops this explicit boolean on the SQLite path.
-        pipe(exe,['roundtrip-ocel','json','sqlite'],motion.encoded(source),accepted=False)
+        for value in (True, False):
+            boolean = copy.deepcopy(source)
+            boolean['events'][0]['attributes'][3]['value'] = value
+            raw = pipe(exe,['roundtrip-ocel','json','sqlite'],motion.encoded(boolean))
+            with sqlite3.connect(':memory:') as db:
+                db.deserialize(raw)
+                require(db.execute('SELECT ok FROM event_step ORDER BY ocel_id').fetchall()
+                        == [(int(value),),(None,)],'sqlite_boolean_or_absence_mismatch')
+            returned = json.loads(pipe(exe,['roundtrip-ocel','sqlite','json'],raw))
+            require(ocel_content(boolean) == ocel_content(returned),'sqlite_boolean_mismatch')
         missing = copy.deepcopy(source); missing['events'][0]['relationships'][0]['objectId'] = 'missing'
         pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(missing),accepted=False)
         empty = copy.deepcopy(source); empty['eventTypes'][0]['attributes'].append({'name':'empty','type':'string'})
         empty['events'][0]['attributes'].append({'name':'empty','value':''})
+        raw = pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(empty))
+        returned = json.loads(pipe(exe,['roundtrip-ocel','xml','json'],raw))
+        require(ocel_content(empty) == ocel_content(returned),'xml_empty_string_mismatch')
+        empty['events'][0]['attributes'][-1]['value'] = None
         pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(empty),accepted=False)
         return {'scope':'fictional native behavior on selected executable only; not a standards certificate',
                 'executable_sha256':expected_hash,'alignment_costs':[0,1,2],
                 'missing_censored_tied_held':True,'cli_result_matches':True,
                 'xes':'multi-case scalar attributes, Unicode, xes.gz and lifecycle',
                 'ocel':'typed JSON/XML, qualified event-object and object-object links',
-                'ocel_sqlite':'selected string, integer, float and time attributes and qualified links',
-                'dangling_link_refused':True,'lossy_empty_string_refused':True,'lossy_sqlite_boolean_refused':True}
+                'ocel_sqlite':'selected string, integer, float, boolean and time attributes and qualified links',
+                'dangling_link_refused':True,'xml_empty_string_preserved':True,'null_refused':True,
+                'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True}
 
 
 def main():

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Thin stdin/stdout bridge to the separately licensed Rust4PM provider.
 use process_mining::{
-    conformance::alignments::{align_trace, AlignmentOptions},
-    EventLog, Exportable, Importable, PetriNet, OCEL,
+    conformance::alignments::{align_trace, AlignmentMove, AlignmentOptions},
+    core::process_models::petri_net::Marking,
+    AcceptingPetriNet, EventLog, Exportable, Importable, OCEL,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -28,7 +29,7 @@ struct Request {
 #[derive(Serialize)]
 struct ResponseCase {
     case: String,
-    result: Option<process_mining::conformance::alignments::AlignmentResult>,
+    result: Option<serde_json::Value>,
     error: Option<String>,
 }
 
@@ -147,6 +148,49 @@ fn normalize_ocel(log: &mut OCEL) {
     }
 }
 
+const MAX_STATES: usize = 100_000;
+
+fn align(
+    net: &mut AcceptingPetriNet,
+    finals: &[Marking],
+    activities: &[&str],
+) -> Result<serde_json::Value, String> {
+    let mut visited = 0;
+    let mut best = None;
+    for marking in finals {
+        net.final_marking.clone_from(marking);
+        if visited >= MAX_STATES {
+            return Err("alignment state budget exhausted".into());
+        }
+        let options = AlignmentOptions {
+            max_states: Some(MAX_STATES - visited),
+            ..Default::default()
+        };
+        let result = align_trace(net, activities, &options).map_err(|error| error.to_string())?;
+        visited += result.states_visited;
+        if visited > MAX_STATES {
+            return Err("alignment state budget exhausted".into());
+        }
+        if best.as_ref().is_none_or(|(cost, _)| result.cost < *cost) {
+            // Keep the original UUID wire format for Motion's independent replay.
+            let moves = result.moves.into_iter().map(|step| match step {
+                AlignmentMove::SyncMove { transition, trace_event_index, .. } =>
+                    serde_json::json!({"SyncMove":{"transition":net.net.transition(transition).name,"trace_event_index":trace_event_index}}),
+                AlignmentMove::ModelMove { transition, .. } =>
+                    serde_json::json!({"ModelMove":{"transition":net.net.transition(transition).name}}),
+                AlignmentMove::LogMove { trace_event_index } =>
+                    serde_json::json!({"LogMove":{"trace_event_index":trace_event_index}}),
+            }).collect::<Vec<_>>();
+            best = Some((result.cost, moves));
+            if result.cost == 0 {
+                break;
+            }
+        }
+    }
+    let (cost, moves) = best.ok_or("missing final marking")?;
+    Ok(serde_json::json!({"moves":moves, "cost":cost, "states_visited":visited}))
+}
+
 fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut raw = Vec::new();
@@ -156,17 +200,38 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     }
     match args.as_slice() {
         [op] if op == "align" => {
-            let request: Request = serde_json::from_slice(&raw)?;
-            let net: PetriNet = serde_json::from_value(request.model)?;
-            if net.places.is_empty()
-                || net.places.len() > 500
-                || net.transitions.is_empty()
-                || net.transitions.len() > 500
-                || net.arcs.len() > 2000
-                || net.initial_marking.is_none()
-                || net.final_markings.as_ref().is_none_or(|v| v.is_empty())
+            let mut request: Request = serde_json::from_slice(&raw)?;
+            // Rust4PM 0.7 accepts one final marking per net. Retain the reviewed
+            // UUID model and evaluate each permitted ending under one state budget.
+            let endings = request
+                .model
+                .get_mut("final_markings")
+                .ok_or("missing final markings")?;
+            let rows: Vec<HashMap<String, u8>> = serde_json::from_value(endings.take())?;
+            if !(1..=100).contains(&rows.len()) {
+                return Err("invalid final markings".into());
+            }
+            *endings = serde_json::json!([rows[0]]);
+            let mut net: AcceptingPetriNet = serde_json::from_value(request.model)?;
+            if !(1..=500).contains(&net.net.num_places())
+                || !(1..=500).contains(&net.net.num_transitions())
+                || net.net.arcs().count() > 2000
             {
                 return Err("invalid or unbounded model".into());
+            }
+            let places: HashMap<_, _> = net
+                .net
+                .places()
+                .filter_map(|(id, place)| Some((place.name.as_deref()?, id)))
+                .collect();
+            let mut finals = Vec::with_capacity(rows.len());
+            for row in rows {
+                let mut marking = Marking::new();
+                for (uuid, count) in row {
+                    let place = places.get(uuid.as_str()).ok_or("unknown final place")?;
+                    marking.set(*place, count.into());
+                }
+                finals.push(marking);
             }
             if request.traces.is_empty()
                 || request.traces.len() > 100
@@ -184,14 +249,14 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
             {
                 return Err("invalid or unbounded traces".into());
             }
-            let options = AlignmentOptions::default();
+
             let cases: Vec<ResponseCase> = request
                 .traces
                 .into_iter()
                 .map(|trace| {
                     let activities: Vec<&str> =
                         trace.activities.iter().map(String::as_str).collect();
-                    match align_trace(&net, &activities, &options) {
+                    match align(&mut net, &finals, &activities) {
                         Ok(result) => ResponseCase {
                             case: trace.case,
                             result: Some(result),
@@ -200,13 +265,13 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
                         Err(error) => ResponseCase {
                             case: trace.case,
                             result: None,
-                            error: Some(error.to_string()),
+                            error: Some(error),
                         },
                     }
                 })
                 .collect();
             Ok(serde_json::to_vec(
-                &serde_json::json!({"cases": cases, "max_states": options.max_states}),
+                &serde_json::json!({"cases": cases, "max_states": MAX_STATES}),
             )?)
         }
         [op, from, to]

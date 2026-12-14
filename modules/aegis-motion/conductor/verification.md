@@ -329,3 +329,35 @@ with escaped Unicode text truncated. The provider's complete workspace audit
 also reported 36 vulnerabilities. These are distinct audit scopes, and no
 candidate was promoted. Exact candidate revision, receipts and the next bounded
 repair are in [the security repair proposal](rust4pm-security-repair-proposal.md).
+
+## 15 December 2026 — Motion bridge and scan qualification
+
+The earlier quick-xml and SQLite findings reproduced on the original lock.
+The optional alignment and exchange bridge now uses process_mining 0.7.1,
+quick-xml 0.42.0 and libsqlite3-sys 0.39.1. With RustSec advisory database
+`7cd1422bbafa6933e799b7fe817d744cbf946ead`, cargo-audit 0.23.0 reported zero
+vulnerabilities in the 132-package lock, SHA-256
+`9af56715bd88864fce1ca0e9135dfa552fb218a31b8dd38ee099390fcd89a27b`.
+RUSTSEC-2026-0543 for unmaintained chrono 0.4.46 remains visible. This
+supersedes the bridge findings in the [repair proposal](rust4pm-security-repair-proposal.md).
+The previous statistics CLI and full provider workspace retain separate limits.
+
+On macOS ARM64, Cargo and rustc 1.100.1 built the locked debug bridge offline
+from cached crates. Formatting passed. The Rust harness contains zero tests.
+The Python 3.15.3 native qualification script verified executable SHA-256
+`5f9af2d660b2e0e00836c8e3ad9173a2da13cecaa97b58150a926a70f73e3b1d`.
+It confirmed alignment costs 0, 1 and 2, alternate final markings, held cases,
+independent replay and matching CLI output. XES/GZip and selected OCEL cases
+preserved escaped Unicode, XML empty strings, SQLite true, false and missing
+attributes, identities and links. Null strings, missing links and unknown final
+places were refused. Private result SHA-256
+`3b04e4ccc937d7d4275619677391ba43c70913293f09a9df634c35f22eeabea9`.
+These fictional checks do not qualify deployment or other machines.
+
+OpenGrep timed out on the combined Motion file. Moving pure event functions
+into motion_events.py preserved the 39 function bodies and kept the reads,
+provider calls and outputs in motion.py. The first split failed an isolated
+Workbench import. Loading the sibling by path fixed that case. All 28 Motion
+tests and the new isolated owner regression passed. Revert the extraction
+and its import repair together if needed. Roll back the optional bridge and
+its lock together and reinstate the original security hold if it regresses.
