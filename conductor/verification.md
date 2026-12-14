@@ -495,3 +495,64 @@ Private candidate artifacts and receipts are under
 Roll back the distribution commits and their Conductor record together; retain
 the evidence and reviewed receipts. The track remains open for Windows and the
 listed release gates.
+
+## Windows portable runtime — 15 December 2026
+
+The Windows AMD64 ZIP from `c0244f1e7c9ed80e61ec95db0d91399bfc47ae48`
+passed the synthetic portable runtime check on Windows 11 Pro build 26200.
+The application, launcher, Python 3.15.2 runtime and archive remained unchanged.
+The external qualifier was from `867bddbb6354e887f8eb78a1c31dbebcada085ff`.
+The archive and manifest hashes match the 9 December table. The Windows receipt
+has SHA-256 `609ef97640c7ea6bbd11c6a4823de309dd685b975b152dbd826008d97ad95da7`.
+Independent readback checked all 972 files and matched the source and module
+revisions to both earlier ARM64 receipts.
+
+The previous NAS Docker store contained the stopped Windows container and all
+eight image layer references. A temporary container reused the saved image
+filesystem and verified QEMU binaries. KVM ran a disposable overlay over the
+read-only guest disk with copied firmware variables, no guest network adapter,
+Docker networking disabled and no published ports. A Basic User process
+reported no administrator privileges. The Python monitor recorded serial
+output and verified the received bytes. Use host observations for the test
+timeline because the guest clock was about eight hours ahead of host UTC.
+
+The bundled qualifier escaped the quoted batch command twice, and inventory
+verification exited 1 before any Forge effect. The same inventory passed
+when cmd.exe received one command line. The corrected runner verified
+relocation to a path containing spaces, SQLite FTS5, launcher diagnostics,
+Archive help, Knowledge import and search, Motion analysis, a single fictional
+Forge file creation, duplicate refusal and the unchanged final inventory.
+All 11 packaging tests passed on Windows. On repo-local macOS Python 3.15.3,
+64 of 65 root tests passed, including cross-module acceptance. The one
+Windows-only batch test ran on Windows.
+
+The first revised handoff reached a 264-character temporary path and stopped
+before the Forge step. The final handoff shortens the temporary directory
+name and checks its length. Use a private writable TEMP path of at most 55
+characters. In a fresh folder, extract
+`AegisWorkbench-Windows-qualification-c0244f1-867bddb-r2.zip` and run
+`run-windows.cmd` from a non-elevated Command Prompt. This supersedes the
+earlier handoffs. The qualifier inside the unchanged candidate still has the
+quoting defect. The external qualifier passed with PowerShell execution
+policy left at `Restricted`.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Final handoff ZIP | `6ec233c1563f2a444858e2ea43e5333201106eb8b71c3e7431e76ac5bb277ece` |
+| Windows handoff receipt | `4f53c47d21ebc0c57aa533314b032905745c34f614d8e464582913b86120cf78` |
+| Independent verification | `12aff210df4c314b6fb558b3872e4ccd13f5cc45baefe35641893883c6a3bdf1` |
+
+Each successful run used a distinct Forge plan and temporary destination.
+The guest shut down normally with exit code 0. Readback confirmed removal
+of the temporary container, imported image and test directory. The original
+container remained stopped. Its image configuration digest and the sizes,
+inodes and modification and change times of all seven storage files matched
+the initial observations. The disk check covered metadata only.
+
+The private receipts are in `nas-win11-20261215/` under the 9 December
+evidence directory. Roll back the runner repair at `867bddb` and its
+Conductor update together, retaining the receipts. This completes synthetic
+core relocation on Windows AMD64, macOS ARM64 and Linux ARM64. Windows
+Server, managed desktops, optional models and browser workflows remain
+unqualified here. Hosted checks and release review remain open. No upload
+or publication took place.
