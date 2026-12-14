@@ -104,6 +104,10 @@ class PortableDistribution(unittest.TestCase):
         (root/'application'/'app.py').write_text('fixture');(root/'unexpected').write_text('extra')
         with self.assertRaisesRegex(ValueError,'portable_inventory_mismatch'):builder.check_inventory(root,expected)
         with self.assertRaisesRegex(ValueError,'portable_manifest_digest_mismatch'):builder.check_inventory(root,'0'*64)
+        (root/'unexpected').unlink()
+        (root/'data').mkdir()
+        (root/'data'/'extra').write_text('extra')
+        with self.assertRaisesRegex(ValueError,'portable_inventory_mismatch'):builder.check_inventory(root,expected)
 
     def test_zip_archive_is_identical_after_relocation(self):
         one=self.root/'one';two=self.root/'with spaces';one.mkdir();two.mkdir()

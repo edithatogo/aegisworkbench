@@ -123,6 +123,8 @@ def extract_windows_python(archive,destination):
 
 
 def package_files(root):
+    # Archive excludes its writable data directory. Workbench keeps data external.
+    if (Path(root)/'data').exists():raise ValueError('portable_inventory_mismatch')
     # File identity is portable across Windows and POSIX extraction, where mode
     # bits are not necessarily preserved. Native launcher execution is tested separately.
     return {name:{'sha256':record['sha256'],'size':record['size']}
