@@ -1,8 +1,12 @@
 """Revision-bound withdrawal of a complete selected producer output."""
 import importlib.util
+import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('knowledge_provenance_test', ROOT / 'knowledge.py')
@@ -38,6 +42,47 @@ class SourceProvenance(unittest.TestCase):
         self.assertEqual([h['uri'] for h in self.c.search('saffron')['hits']], ['urn:fictional:three'])
         self.assertEqual(self.c.db.execute('SELECT count(*) FROM versions').fetchone()[0], 3)
         self.assertEqual(self.c.source_manifest('motion:run:a')['records'], [])
+
+    def test_concurrent_page_cannot_rewind_a_source_withdrawal(self):
+        source = 'motion:run:a'
+        self.c.ingest(k.new_batch(self.c, source, [self.record('one','before')], WHEN, after='first'))
+        snapshot = self.c.source_manifest(source)
+        other = k.Collection(self.c.root, 'test', ARCHIVE)
+        self.addCleanup(other.close)
+        current = self.c.cursor
+
+        def advance_after_read(key):
+            before = current(key)
+            if before == 'first':
+                other.ingest(k.new_batch(other, source, [], WHEN, after='second'))
+            return before
+
+        with patch.object(self.c, 'cursor', side_effect=advance_after_read):
+            with self.assertRaisesRegex(ValueError, 'checkpoint_conflict'):
+                self.c.withdraw_source(snapshot, snapshot['snapshot_sha256'], WHEN)
+        self.assertEqual(self.c.cursor(source), 'second')
+        self.assertEqual(self.c.source_manifest(source), snapshot)
+        receipt = self.c.withdraw_source(snapshot, snapshot['snapshot_sha256'], WHEN)
+        self.assertFalse(receipt['checkpoint_advanced'])
+        self.assertEqual(self.c.cursor(source), 'second')
+
+    def test_cli_roundtrips_source_manifest_above_one_megabyte(self):
+        source = 'motion:long'
+        records = [self.record('a'*4000 + str(i), 'fixture') for i in range(260)]
+        self.c.ingest(k.new_batch(self.c, source, records, WHEN))
+        cli = [sys.executable, '-I', '-B', str(ROOT/'knowledge.py'), '--data-root', str(self.c.root),
+               '--archive-root', str(ARCHIVE), '--collection', 'test']
+        manifest = self.c.root/'selected.json'
+        with manifest.open('xb') as stream:
+            subprocess.run(cli + ['source-manifest', source], stdout=stream, check=True, timeout=30)
+        self.assertGreater(manifest.stat().st_size, 1024*1024)
+        snapshot = json.loads(manifest.read_bytes())
+        result = subprocess.run(cli + ['withdraw-source', str(manifest), '--expect-snapshot',
+                                snapshot['snapshot_sha256'], '--observed-at', WHEN],
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['tombstones'], len(records))
+        self.assertEqual(self.c.source_manifest(source)['records'], [])
 
     def test_stale_snapshot_refuses_whole_withdrawal(self):
         self.c.ingest(k.new_batch(self.c, 'motion:run:a', [self.record('one','before'),

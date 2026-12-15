@@ -28,6 +28,7 @@ from time import perf_counter_ns
 from urllib.parse import parse_qsl, urlsplit, urlencode, quote, unquote
 
 MAX_BYTES = 8 * 1024 * 1024
+MAX_BATCH_BYTES = 32 * 1024 * 1024
 MAX_RECORDS = 2000  # per transaction and optional in-memory vector mode
 MAX_COLLECTION_RECORDS = 10000
 DEFAULT_ROOT = Path.home() / '.aegis-workbench'
@@ -133,8 +134,7 @@ def import_ics(collection, path, observed_at, *, ics_python):
     record = {'id':'calendar', 'kind':'calendar', 'uri':uri, 'title':path.name, 'text':'',
               'metadata':{'event_type':'icsCalendar', 'content_sha256':digest(content),
                           'ics_base64':base64.b64encode(content).decode('ascii')}}
-    return collection.ingest(new_batch(collection, source, [record], observed_at,
-                                       after=collection.cursor(source)))
+    return collection.ingest(new_batch(collection, source, [record], observed_at))
 
 
 def extract_file(archive_root, extractor, content, mime, optional_python):
@@ -286,7 +286,7 @@ class Collection:
 
     def ingest(self, batch):
         encoded = canonical(batch)
-        if len(encoded.encode()) > 32 * 1024 * 1024 or batch.get('schema_version') != 1:
+        if len(encoded.encode()) > MAX_BATCH_BYTES or batch.get('schema_version') != 1:
             raise ValueError('batch_version_or_size')
         source, batch_id = batch.get('source'), batch.get('batch_id')
         if any(not isinstance(v, str) or not v or len(v) > 4096 for v in (source, batch_id)):
@@ -419,10 +419,9 @@ class Collection:
         if row is None:
             raise ValueError('withdrawal_record_unavailable')
         source, source_id = row
-        batch = new_batch(self, source, [], observed_at, after=self.cursor(source), removed=[source_id])
+        batch = new_batch(self, source, [], observed_at, removed=[source_id])
         # Do not advance acquisition checkpoints. The ingest transaction checks both
         # the selected record revision and the existing checkpoint before mutation.
-        batch['cursor_after'] = batch['cursor_before']
         batch['expected_tombstone_revisions'] = {source_id: expected_revision}
         batch['batch_id'] = digest(batch)
         return {**self.ingest(batch), 'withdrawn_record_id': record_id,
@@ -457,7 +456,7 @@ class Collection:
                     or item['source_id'] in expected):
                 raise ValueError('invalid_source_manifest')
             expected[item['source_id']] = item['revision']
-        batch = new_batch(self, source, [], observed_at, after=self.cursor(source), removed=sorted(expected))
+        batch = new_batch(self, source, [], observed_at, removed=sorted(expected))
         batch['expected_tombstone_revisions'] = expected
         batch['expected_source_snapshot'] = expected_snapshot
         batch['batch_id'] = digest(batch)
@@ -873,9 +872,14 @@ class Collection:
                     'repair_policy':'reimport_verified_sources_for_corruption; explicit_rebuild_index_or_embed_for_derivatives'}
 
 
-def new_batch(collection, source, records, observed_at, *, after=None, removed=None):
+_KEEP_CURSOR = object()
+
+
+def new_batch(collection, source, records, observed_at, *, after=_KEEP_CURSOR, removed=None):
+    # Local writes preserve the same checkpoint ingest checks inside its transaction.
+    before = collection.cursor(source)
     batch = {'schema_version': 1, 'source': source, 'observed_at': timestamp(observed_at),
-             'cursor_before': collection.cursor(source), 'cursor_after': after,
+             'cursor_before': before, 'cursor_after': before if after is _KEEP_CURSOR else after,
              'records': records, 'tombstones': removed or []}
     batch['batch_id'] = digest(batch)
     return batch
@@ -1354,10 +1358,10 @@ def main(argv=None):
         elif args.command == 'import-ics': result = import_ics(collection,args.file,args.observed_at,ics_python=args.ics_python)
         elif args.command == 'withdraw': result = collection.withdraw(args.record_id,args.expect_revision,args.observed_at)
         elif args.command == 'source-manifest': result = collection.source_manifest(args.source)
-        elif args.command == 'withdraw-source': result = collection.withdraw_source(json.loads(read_bytes(args.manifest,1024*1024)),args.expect_snapshot,args.observed_at)
+        elif args.command == 'withdraw-source': result = collection.withdraw_source(json.loads(read_bytes(args.manifest, MAX_BATCH_BYTES)),args.expect_snapshot,args.observed_at)
         elif args.command == 'propose': result = collection.proposals()
-        elif args.command == 'import-batch': result = collection.ingest(json.loads(read_bytes(args.file, 32 * 1024 * 1024)))
-        elif args.command == 'import-graph-page': result = graph_page(collection, json.loads(read_bytes(args.file, 32 * 1024 * 1024)))
+        elif args.command == 'import-batch': result = collection.ingest(json.loads(read_bytes(args.file, MAX_BATCH_BYTES)))
+        elif args.command == 'import-graph-page': result = graph_page(collection, json.loads(read_bytes(args.file, MAX_BATCH_BYTES)))
         elif args.command == 'import-browser-download':
             result = import_browser_download(collection, args.file, args.source_url, args.captured_at,
                                              optional_python=args.optional_python)
