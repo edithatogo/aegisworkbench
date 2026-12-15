@@ -5,7 +5,7 @@ event-log export; it does not own shared search, source acquisition or execution
 
 - [Track and acceptance map](tracks.md)
 - [Execution evidence](verification.md)
-- [Process Intelligence review, 15 December 2026](../../../conductor/tracks/process_intelligence_20261215/index.md)
+- [Process Intelligence review, 15 December 2026](../../../conductor/archive/process_intelligence_20261215/index.md)
 - [Capabilities and provider pins](../capabilities.json)
 - [Input fixture](../fixtures/synthetic.json)
 

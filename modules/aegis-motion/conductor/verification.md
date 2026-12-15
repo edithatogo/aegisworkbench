@@ -366,7 +366,7 @@ its lock together and reinstate the original security hold if it regresses.
 
 The 9 December continuation through `f0a8d58` and the bridge update
 `9100f06` are ancestors of Workbench `c6a4a56` on main. The local review
-started at `e44be3f`. [Review fixes](../../../conductor/tracks/process_intelligence_20261215/review.md)
+started at `e44be3f`. [Review fixes](../../../conductor/archive/process_intelligence_20261215/review.md)
 landed locally in `fd20044`. The tested Motion tree at Workbench `dbbd2c6`
 was `5bbafdfc3b94aaacf55f74e9d367cb51e2c224da`.
 

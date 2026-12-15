@@ -12,7 +12,7 @@
 - [x] Reject malformed ActivityWatch event, timestamp and AFK data types through structured CLI errors before creating outputs.
 - [x] Explicit SHA256-gated Mailweft subprocess route; synthetic transport only.
 - [x] Synthetic end-to-end and negative tests; exact results in verification.md.
-- [x] [Process Intelligence review](../../../conductor/tracks/process_intelligence_20261215/index.md) completed locally. Tests cover prior cutoffs, changed source intervals, reviewed gaps, tied completions, alternate endings, XES declarations, typed OCEL paths and explicit usage attribution.
+- [x] [Process Intelligence review](../../../conductor/archive/process_intelligence_20261215/index.md) completed locally. Tests cover prior cutoffs, changed source intervals, reviewed gaps, tied completions, alternate endings, XES declarations, typed OCEL paths and explicit usage attribution.
 
 ## Remaining execution
 

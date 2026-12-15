@@ -224,7 +224,7 @@ The first combined candidate `7c3e519045dda95a3e92ba99c518bba4f026675a` passed a
 ## Process Intelligence, 15 December 2026
 
 The original Motion continuation reached main through PR #146. The
-[local review](./tracks/process_intelligence_20261215/review.md) covers
+[local review](./archive/process_intelligence_20261215/review.md) covers
 recording and late observations, review of temporal candidates, Petri-net
 alignment, XES and OCEL exchange, explicit costing and the Kairos handoff.
 The locked Rust4PM 0.7.1 bridge now passes the selected XML and SQLite

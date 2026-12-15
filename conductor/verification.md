@@ -894,7 +894,7 @@ refused a changed journal prefix before issuing a new digest.
 
 ## Process Intelligence, 15 December 2026
 
-The [review](./tracks/process_intelligence_20261215/review.md) records the
+The [review](./archive/process_intelligence_20261215/review.md) records the
 fixes in `fd20044` on top of `e44be3f`. On clean `dbbd2c60aa482dedd690f2555ba946859964225b`
 the repository Python 3.15.3 interpreter passed `workbench.py verify` and
 the root `python -B -m unittest discover -s tests -v` suite. All 73 runnable
