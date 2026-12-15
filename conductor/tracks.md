@@ -5,4 +5,4 @@ for suite milestones and the [Conductor index](./index.md) for module plans.
 
 - [~] **Track: Accessibility statement**
   *Link: [./tracks/accessibility_statement_20261129/index.md](./tracks/accessibility_statement_20261129/index.md)*
-  *Status: Statement received on main. Acceptance evidence remains open in the plan.*
+  *Status: Reconciling the published statement, historical checks and barrier reporting route at `0c651b3`.*
