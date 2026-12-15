@@ -862,12 +862,20 @@ def main(argv=None):
     if sys.version_info[:2] != (3, 15) or sys.version_info[:3] < (3, 15, 2):
         print(json.dumps({'error': 'python_3_15_required', 'minimum': '3.15.2'}), file=sys.stderr)
         return 2
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # The same Archive-owned fixed workflow is available without suite services.
+    # It needs no data-root or collection because transcripts are never indexed.
+    if argv[:1] == ['dictate']:
+        if not verify()['ok']:
+            raise ValueError('suite_integrity_failed')
+        return archive_import('dictation_server').main(argv[1:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data-root', default=os.environ.get('AEGIS_DATA_ROOT', str(Path.home() / '.aegis-workbench')))
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('capabilities')
     commands.add_parser('verify')
     commands.add_parser('doctor')
+    commands.add_parser('dictate', help='Run attended non-agentic dictation; use dictate --help for options')
     maintenance = commands.add_parser('maintain')
     maintenance.add_argument('--cloud-event', action='store_true')
     maintenance.add_argument('--repair-derived',action='store_true')
