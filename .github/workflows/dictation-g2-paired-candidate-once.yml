@@ -1,0 +1,22 @@
+name: G2 paired Windows evaluation candidate once
+on:
+  push:
+    branches: [ops/dictation-g2-paired-candidate-20261215]
+    paths: [.github/workflows/dictation-g2-paired-candidate-once.yml]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: >-
+      github.repository == 'edithatogo/aegisworkbench' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/ops/dictation-g2-paired-candidate-20261215' &&
+      github.event.before == 'd28a76115657f75fff59216f902a1329c5766cb4' &&
+      github.run_attempt == 1 &&
+      !github.event.deleted && !github.event.forced
+    uses: edithatogo/aegisworkbench/.github/workflows/dictation-qualification.yml@d28a76115657f75fff59216f902a1329c5766cb4
+    with:
+      expected_revision: d28a76115657f75fff59216f902a1329c5766cb4
+      retain_windows_candidate: true
+      candidate_model: whisper-turbo-q8
+      candidate_cpu_profile: windows-dispatch
