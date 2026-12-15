@@ -16,6 +16,7 @@
     "id": "handy-computer/whisper-tiny.en-gguf",
     "revision": "9dd46e00ef0577e354e658c07b3ac5580e9cd211",
     "license": "Apache-2.0",
+    "upstream_license": "MIT",
     "language": "en",
     "timestamps": "segment",
     "qualification": "reference-smoke-only",
@@ -37,6 +38,12 @@
         "url": "https://huggingface.co/handy-computer/whisper-tiny.en-gguf/resolve/9dd46e00ef0577e354e658c07b3ac5580e9cd211/README.md",
         "sha256": "43f4e1299589accfd9d28282156a0d5739d694de9044b1c8ded26994b0f6b2ad",
         "bytes": 18006
+      },
+      "upstream_license": {
+        "filename": "WHISPER-UPSTREAM-LICENSE",
+        "url": "https://raw.githubusercontent.com/openai/whisper/86098128c0b4f24f0e2aa2994de830614b474227/LICENSE",
+        "sha256": "b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d",
+        "bytes": 1063
       }
     }
   },

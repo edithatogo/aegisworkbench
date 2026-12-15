@@ -136,7 +136,8 @@ def provision(destination, cmake="cmake", jobs=2, cache=None, model_id="referenc
             raise ValueError("Pinned tinyBLAS license text missing")
         (payload / "licenses/TINYBLAS-LICENSE.txt").write_text(tinyblas.split("\n\n", 1)[0] + "\n", encoding="utf-8")
         model_paths = {"model": payload / "models" / selected_model["artifacts"]["model"]["filename"],
-                       "license": payload / "licenses/MODEL-LICENSE", "card": payload / "licenses/MODEL-CARD.md"}
+                       "license": payload / "licenses/MODEL-LICENSE", "card": payload / "licenses/MODEL-CARD.md",
+                       "upstream_license": payload / "licenses/MODEL-UPSTREAM-LICENSE"}
         for role, pin in selected_model["artifacts"].items():
             shutil.copyfile(materialize(pin, work, cache), model_paths[role])
     files = {path.relative_to(destination).as_posix(): {"sha256": digest(path), "bytes": path.stat().st_size}

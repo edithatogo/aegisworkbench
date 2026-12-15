@@ -120,6 +120,12 @@ class TranscribeProvisionTests(unittest.TestCase):
                         path = destination / name
                         self.assertEqual(record, {"sha256": provider.digest(path), "bytes": path.stat().st_size})
                     self.assertIn("transcribe/licenses/MODEL-LICENSE", manifest["files"])
+                    self.assertEqual("transcribe/licenses/MODEL-UPSTREAM-LICENSE" in manifest["files"],
+                                     preset == "reference-tiny-en")
+                    if preset == "reference-tiny-en":
+                        self.assertEqual(manifest["model"]["upstream_license"], "MIT")
+                        self.assertTrue(any(pin["filename"] == "WHISPER-UPSTREAM-LICENSE"
+                                            for pin in manifest["provenance"]["downloads"]))
                     self.assertIn("transcribe/licenses/DR-WAV-LICENSE.txt", manifest["files"])
                     self.assertIn("-DTRANSCRIBE_BUILD_SHARED=OFF", calls[0])
                     self.assertIn("-DTRANSCRIBE_ENABLE_VALIDATION_HOOKS=OFF", calls[0])
