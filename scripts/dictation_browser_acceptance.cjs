@@ -65,16 +65,19 @@ async function main() {
   const args = argumentsFromCommandLine();
   if (!args) return;
   if (args.receipt) {
-    receiptPath = path.resolve(args.receipt);
-    const parent = await fs.realpath(path.dirname(receiptPath));
+    const candidate = path.resolve(args.receipt);
+    const parent = await fs.realpath(path.dirname(candidate));
     if (parent === root || parent.startsWith(root + path.sep)) throw Error('receipt_must_be_external');
+    receiptPath = candidate;
   }
   stage = 'fixture';
   const audio = await fs.realpath(args.audio);
   const manifest = await fs.realpath(args.manifest);
   const entrypoint = await fs.realpath(args.entrypoint || path.join(root, 'dictate.py'));
+  const audioSize = (await fs.stat(audio)).size;
+  assert(audioSize > 44 && audioSize <= 64 * 1024 * 1024);
   const audioBytes = await fs.readFile(audio);
-  assert(audioBytes.length > 44 && audioBytes.length <= 64 * 1024 * 1024);
+  assert.equal(audioBytes.length, audioSize);
   assert.equal(audioBytes.toString('ascii', 0, 4), 'RIFF');
   assert.equal(audioBytes.toString('ascii', 8, 12), 'WAVE');
   assert.equal(sha256(await fs.readFile(manifest)), args['expect-manifest']);
