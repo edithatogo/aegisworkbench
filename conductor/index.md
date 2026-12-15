@@ -27,6 +27,7 @@ integration, shared workflows and acceptance across the four modules.
 - [Archived Process Intelligence, 15 December 2026](./archive/process_intelligence_20261215/index.md)
 - [Archived Reviewed Automation, 15 December 2026](./archive/reviewed_automation_20261215/index.md)
 - [Archived Continuous Improvement, 15 December 2026](./archive/continuous_improvement_20261215/index.md)
+- [Archived Workbench distribution and release review, 15 December 2026](./archive/distribution_20261209/index.md)
 
 ## Module planning
 

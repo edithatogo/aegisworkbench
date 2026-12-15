@@ -70,7 +70,7 @@ The new test exercises real CLI paths using fictional inputs and temporary user-
 
 ### Distribution update, 15 December 2026
 
-For B01, B07, B08, B11 and J07, the [distribution review](./tracks/distribution_20261209/review.md)
+For B01, B07, B08, B11 and J07, the [distribution review](./archive/distribution_20261209/review.md)
 and [build record](./verification.md#distribution-and-release-review--15-december-2026)
 identify the tested packages. At `29fc1c1`, all five portable archives
 reproduced. Linux and macOS ARM64 ran the synthetic core. The earlier

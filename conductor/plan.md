@@ -279,7 +279,7 @@ and the older statistics provider's security review remain open.
 
 ## Distribution and release — 15 December 2026
 
-The [distribution review](./tracks/distribution_20261209/review.md) closes
+The [distribution review](./archive/distribution_20261209/review.md) closes
 local packaging work. The [verification ledger](./verification.md#distribution-and-release-review--15-december-2026)
 records two builds per target, the checked metadata and the available
 relocation results at `29fc1c1`. The candidate uses Python 3.15.3.

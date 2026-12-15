@@ -987,7 +987,7 @@ These scores are advisory. The selection and tool receipt is in
 
 ## Distribution and release review — 15 December 2026
 
-The [review](./tracks/distribution_20261209/review.md) compares the package
+The [review](./archive/distribution_20261209/review.md) compares the package
 implementation with `864a587`. Two read-only reviewers accepted `9bc3007`
 for local archive. One flagged a parent-relative path. At `29fc1c1` the
 actual CLI accepted `--package ../macos-arm64-a` and the reviewer confirmed
