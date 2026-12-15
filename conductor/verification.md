@@ -916,3 +916,71 @@ tests passed. [Forge verification](../modules/aegis-forge/conductor/verification
 records the sandbox fixture, prior hosted evidence and device limits.
 Revert the combined code and tests together if necessary. Preserve the
 ledger, plans and evidence of effects.
+
+## Continuous Improvement review — 15 December 2026
+
+The [review and fixes](./tracks/continuous_improvement_20261215/review.md)
+cover the work originally merged through PR 146. The starting revision was
+`712d18ec1fac376b088544ca27253332cf5e20ce`. Both read-only reviewers held
+closure on the original behavior and approved local archiving after reviewing
+`54c11d38b34a6641b37602a60597087b5a0330b4`. The integrator ran the tests.
+
+On macOS with repo-local CPython 3.15.3, the 12 existing tests passed before
+changes. The new fictional cases reproduced 30 failed assertions. All 19
+focused checks passed after the fixes, including legacy paired recall. At
+`8c4ac366555bd0c90a2aee8676e261354951d1c5` the suite verified all four module
+trees and ran 81 Workbench tests in 168.207 seconds. Eighty passed. The
+Windows command interpreter test skipped on macOS. The synthetic journey
+checked all five telemetry events, unchanged Knowledge and Forge databases,
+distinct evidence references and a review-only regression proposal.
+
+A 956-file source inventory verified before and after running the 19
+improvement tests from a moved export with the host interpreter. All passed.
+The relocated CLI reproduced the same frozen comparison and bound the
+proposal to the exported revision. The source archive SHA-256 was
+`3b70d04ffbabe245944fa93221a7c41f3c4e6b5738dff1917240535e7f5cd3fd`.
+This check covers the host-supplied runtime only.
+
+### Frozen public sample
+
+The saved 9 December SciFact report and both projections retained their
+recorded hashes. An independent check matched IDs, scores, recall and timings
+for all 78 labelled queries among 131 sampled queries for each method.
+
+| Method | Mean MRR@10 | Mean recall@10 | Median seconds |
+| --- | ---: | ---: | ---: |
+| Hybrid | 0.82628 | 0.94872 | 1.470 |
+| Reranked | 0.77250 | 0.96154 | 1.951 |
+
+Eighteen cases lost reciprocal rank. One of those also lost recall.
+The comparison retained `hold` and exited 2. Its only new field was
+`comparison.recall_change`. The proposal identified one benchmark review
+and disabled execution, remediation and automatic promotion. No inference
+was rerun. The sample cannot qualify a private workload, stance or answer
+correctness. Current platform, provider and hosted security checks remain
+separate from local acceptance.
+
+Private receipts live in
+`~/.aegis-workbench/evaluations/continuous-improvement-review-20261215/`.
+The comparison, proposal and projection audit SHA-256 values are respectively
+`f254ff006db62a4c9da6f968d317b15fcc2d383997e29c095659ff2964b38f8d`,
+`967db9de0d68ea849ed9c1991a983f232056e07c86d1c353349c2e8fe7f0e3d4` and
+`d7da7558aa3ef7d5421ddabd421f2102c545301f7c91af287e9926328c4857bb`.
+
+### Operator guide review
+
+The [operator guide](../docs/CONTINUOUS_IMPROVEMENT.md) was revised and
+catalogued locally on 15 December at `54c11d3`. The SHA-256 is
+`73d12188112e798c70d160ed94f15dbe36a89fb3e53471de65972b817e51b4ab`.
+This supersedes the 9 December editorial hold for the current guide.
+CiteWeft 0.1.0 detected no bibliography or citation callouts. Sourceright
+0.1.20 flagged 93 unsupported Markdown fragments with no source links.
+I checked selection flags, comparison decisions, data handling and review
+boundaries against the command parser, owner checks, CLI tests and saved
+results. The technical guide makes no scholarly citation claims. The
+AuthenText 3.2.0 review clarified maintenance options, evidence limits and
+the distinction between a hold and an input error. Textstat 0.7.13 with
+`en_AU` scored 611 words of body prose at 48.17 reading ease and grade 9.11.
+These scores are advisory. The selection and tool receipt is in
+`guide-checks.json`, SHA-256
+`14c87529b8201a924c2cf6e0601f6486c06daf51adec164865beba9434e0c632`.

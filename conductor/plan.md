@@ -250,23 +250,19 @@ destination providers, broader sandbox and process-tree controls, live
 browser and desktop workflows, and the managed Windows device. Generic
 commands cannot supply file-specific recovery evidence.
 
-## Continuous improvement continuation — 9 December 2026
+## Continuous improvement — 15 December 2026
 
-Owner: `codex/continuous-improvement-20261209`, based on the local reviewed
-automation branch and its unmerged ancestry. Work in progress: opt-in shared
-telemetry, exact-byte frozen benchmark comparisons with paired-case guards,
-and evidence-bound, one-repair-at-a-time proposals. Preserve the existing
-read-only defaults and Forge review boundary; no autonomous repair or promotion.
+The [local review](./tracks/continuous_improvement_20261215/review.md) covers
+selected telemetry, paired frozen comparisons and one-at-a-time proposals.
+The original work reached main in PR 146. The review fixes are local.
+The [operator guide](../docs/CONTINUOUS_IMPROVEMENT.md) now records the
+selection limits, failure handling and approval boundary.
 
-- [x] Reproduce and repair the retrieval comparator's masked per-case regression.
-- [x] Add selected, content-free telemetry from existing owner evidence and
-  produce bounded proposals without executing them.
-- [x] Test unchanged-data, stale-evidence, hold and cross-module contracts;
-  record source revision, rollback and remaining platform limits.
-- [ ] Qualify real operating workloads, native targets and the inherited
-  provider/security gates before promoting this local branch. The new guide's
-  AuthenText editorial check is also open because the maintained skill is not
-  available in this environment.
+The saved public sample still holds the reranker after 18 case regressions.
+Keep real-workload quality, target-device and provider qualification, hosted
+checks and security policy adoption open for release. The
+[verification ledger](./verification.md) records the test and guide editions.
+No automated collection, repair or promotion is enabled.
 
 ## 15 December 2026 — Integration of Archive and the six Workbench branches
 
