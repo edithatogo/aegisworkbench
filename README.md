@@ -20,6 +20,13 @@ Aegis Workbench is an open-source, local-first toolkit for capturing websites, f
 
 Use the modules independently or together. For example, preserve a source, find the evidence you need, document a process and review a proposed automation before running it.
 
+[**Aegis Dictate**](docs/DICTATION.md) is a focused Archive profile for local,
+non-agentic documentation transcription: import or record audio, review the
+original words and export your document. It uses `transcribe.cpp` without
+interpreting or generating note content. A separate portable profile excludes
+the suite's agent and automation components; model accuracy and target-device
+qualification are recorded separately.
+
 **Designed for researchers, archivists, analysts and developers** who want inspectable evidence and control over their local workflows.
 
 ## Status and scope

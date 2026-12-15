@@ -1,5 +1,22 @@
 # Modular workbench delivery
 
+## Documentation dictation — 15 December 2026
+
+The owner selected `transcribe.cpp` and authorised the prior reuse-first
+recommendations with a narrower purpose: transcribe documentation only, without
+interpretation, and supply a clearly non-agentic version. This supersedes any
+ambient-scribe proposal involving clinical reasoning, summarisation, coding or
+EHR writes for this workstream. Archive owns one shared adapter and provenance
+contract; Workbench delegates to it, and a separate distribution excludes agent,
+retrieval, automation and text-generation components. Existing portable runtime
+and loopback controls are reused.
+
+Implementation and verification are recorded in the
+[Archive-owned integration track](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/index.md).
+Source, real CPU smoke, browser and packaging checks are separate from actual
+managed-device and representative documentation-accuracy acceptance. No private
+audio or patient information is used for repository tests.
+
 User acceptance: “incorporate your recommendations”; reusable local search/GraphRAG, filesystem understanding, incremental mail/calendar management, event models/mining/root-cause options, existing solutions and standards, Ponytail, self-improvement/maintenance/healing, and submodules within a monorepo.
 
 ## Delivered locally
