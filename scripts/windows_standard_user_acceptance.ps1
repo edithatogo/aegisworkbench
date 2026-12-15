@@ -151,6 +151,9 @@ $scratch = Join-Path $stage 'scratch'
 $account = $null
 $process = $null
 $dictationResult = $null
+$startupObservation = @{scope='parent_observation_not_effective_access'; stage='not_started';
+    application_dacl_protected=$null; exact_sid_allow_read_execute=$null;
+    child_entrypoint_present=$null; child_entrypoint_sha256=$null; child_exit_code=$null}
 $completed = $false
 $failureStage = 'prepare'
 $summaryDestination = Join-Path $env:RUNNER_TEMP 'aegis-dictation-windows-standard-user.json'
@@ -207,14 +210,44 @@ try {
     & icacls.exe $scratch /grant:r "*${sid}:(OI)(CI)M" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Cannot grant the expected scratch-only access' }
 
+    # The exported application has its own private ACL from mkdir(0700).
+    # Give only the disposable account read and execute access to this copy.
+    & icacls.exe $application /grant:r "*${sid}:(OI)(CI)RX" /T /Q | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot grant read access to the staged Workbench export' }
+
     $credential = [PSCredential]::new("$env:COMPUTERNAME\$userName", $password)
     $script = Join-Path $application 'scripts/windows_standard_user_acceptance.ps1'
+    if ($Profile -eq 'dictation') {
+        $startupObservation.stage = 'parent_application_observation'
+        $acl = Get-Acl -LiteralPath $application
+        $startupObservation.application_dacl_protected = $acl.AreAccessRulesProtected
+        $rx = [Security.AccessControl.FileSystemRights]::ReadAndExecute
+        $startupObservation.exact_sid_allow_read_execute = @($acl.GetAccessRules(
+            $true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object {
+                $_.IdentityReference.Value -eq $sid -and $_.AccessControlType -eq 'Allow' -and
+                ($_.FileSystemRights -band $rx) -eq $rx -and
+                -not ($_.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly)
+            }).Count -gt 0
+        $startupObservation.child_entrypoint_present = Test-Path -LiteralPath $script -PathType Leaf
+        if ($startupObservation.child_entrypoint_present) {
+            $startupObservation.child_entrypoint_sha256 = (Get-FileHash -LiteralPath $script).Hash.ToLowerInvariant()
+        }
+        $startupObservation.stage = 'child_start_requested'
+    }
     $arguments = "-NoProfile -NonInteractive -File `"$script`" -Child -Profile $Profile -Stage `"$stage`" -Sid $sid -Revision $Revision"
     $failureStage = 'standard_user_child'
     $process = Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -ArgumentList $arguments -Credential $credential `
         -UseNewEnvironment -LoadUserProfile -WorkingDirectory $application -PassThru
+    if ($Profile -eq 'dictation') { $startupObservation.stage = 'child_process_created' }
     $timeout = if ($Profile -eq 'dictation') { 1200000 } else { 300000 }
-    if (-not $process.WaitForExit($timeout)) { throw 'Standard-user test timed out' }
+    if (-not $process.WaitForExit($timeout)) {
+        if ($Profile -eq 'dictation') { $startupObservation.stage = 'child_timed_out' }
+        throw 'Standard-user test timed out'
+    }
+    if ($Profile -eq 'dictation') {
+        $startupObservation.stage = 'child_exited'
+        $startupObservation.child_exit_code = $process.ExitCode
+    }
     if ($process.ExitCode -ne 0) {
         $failure = Join-Path $scratch 'failure.log'
         if (Test-Path -LiteralPath $failure) { Get-Content -LiteralPath $failure | Write-Host }
@@ -233,6 +266,7 @@ try {
             throw 'Dictate receipt identity mismatch'
         }
         $dictationResult = $result
+        $startupObservation.stage = 'child_receipt_verified'
     } else {
         $destination = Join-Path $env:RUNNER_TEMP 'aegis-windows-standard-user.json'
         $result | ConvertTo-Json | Set-Content -LiteralPath $destination
@@ -277,13 +311,14 @@ try {
                 scope='github_hosted_standard_user_public_fixture_software_only';
                 physical_microphone='not_evaluated'; managed_device_policy='not_evaluated'; domain_accuracy='not_evaluated'}
         }
+        $dictationResult.startup = $startupObservation
         $dictationResult.cleanup = if ($cleanupErrors.Count) { 'failed' } else { 'passed' }
         $dictationResult.status = if ($completed -and -not $cleanupErrors.Count) { 'passed' } else { 'failed' }
         if ($dictationResult.status -ne 'passed') {
             @{status='failed'; stage=$(if ($cleanupErrors.Count) { 'cleanup' } else { $failureStage });
-              child_stage=$childFailureStage;
+              child_stage=$childFailureStage; startup=$startupObservation;
               scope='github_hosted_standard_user_public_fixture_software_only'; source_commit=$Revision} |
-                ConvertTo-Json | Set-Content -LiteralPath $failureDestination -Encoding utf8
+                ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $failureDestination -Encoding utf8
         }
         # Publish success only after the disposable account, profile and stage are removed.
         $dictationResult | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $summaryDestination -Encoding utf8

@@ -1,6 +1,6 @@
 # T6 Actions implementation review — 15 December 2026
 
-Status: initial hosted execution and two Windows corrections independently reviewed; corrected hosted execution and final receiving checks pending.
+Status: initial Windows corrections verified; received Workbench integration reviewed; staging correction and final receiving checks pending.
 
 ## Scope
 
@@ -79,7 +79,8 @@ deliberately uses that trustee for private `0700` directories;
 The narrow correction recognizes it only when the actual owner is
 the expected user; unknown/broad trustees and inapplicable inherited-only
 entries remain refused. This changes the observer, not any application ACL.
-The corrected hosted execution is still required.
+The corrected hosted execution was required at this initial review; its later
+verified pass is recorded below.
 
 Independent reviewer `dictation_ui` recomputed all three descriptor hashes and
 approved the two-file correction. All 20 qualifier contract tests pass, including
@@ -91,7 +92,8 @@ the new evaluator tests. An isolated Git checkout with `core.autocrlf=true`
 reproduced the frozen plan, lock and notice byte mismatches. The correction
 forces LF only for the four pinned repository inputs; their original SHA-256
 values, lengths and verifier remain unchanged. It introduces no general EOL
-rewrite or hash normalization. Hosted Windows confirmation remains required.
+rewrite or hash normalization. The later integrated Windows module run below
+provides actual Windows confirmation.
 The actual four-entry attributes file passed the isolated checkout experiment;
 all 18 evaluator contract tests passed with the original plan and model pins.
 
@@ -129,6 +131,54 @@ the combined source requires fresh native/browser and standard-user
 qualification on the received runtime, plus a fresh central privacy receipt.
 The original four model measurements stay attached to `68eeb629`; a newer
 runtime or shared loader does not retroactively change that recorded identity.
+
+## Corrected and integrated execution
+
+Manual [run 49488292324](https://github.com/edithatogo/aegisworkbench/actions/runs/49488292324)
+qualified `b3f17e4b8428f3d641097d4b3b527cc29a97d83d` on Windows with Python
+3.15.2. Its actual standard-user token, all nine standard-user checks, all eight
+sandboxed-browser checks, unchanged inventory and parent cleanup passed. The
+artifact digest is `4200c9d615b4536a9d162b1772fa41c1841e800ef7f2e7322dac2e4feec97035`.
+This is historical repair evidence, not qualification of the newer runtime.
+
+The integrated source `9aa2abc20a1ecf73d696ecc5e91baefc74a9218a`, tree
+`64c30292fa6591471b902e3af379f3819692db62`, passed 170 root tests with one
+existing skip using the verified Python 3.15.3 interpreter. Archive passed
+405 Python tests with 15 capability skips, 19 station tests and 129 JavaScript
+tests; its identifier gate passed. The actual Windows module job in
+[run 49489342320](https://github.com/edithatogo/aegisworkbench/actions/runs/49489342320)
+passed 170 root tests with four platform skips, including all 18 evaluator
+cases. Its PR merge checkout has exactly the integrated candidate's tree.
+
+Integrated manual [run 49489821256](https://github.com/edithatogo/aegisworkbench/actions/runs/49489821256)
+passed the ordinary Windows native/browser and repeated-build checks on Python
+3.15.3. The extra standard-user child exited 64 before producing either a
+qualification or a catch-generated failure receipt. Parent cleanup passed.
+The failed artifact digest is
+`28da01207db152e7932d3d429bb1d412b9eaac79a8b5ee34fe25a0047289c755`.
+This attempt does not establish standard-user acceptance.
+
+The received exporter's `mkdir(mode=0o700)` gives the staged application a
+protected DACL. [CPython 3.15.3](https://github.com/python/cpython/blob/v3.15.3/Modules/posixmodule.c)
+uses SYSTEM, Administrators and Owner Rights for that directory; the harness's
+outer-stage read/execute grant cannot propagate
+through its protected boundary. This explains the startup failure as a
+source-backed inference: the failed run did not retain the application DACL or
+child startup stderr. The separate Workbench integrator's exact correction at
+`e528d263bba3b9c829b71b46b8d69d269d6d4bc4` is reused with its Git history:
+it explicitly grants only the disposable account read/execute access to that
+staged application. The private exporter and the child's write-refusal probes
+remain unchanged.
+The corrected hosted run must establish whether this resolves the observed
+failure; source inspection alone is not a passing result.
+
+Independent reviewer `dictation_ui` and root approved that reused correction
+and the small Dictate-only startup observation. It records protected-DACL
+state, an applicable exact-SID read/execute Allow, entrypoint presence/hash,
+startup stage and child exit code. These parent observations do not claim
+effective access. A failed launch or timeout still fails; successful cleanup
+remains mandatory. Six preflight and 20 qualifier tests pass on Python 3.15.3.
+The actual PowerShell parser and combined standard-user run remain required.
 
 The Windows receipt measures the tested scratch roots and CLI export DACLs and
 declared native imports. It does not claim transient-file or browser-download
