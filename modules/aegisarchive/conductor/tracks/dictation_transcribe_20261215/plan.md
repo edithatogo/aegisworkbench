@@ -10,7 +10,7 @@ The owner's 15 December 2026 instruction accepts the previously discussed design
   - **Verify**: `python3.15 -B -m unittest portable.test_transcription portable.test_intelligence` from Archive; expected exit 0.
   - **Done when**: meaningful fake-provider boundary checks and existing adapter tests pass, including partial-output errors and immutable input handling.
   - **Do not**: load a text-generation model, invent confidence, interpret content, install runtime packages or change existing native workflow pins.
-- [ ] T2 Pin and provision the selected native provider. *(AC2)*
+- [x] T2 Pin and provision the selected native provider. *(AC2)*
   - **Files**: `portable/provision_transcribe.py`, `portable/transcribe-lock.json`, `portable/test_provision_transcribe.py`.
   - **Change**: Reuse existing provisioning helpers to stage a CPU transcribe.cpp executable, exact model and complete notices/inventory. Reference model is a software smoke baseline, not documentation quality approval.
   - **Verify**: `python3.15 -B -m unittest portable.test_provision_transcribe`; native fixture command and hashes retained in evidence; expected exit 0.

@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "engine": {
+    "name": "transcribe.cpp",
+    "version": "0.6.0",
+    "revision": "fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
+    "license": "MIT",
+    "source": {
+      "filename": "transcribe-fcdf11ce393741db1bf7a84c9d3b6d74c6684866.tar.gz",
+      "url": "https://api.github.com/repos/handy-computer/transcribe.cpp/tarball/fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
+      "sha256": "cffd448a8f81a61e1d094f07af56d09cca78b3fdc0242b60b4e10147d7768323",
+      "bytes": 54204664
+    }
+  },
+  "model": {
+    "id": "handy-computer/whisper-tiny.en-gguf",
+    "revision": "9dd46e00ef0577e354e658c07b3ac5580e9cd211",
+    "license": "Apache-2.0",
+    "language": "en",
+    "timestamps": "segment",
+    "qualification": "reference-smoke-only",
+    "artifacts": {
+      "model": {
+        "filename": "whisper-tiny.en-Q8_0.gguf",
+        "url": "https://huggingface.co/handy-computer/whisper-tiny.en-gguf/resolve/9dd46e00ef0577e354e658c07b3ac5580e9cd211/whisper-tiny.en-Q8_0.gguf",
+        "sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
+        "bytes": 45904544
+      },
+      "license": {
+        "filename": "LICENSE",
+        "url": "https://huggingface.co/handy-computer/whisper-tiny.en-gguf/resolve/9dd46e00ef0577e354e658c07b3ac5580e9cd211/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "bytes": 11358
+      },
+      "card": {
+        "filename": "README.md",
+        "url": "https://huggingface.co/handy-computer/whisper-tiny.en-gguf/resolve/9dd46e00ef0577e354e658c07b3ac5580e9cd211/README.md",
+        "sha256": "43f4e1299589accfd9d28282156a0d5739d694de9044b1c8ded26994b0f6b2ad",
+        "bytes": 18006
+      }
+    }
+  },
+  "models": {
+    "whisper-turbo-q8": {
+      "id": "handy-computer/whisper-large-v3-turbo-gguf",
+      "revision": "18ada752005f5fddef499256f9a458d0b37a203a",
+      "license": "MIT",
+      "language": "en",
+      "multilingual": true,
+      "timestamps": "segment",
+      "qualification": "accuracy-candidate-unqualified",
+      "artifacts": {
+        "model": {
+          "filename": "whisper-large-v3-turbo-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf/resolve/18ada752005f5fddef499256f9a458d0b37a203a/whisper-large-v3-turbo-Q8_0.gguf",
+          "sha256": "257aa7ec9121c22c167d5e2c49e3e76b4ba0e6e27ebc13074eba0a80f8190220",
+          "bytes": 886381728
+        },
+        "license": {
+          "filename": "LICENSE",
+          "url": "https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf/resolve/18ada752005f5fddef499256f9a458d0b37a203a/LICENSE",
+          "sha256": "b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d",
+          "bytes": 1063
+        },
+        "card": {
+          "filename": "README.md",
+          "url": "https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf/resolve/18ada752005f5fddef499256f9a458d0b37a203a/README.md",
+          "sha256": "06ef084fe71bc62a50eb73976dd8da0e2951a664b97b6f8648ba64bf657be12b",
+          "bytes": 28028
+        }
+      }
+    }
+  }
+}
