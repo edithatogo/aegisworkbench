@@ -93,7 +93,7 @@ back to a cloud endpoint or another model.
 | Preparation preset | Intended use | Acceptance |
 | --- | --- | --- |
 | `reference-tiny-en` | Small English Q8 software smoke fixture | Actual Linux inference exercised; not approved for clinical accuracy |
-| `whisper-turbo-q8` | Larger Whisper large-v3-turbo Q8 candidate, about 886 MB | Immutable weights, card and licence pinned; quality and device acceptance still required |
+| `whisper-turbo-q8` | Larger Whisper large-v3-turbo Q8 candidate, about 886 MB | Actual Linux inference and a small synthetic diagnostic completed; clinical accuracy remains unqualified |
 
 Use `portable/provision_transcribe.py --model PRESET` on the preparation machine
 to choose the recipe. The default is the small software reference. It is not a
@@ -149,6 +149,53 @@ Whisper adapter remains available only for explicitly selected older manifests
 and their qualification fixtures. New Dictate manifests use `transcribe.cpp`;
 failed new-provider calls never fall back to that legacy path.
 
+## Model qualification evidence
+
+The [model evaluation receipt](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/model-evaluation.json)
+records actual inference with both pinned models. A small diagnostic used the
+[Modulate synthetic medical dictation dataset](https://huggingface.co/datasets/modulate/synthetic-medical-dictation/tree/0afca5e072c2e9d22d1a2f0e7993f3040d0ee7b4),
+attributed to Modulate and Angel Carrillo-Bermejo. The publisher declares fictional
+scripts and synthesized voices; data is CC-BY-4.0 and scoring code is Apache-2.0.
+No patient recording was used.
+
+The selection rule, input hashes, model hashes and settings were frozen before
+inference. Two complete fast-speech procedure recordings totalled 78.65 seconds
+and contained 42 publisher labels. They were selected in note order subject to
+an 80-second processing budget. Both models used two CPU threads, English,
+segment timestamps, no prompt, no formatting and no retry. The publisher's
+term scorer ran unchanged.
+
+| Model | Publisher term matches | Adapter time for 78.65 seconds of audio |
+| --- | --- | --- |
+| Reference tiny English | 24 / 42 | 11.21 seconds |
+| Whisper turbo Q8 | 30 / 42 | 333.56 seconds |
+
+These are descriptive term-recall counts from two deliberately short synthetic
+recordings, not word-accuracy percentages or a representative clinical benchmark.
+The larger model also took 79.05 seconds for the separate 11-second public smoke
+recording on this two-thread CPU configuration. These timings do not establish
+real-time operation or predict another workstation's speed.
+
+The saved-text audit found that both models differed from all four reference
+drug-name spellings. Both retained the two literal negation markers; misspelt
+finding names explain several complete negated-phrase misses, so those misses
+are not automatically polarity reversals. Several numeric-label misses reflected
+digit grouping, separators or number/unit spacing. Neither the raw outputs nor
+the accepted forms were changed to improve scores. A term hit can also occur in
+the wrong location, and recall does not assess every added statement or wrong
+association. The source audio was not independently adjudicated, so this text
+comparison cannot uniquely attribute a discrepancy to ASR versus synthesized
+pronunciation.
+
+Keep tiny as a software reference and turbo as an unqualified accuracy candidate.
+The final acceptance corpus should contain authorised fictional dictation by
+intended users on their actual microphones, including accents, corrections,
+spelled identifiers, medication names and specialty notation. Freeze scripts,
+recordings, reference adjudication, settings and acceptance criteria before the
+test. Measure raw critical errors and correction time alongside normalised WER.
+Reuse upstream scoring tools; do not treat variants of the same script as
+independent observations. No WER or confidence interval was calculated here.
+
 ## Privacy and retention
 
 The browser retains the current recording and draft in memory, without local
@@ -181,13 +228,20 @@ repeated package builds and unchanged post-run inventory. Skips and unavailable
 browser/device evidence remain explicit; current hosted checks are on
 [PR 147](https://github.com/edithatogo/aegisworkbench/pull/147).
 
-The prepared real-browser runner is `scripts/dictation_browser_acceptance.cjs`;
+The real-browser runner is `scripts/dictation_browser_acceptance.cjs`;
 its `--help` lists explicit fixture, manifest, interpreter and browser inputs. It
 reuses the existing Playwright development dependency, keeps the browser sandbox
 enabled, blocks non-loopback navigation and records hashes/counts without audio
-or transcript content. The current environment lacked a usable Chromium binary
-and its browser download was refused, so no rendered-browser or actual microphone
-pass is claimed here. Local authenticated HTTP and native CLI checks are separate.
+or transcript content. A separate hosted matrix now builds the actual native
+engine and standalone profile and invokes this runner against the relocated
+package. Its first run passed Windows AMD64 and macOS arm64, including all eight
+browser checks and unchanged package inventory. Linux native inference passed;
+the initial browser launch failed and is retained as failed evidence while its
+temporary-path handling is repaired. Current results are recorded in
+[the hosted receipts](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/hosted-qualification.json)
+and PR checks. Synthetic microphone capture does not establish physical-microphone
+or managed-workstation acceptance. The original local browser binary/download
+blocker remains a historical observation, not a claim about the hosted results.
 
 Before routine clinic use, evaluate authorised, independently transcribed
 recordings on the actual target devices. Freeze the recordings, reference labels,
@@ -200,7 +254,7 @@ microphone conditions, omissions/hallucinations, correction time and clinician
 acceptability. Thresholds and acceptance require the deployment owner's decision;
 the public smoke test establishes software operation only.
 
-Actual managed Windows/macOS execution, microphone policy, external egress denial,
+Actual managed-workstation execution, physical microphone policy, external egress denial,
 representative documentation accuracy and release acceptance remain separate
 gates. The Linux reference binary built here needs GLIBC 2.36; it is not a
 universal Linux binary. No release or patient-data processing is implied by a

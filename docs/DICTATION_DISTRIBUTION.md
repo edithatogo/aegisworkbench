@@ -124,3 +124,38 @@ served authenticated status and page responses, and left all 1,853 inventory
 files unchanged. This test used the tiny English reference model. The native
 executable requires GLIBC 2.36. These results qualify this Linux software path;
 they do not qualify clinical accuracy, rendered browser behavior or other hosts.
+
+## Hosted native and browser qualification
+
+The dedicated `dictation-qualification.yml` workflow reuses the same preparer and
+builder on Linux, macOS and Windows. It checks two identical archives, extracts
+the real package into a path containing spaces, invokes its bundled interpreter
+and launcher, and exercises the browser against that package. The only recording
+accepted by `scripts/qualify_dictation.py` is the exact pinned upstream public
+fixture. Browser capture uses a synthetic input device. No application installer,
+model download or system Python is needed by the extracted candidate.
+
+The [hosted receipt index](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/hosted-qualification.json)
+binds the source revision, run, target, model and artifact hashes. The first
+Windows AMD64 and macOS arm64 runs passed. The first Linux run passed packaging
+and native transcription but failed browser launch; retain that distinction
+until the repaired job provides its own evidence. A package remains a software
+candidate, with physical-device policy, domain accuracy and release acceptance
+still separate.
+
+On a prepared development machine, the same check is available explicitly:
+
+```bash
+python3.15 -I -B scripts/qualify_dictation.py \
+  --archive /packages/dictate-linux.tar.gz \
+  --expect-archive REVIEWED_ARCHIVE_SHA256 \
+  --expect-manifest REVIEWED_PACKAGE_MANIFEST_SHA256 \
+  --browser-channel chrome \
+  --output /receipts/dictation-qualification.json
+```
+
+This verification command needs the existing Playwright development dependency
+and a sandbox-capable browser. Those are test-machine requirements, not new
+dependencies in the standalone application. It reuses the package extractor,
+Windows launcher quoting and browser acceptance runner. Failure receipts preserve
+their completed stages and remain failed if browser or scratch cleanup fails.
