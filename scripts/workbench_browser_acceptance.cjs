@@ -61,9 +61,10 @@ async function main(){
         stage='sandboxed browser launch';
         browser=await chromium.launch({headless:true,chromiumSandbox:true,channel:process.env.AEGIS_BROWSER_CHANNEL||undefined});
         const context=await browser.newContext({viewport:{width:1024,height:760},serviceWorkers:'block'});
-        let blocked=0,errors=0;
-        await context.route('**/*',route=>{
+        let blocked=0,errors=0,apiHold;
+        await context.route('**/*',async route=>{
             if(new URL(route.request().url()).origin!==origin){blocked++;observed.blocked_requests++;return route.abort();}
+            if(apiHold&&route.request().url()===origin+'/api')await apiHold.promise;
             return route.continue();
         });
         page=await context.newPage();
@@ -105,8 +106,21 @@ async function main(){
         assert.equal(new URL(page.url()).hash,'');
         stage='grounded context input';
         await page.locator('#query').fill('water');
-        stage='grounded context submission';
-        await click('Grounded context');
+        stage='grounded context keyboard submission';
+        const grounded=button('Grounded context'),before=observed.api_requests;
+        await grounded.focus();
+        apiHold=Promise.withResolvers();
+        try{
+            await page.keyboard.press('Enter');
+            assert.equal(await result.getAttribute('aria-busy'),'true');
+            assert.equal(await grounded.getAttribute('aria-disabled'),'true');
+            assert.equal(await grounded.evaluate(node=>node===document.activeElement),true);
+            await page.keyboard.press('Enter');
+        }finally{apiHold.resolve();apiHold=undefined;}
+        await done();
+        assert.equal(observed.api_requests,before+1);
+        assert.equal(await grounded.getAttribute('aria-disabled'),null);
+        assert.equal(await grounded.evaluate(node=>node===document.activeElement),true);
         stage='grounded context result';
         await heading('Water report').waitFor();
         stage='Archive search and keyboard navigation';

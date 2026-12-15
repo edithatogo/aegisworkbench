@@ -1168,3 +1168,27 @@ caught changed line endings in the standalone Archive export. With
 plan, notice and runtime lock. The Archive licence also changed in both
 exports. Pin LF in Archive itself and compare all four files in both exports
 with their committed Git blobs, independently of checkout line endings.
+
+## Keyboard focus during requests, 15 December 2026
+
+At [4b70cf8](https://github.com/edithatogo/aegisworkbench/commit/4b70cf8671d2cbc76fd4b073c3b0c6d78218b15d),
+pressing Enter on Grounded context returned the cited record but moved
+keyboard focus to the page body. Native disabling removed focus during
+the request. Keep the focused action in the tab order and expose its
+temporary unavailable state with `aria-disabled`. The shared busy check
+continues to reject repeat activation. Unavailable actions retain native
+disabling. Avoid moving focus back if the user has already moved on.
+
+The local reproduction failed before the change and passed afterwards
+for Grounded context and both refresh buttons. The browser acceptance
+case holds the first request, presses Enter twice, checks the request
+count and checks focus during and after completion. Reverting this change
+restores the previous focus loss. Full assistive technology review and
+release approval remain open.
+
+On 16 December the [hosted browser run](https://github.com/edithatogo/aegisworkbench/actions/runs/49559172805)
+reported that the request was already handled. The keyboard regression
+used a second route over the existing context guard. The guard now pauses
+the loopback API request itself, after blocking external destinations.
+The test still requires one request for two Enter presses and verifies
+focus while busy and on completion.
