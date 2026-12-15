@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "attribution": "Modulate; Angel Carrillo-Bermejo",
+  "dataset": "modulate/synthetic-medical-dictation",
+  "dataset_revision": "0afca5e072c2e9d22d1a2f0e7993f3040d0ee7b4",
+  "data_license": "CC-BY-4.0",
+  "data_license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "scorer_license": "Apache-2.0",
+  "scorer_license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+  "source_card_url": "https://huggingface.co/datasets/modulate/synthetic-medical-dictation/blob/0afca5e072c2e9d22d1a2f0e7993f3040d0ee7b4/README.md",
+  "publisher_description": "Fully synthetic text-to-speech voices with fictional names and numbers; no real patient recordings.",
+  "alterations": "Selected two complete clean recordings and canonicalized row metadata; audio, publisher scripts/terms and upstream scorer remain unchanged.",
+  "interpretation": "A bounded diagnostic of previously untested script families in this project; not representative clinical accuracy or independent audible-reference adjudication."
+}

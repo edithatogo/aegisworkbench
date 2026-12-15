@@ -196,6 +196,28 @@ test. Measure raw critical errors and correction time alongside normalised WER.
 Reuse upstream scoring tools; do not treat variants of the same script as
 independent observations. No WER or confidence interval was calculated here.
 
+### Repeatable hosted diagnostic
+
+The existing GitHub Actions qualification workflow also offers an explicitly
+selected, bounded two-model diagnostic. Its
+[frozen evaluation plan](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/ci-evaluation-plan.json)
+pins a separate subset of the same public fictional dataset, the original scorer,
+model identities, input hashes and settings. The two previously untested script
+families are both dental notes with synthesized American voices: 90.425 seconds
+and 40 publisher term labels in total. Each case runs once per model, with no
+alternate transcription attempt or edited accepted forms. This extends the
+software evidence; it does not replace the earlier diagnostic or qualify a model
+for clinic use.
+
+The evaluation artifact retains the public input provenance and notices, raw
+provider outputs, unchanged publisher scores and a summary of completed stages,
+hashes and timing. Incomplete or failed inference remains a failed run. A completed
+measurement has no clinical pass threshold: the term counts do not measure every
+wrong dose, added statement, lost negation or association. There is no input for
+patient recordings. See
+[running the hosted checks](DICTATION_DISTRIBUTION.md#run-the-additional-hosted-checks)
+for the manual options and exact-source binding.
+
 ## Privacy and retention
 
 The application keeps the current recording and draft in the browser session,
@@ -254,6 +276,17 @@ recorded alongside the successful workflow. Exact results are in
 and PR checks. Synthetic microphone capture does not establish physical-microphone
 or managed-workstation acceptance. The original local browser binary/download
 blocker remains a historical observation, not a claim about the hosted results.
+
+An optional, manually dispatched Windows check exercises that same prepared
+package under a temporary standard-user account on a disposable GitHub-hosted
+runner. It records the actual account/token, temporary and export access controls,
+and native declared imports, and verifies cleanup before reporting success. The
+access-control observations cover the tested scratch roots and CLI export; they
+do not inspect transient audio files or browser downloads. This
+is a hosted Windows observation; it does not establish the intended clinic
+workstation's policies or complete transitive native dependency closure. The
+public diagnostic and standard-user options are disabled by default and retain
+their own failures and scope alongside the ordinary three-platform receipts.
 
 Before routine clinic use, evaluate authorised, independently transcribed
 recordings on the actual target devices. Freeze the recordings, reference labels,

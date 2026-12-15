@@ -55,6 +55,117 @@ class QualificationReceiptTests(unittest.TestCase):
                 qualify.check_transcript(self.document, 'a' * 64, 'b' * 64)
 
 
+class WindowsObservationTests(unittest.TestCase):
+    sid = 'S-1-5-21-1-2-3-1001'
+
+    def token(self):
+        return {'platform': 'Windows', 'identity_sid': self.sid,
+                'windows_standard_user': 'candidate_non_admin', 'admin_membership': False,
+                'elevated_admin': False, 'medium_integrity': True}
+
+    def acl(self):
+        rule = {'sid': self.sid, 'access': 'Allow', 'rights': 197055,
+                'inherited': True, 'inherit_only': False}
+        return {'identity_sid': self.sid, 'paths': [{'label': 'cli_export', 'owner_sid': self.sid,
+                'protected': False, 'sddl': 'synthetic descriptor', 'rules': [rule]}]}
+
+    def test_standard_user_check_binds_identity_and_all_token_observations(self):
+        qualify.require_standard_user(self.token(), self.sid)
+        for key, value in [('identity_sid', self.sid + '0'), ('platform', 'Linux'),
+                           ('admin_membership', True), ('admin_membership', None),
+                           ('elevated_admin', True), ('medium_integrity', False),
+                           ('windows_standard_user', 'not_established')]:
+            with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, 'token_not_established'):
+                qualify.require_standard_user(self.token() | {key: value}, self.sid)
+
+    def test_private_inherited_acl_observation_keeps_its_limits(self):
+        result = qualify.summarize_windows_acls(self.acl(), ['cli_export'], self.sid)
+        self.assertIs(result['private_dacl'], True)
+        self.assertIs(result['targets'][0]['protected'], False)
+        self.assertEqual(result['targets'][0]['rules'][0]['principal'], 'current_user')
+        self.assertEqual(result['transient_audio_file_dacls'], 'not_observed')
+        self.assertEqual(result['effective_access_matrix'], 'not_evaluated')
+        self.assertNotIn(self.sid, json.dumps(result))
+
+    def test_broad_allow_acl_or_unknown_owner_is_not_private(self):
+        for mutation in ('allow_everyone', 'owner', 'no_user_access'):
+            observed = self.acl()
+            path = observed['paths'][0]
+            if mutation == 'allow_everyone':
+                path['rules'].append(path['rules'][0] | {'sid': 'S-1-1-0'})
+            elif mutation == 'owner':
+                path['owner_sid'] = 'S-1-1-0'
+            else:
+                path['rules'][0]['inherit_only'] = True
+            with self.subTest(mutation=mutation):
+                self.assertIs(qualify.summarize_windows_acls(observed, ['cli_export'], self.sid)['private_dacl'], False)
+
+    def test_acl_receipt_cannot_substitute_identity_missing_target_or_empty_dacl(self):
+        for mutation in ('identity', 'target', 'empty', 'duplicate'):
+            observed = self.acl()
+            if mutation == 'identity':
+                observed['identity_sid'] = self.sid + '0'
+            elif mutation == 'target':
+                observed['paths'][0]['label'] = 'other_file'
+            elif mutation == 'empty':
+                observed['paths'][0]['rules'] = []
+            else:
+                observed['paths'].append(copy.deepcopy(observed['paths'][0]))
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                qualify.summarize_windows_acls(observed, ['cli_export'], self.sid)
+
+    def test_dumpbin_requires_actual_dependency_section_and_does_not_parse_paths(self):
+        output = ('Dump of file C:\\not_an_import.dll\r\n\r\n'
+                  '  Image has the following dependencies:\r\n\r\n'
+                  '    KERNEL32.dll\r\n    api-ms-win-crt-runtime-l1-1-0.dll\r\n'
+                  '    kernel32.DLL\r\n\r\n  Summary\r\n')
+        self.assertEqual(qualify.declared_dll_imports(output),
+                         ['api-ms-win-crt-runtime-l1-1-0.dll', 'kernel32.dll'])
+        for invalid in ('KERNEL32.dll', 'error: missing image',
+                        'Image has the following dependencies:\n  not_a_library'):
+            with self.subTest(output=invalid), self.assertRaises(ValueError):
+                qualify.declared_dll_imports(invalid)
+
+    def test_import_observation_binds_actual_tool_and_native_bytes_without_claiming_closure(self):
+        stdout = b'  Image has the following dependencies:\r\n    KERNEL32.dll\r\n'
+        with tempfile.TemporaryDirectory() as directory:
+            native, tool = Path(directory) / 'native.exe', Path(directory) / 'dumpbin.exe'
+            native.write_bytes(b'synthetic native'); tool.write_bytes(b'synthetic inspection tool')
+            process = SimpleNamespace(returncode=0, stdout=stdout)
+            with patch.object(qualify.subprocess, 'run', return_value=process) as launch:
+                result = qualify.observe_native_imports(native, tool, {})
+            self.assertEqual(result['executable_sha256'], hashlib.sha256(native.read_bytes()).hexdigest())
+            self.assertEqual(result['tool_sha256'], hashlib.sha256(tool.read_bytes()).hexdigest())
+            self.assertEqual(result['stdout_sha256'], hashlib.sha256(stdout).hexdigest())
+            self.assertEqual(result['dependency_closure'], 'not_established')
+            self.assertEqual(launch.call_args.kwargs['env']['VSLANG'], '1033')
+
+            def mutate(*_args, **_kwargs):
+                native.write_bytes(b'changed during observation')
+                return process
+
+            with patch.object(qualify.subprocess, 'run', side_effect=mutate), \
+                    self.assertRaisesRegex(ValueError, 'input_changed'):
+                qualify.observe_native_imports(native, tool, {})
+
+    def test_explicit_windows_profile_refuses_non_windows_and_retains_failed_scope(self):
+        with tempfile.TemporaryDirectory() as directory:
+            archive, output = Path(directory) / 'synthetic.zip', Path(directory) / 'receipt.json'
+            archive.write_bytes(b'synthetic archive')
+            with patch.object(qualify, 'os', SimpleNamespace(name='posix')), \
+                    patch.object(qualify.bundle.portable.archive_packaging, 'extract') as extract, \
+                    self.assertRaisesRegex(ValueError, 'profile_inputs_required'):
+                qualify.qualify(archive, hashlib.sha256(archive.read_bytes()).hexdigest(), 'a' * 64, output,
+                    node='synthetic-node', windows_standard_user=True, expected_user_sid=self.sid,
+                    source_revision='b' * 40, dumpbin='unused', audio='unused')
+            extract.assert_not_called()
+            result = json.loads(output.read_text(encoding='utf-8'))
+            self.assertEqual(result['scope'], qualify.STANDARD_USER_SCOPE)
+            self.assertEqual(result['status'], 'failed')
+            self.assertEqual(result['stage'], 'windows_standard_user_token')
+            self.assertEqual(result['physical_microphone'], 'not_evaluated')
+
+
 class QualificationFailureReceiptTests(unittest.TestCase):
     """Exercise failure bookkeeping with synthetic providers, never browser acceptance."""
 

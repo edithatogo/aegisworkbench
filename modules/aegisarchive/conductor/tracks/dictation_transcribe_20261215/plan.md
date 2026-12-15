@@ -34,8 +34,8 @@ The owner's 15 December 2026 instruction accepts the previously discussed design
   - **Verify**: Archive `python3.15 -B scripts/gate.py test` and `python3.15 -B scripts/gate.py leak`; root `python3.15 -B -m unittest discover -s tests`; `git diff --check`; expected exit 0, external failures recorded honestly.
   - **Done when**: review fixes are applied and exact source/test/provider/PR status is recorded without unsupported readiness claims.
   - **Do not**: release binaries, merge unrelated PRs, process private clinical audio or conceal pending device/quality gates.
-- [ ] T6 Qualify documentation accuracy and actual deployment devices. *(AC5, G2)*
-  - **Files**: this track's evidence and external qualified receipts; root `scripts/qualify_dictation.py`, `tests/test_qualify_dictation.py`, `.github/workflows/dictation-qualification.yml`, `scripts/dictation_browser_acceptance.cjs`, `docs/DICTATION.md`, `docs/DICTATION_DISTRIBUTION.md`; root and Archive track registries/backlog.
+- [~] T6 Qualify documentation accuracy and actual deployment devices. *(AC5, G2)*
+  - **Files**: this track's evidence, frozen CI evaluation plan and external qualified receipts; root `scripts/qualify_dictation.py`, `tests/test_qualify_dictation.py`, `scripts/windows_standard_user_acceptance.ps1`, `scripts/standard_user_preflight.py`, `tests/test_windows_standard_user.py`, `scripts/evaluate_dictation.py`, `tests/test_evaluate_dictation.py`, `.github/workflows/dictation-qualification.yml`, `scripts/dictation_browser_acceptance.cjs`, `docs/DICTATION.md`, `docs/DICTATION_DISTRIBUTION.md`; root and Archive track registries/backlog. Receiving this new source also permits the existing consumer-specific central privacy receipt and only its normalized caller SHA in `.github/workflows/offline-ai-security.yml`, under T5's unchanged verification boundary.
   - **Change**: First exercise actual native builds, repeated portable assembly, relocated launchers and rendered-browser workflow on hosted Linux, macOS and Windows using the pinned public speech fixture. Reuse the current provider preparer, portable builder, archive extraction, Windows quoting and browser runner. Evaluate the larger pinned model separately. Then evaluate representative authorised dictation, critical word/number/negation/variant errors, accents, corrections and actual microphone/managed-device policy. Hosted or public-fixture receipts do not replace this final acceptance.
   - **Verify**: root `python3.15 -B -m unittest discover -s tests -p 'test_qualify_dictation.py'`; new hosted matrix must report exact source, model, native and browser checks; actual data and device receipts remain required for final completion.
   - **Done when**: owner-approved quality and target-device criteria met.
@@ -43,20 +43,43 @@ The owner's 15 December 2026 instruction accepts the previously discussed design
 
 ## Receiving status
 
-T1–T5 implementation and local independent review are recorded in
-[PR 147](https://github.com/edithatogo/aegisworkbench/pull/147). The observed Windows
-newline defect and neural source-pin drift are repaired. The final consumer tree
-is frozen for the separately reviewed central privacy receipt; only the caller's
-normalized central policy SHA may change afterward. The paired central review
-and final protected receiving checks are linked from PR 147 and remain required
-before integration. A completed implementation task is not a release approval.
+T1–T5 implementation, review and protected source reception completed in
+[PR 147](https://github.com/edithatogo/aegisworkbench/pull/147), received as
+`37ab6682e84776555cfdb2759426a3d82d0bff72`. Its tree exactly matches the qualified
+`b44284dc22c2ca3650e0cf5122e7ae4e1279c617` head: 41 checks passed, three scoped
+jobs were skipped, and the executed privacy scan reported 130 targets, 19
+reviewed local flows and zero blocking findings. The final three-platform native
+and browser run is [49478705397](https://github.com/edithatogo/aegisworkbench/actions/runs/49478705397).
+The retained earlier receipts remain historical evidence at their recorded revisions.
 
-[qualification.json](qualification.json) preserves the original Linux software
-evidence. [hosted-qualification.json](hosted-qualification.json) records the
-subsequent successful Windows AMD64, macOS arm64 and Linux x86-64 native and
-browser workflows, including the retained Linux failure diagnosis.
-[model-evaluation.json](model-evaluation.json) records the frozen synthetic model
-diagnostic and its limitations. T6 remains open for actual managed devices,
-physical microphones and representative documentation accuracy against
-owner-approved criteria. The acceptance requirements are unchanged. Do not
-archive this track.
+## T6 Actions follow-up — owner instruction, 15 December 2026
+
+The owner requested `conductor-implement T6`, then review, fixes and archive, and
+selected GitHub Actions for the remaining execution. Extend the existing
+workflow and qualification helpers; keep all application runtime and model
+interfaces unchanged. The additional helper paths above are the bounded
+implementation files for that requested hosted qualification, not a second
+transcription or scoring subsystem.
+
+- Reuse the guarded hosted standard-user account lifecycle for the Dictate
+  package. Observe actual account/token, export/temporary-directory ACL and
+  native dependency evidence. Account creation remains limited to manually
+  dispatched disposable GitHub-hosted runners.
+- Freeze a bounded public fictional-audio evaluation before inference. Reuse the
+  existing adapter, model recipes and unchanged upstream term scorer. Reject
+  missing/duplicate/retried case results and invalid source identities; preserve
+  failures and raw outputs outside Git. Report measurements and critical-term
+  misses without inventing a clinical quality threshold.
+- Run the focused helper tests and actual dispatched jobs on the reviewed source,
+  then perform independent Conductor review and apply the supported fixes.
+- Keep physical microphones, the intended workstation's policies, independent
+  audio-reference adjudication and owner-approved clinical quality criteria
+  explicitly unverified. The connected-device probe returned no connected
+  devices on 15 December 2026. Synthetic microphone evidence does not satisfy G2.
+- Reconcile final evidence and the source-wide privacy receipt before receiving
+  this follow-up. Prior receiving evidence does not qualify changed source.
+
+The current acceptance requirements remain in force. Archive only after the
+remaining criteria are evidenced or the owner explicitly accepts a revised
+engineering/deployment scope; never record an unavailable device or clinical
+acceptance as passed.

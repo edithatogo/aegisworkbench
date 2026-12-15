@@ -147,6 +147,74 @@ assembly from the same prepared inputs, not repeated native compilation.
 A package remains a software candidate, with physical-device policy, domain
 accuracy and release acceptance still separate.
 
+### Run the additional hosted checks
+
+The same workflow has two manual options. Normal pull-request runs keep the
+three-platform native and browser matrix; neither extra option runs automatically.
+In GitHub Actions, choose **Dictation native and browser qualification**, select
+the reviewed branch or tag, and supply its full commit SHA. The checked-out
+revision, dispatch event revision and `expected_revision` must all agree before
+preparation starts. A moved branch or mismatched SHA fails this check.
+
+| Manual input | Default | Scope |
+| --- | --- | --- |
+| `expected_revision` | Required | Full lowercase 40-character commit SHA of the selected ref |
+| `windows_standard_user` | `false` | Extend the existing Windows matrix job with a disposable standard-user account, actual ACL observations and native declared-import inspection |
+| `diagnostic_evaluation` | `false` | Add a bounded Linux job for the two pinned models and frozen public fictional recordings |
+
+For example, after reviewing and publishing the intended source, dispatch that
+branch explicitly with the GitHub CLI:
+
+```bash
+gh workflow run dictation-qualification.yml \
+  --repo edithatogo/aegisworkbench \
+  --ref REVIEWED_BRANCH \
+  -f expected_revision=REVIEWED_40_CHARACTER_COMMIT_SHA \
+  -F windows_standard_user=true \
+  -F diagnostic_evaluation=true
+```
+
+The Windows step reuses the already assembled archive and package. The existing
+standard-user harness creates its temporary account only for manually dispatched
+GitHub-hosted Windows runs. It gives the child read/execute access to the prepared
+controller source, bootstrap package and inputs, plus a separate writable scratch
+location, then runs the same native
+and sandboxed-browser qualification with the bundled interpreter. The result
+includes account/token identity, access-control lists on the tested scratch roots
+and CLI export, and native imports reported by the runner's existing Visual Studio
+tooling. Transient audio-file and browser-download ACLs, and a complete effective
+access matrix, are not observed.
+Missing required capabilities or failed cleanup keep the result failed. Declared
+imports are evidence about that executable on that runner, not proof of complete
+transitive dependency closure or another workstation's allowlist.
+
+The diagnostic job uses the
+[frozen plan](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/ci-evaluation-plan.json)
+and `scripts/evaluate_dictation.py`. It acquires only that plan's hash-bound public
+synthetic inputs, prepares `reference-tiny-en` and `whisper-turbo-q8` with the
+existing provider recipe, and invokes the existing transcription adapter. The
+plan fixes the cases, English language, two CPU threads, segment timestamps and
+per-case timeout. There is no patient-audio input, alternate model fallback or
+retry to improve the measurements. The unchanged publisher scorer reports term
+matches; completion is not a clinical accuracy claim.
+
+Both jobs retain artifacts on success or failure for 30 days, named with the exact
+source SHA. The matrix artifact contains the ordinary receipts and build log;
+the Windows artifact additionally contains `aegis-dictation-windows-standard-user.json`,
+`aegis-dictation-windows-qualification.json` and, when applicable, a content-free
+failure receipt. The diagnostic artifact contains the frozen plan, selected public
+input cache and notices, raw public-only results, scores, stage/status receipt and
+model preparation/build evidence. Native binaries, Python bundles and model
+weights are not uploaded as release artifacts. Retain reviewed receipt hashes
+outside the workflow before the artifact retention period ends.
+
+These jobs establish only what they observe on disposable hosted runners.
+Physical microphones, clinic-device policy, independent audio/reference review,
+representative documentation accuracy and deployment acceptance remain separate.
+The sandbox stays enabled, and egress auditing is not a network-denial test.
+
+### Run the package check on a prepared machine
+
 On a prepared development machine, the same check is available explicitly:
 
 ```bash

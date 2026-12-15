@@ -4,11 +4,13 @@
 """Exercise a real portable Dictate archive with one pinned public recording."""
 import argparse
 from contextlib import nullcontext
+import hashlib
 import importlib.util
 import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import stat
 import subprocess
@@ -36,6 +38,109 @@ FIXTURE = {
 }
 REFERENCE_PHRASE = 'ask not what your country can do for you'
 BROWSER_ACCEPTANCE_SCOPE = 'public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy'
+STANDARD_USER_SCOPE = 'windows_standard_user_public_fixture_software_only'
+
+
+def require_standard_user(observation, expected_sid):
+    if (observation.get('platform') != 'Windows'
+            or observation.get('windows_standard_user') != 'candidate_non_admin'
+            or observation.get('identity_sid') != expected_sid
+            or not re.fullmatch(r'S-\d+(?:-\d+)+', expected_sid or '')
+            or observation.get('admin_membership') is not False
+            or observation.get('elevated_admin') is not False
+            or observation.get('medium_integrity') is not True):
+        raise ValueError('windows_standard_user_token_not_established')
+
+
+def summarize_windows_acls(observation, labels, expected_sid):
+    """Inspect DACLs without presenting a descriptor snapshot as AccessCheck."""
+    paths = observation.get('paths')
+    if (observation.get('identity_sid') != expected_sid or not isinstance(paths, list)
+            or len(paths) != len(labels) or {item.get('label') for item in paths} != set(labels)):
+        raise ValueError('windows_acl_observation_unbound')
+    principals = {expected_sid: 'current_user', 'S-1-5-18': 'SYSTEM',
+                  'S-1-5-32-544': 'Administrators'}
+    result = {'scope': 'tested_private_scratch_roots_and_cli_export', 'private_dacl': True,
+              'targets': [], 'transient_audio_file_dacls': 'not_observed',
+              'other_windows_locations': 'not_evaluated', 'effective_access_matrix': 'not_evaluated'}
+    for item in paths:
+        rules = item.get('rules')
+        if (not isinstance(rules, list) or not rules or not isinstance(item.get('sddl'), str)
+                or type(item.get('protected')) is not bool):
+            raise ValueError('windows_acl_observation_incomplete')
+        rows = []
+        user_access = False
+        private = item.get('owner_sid') in principals
+        for rule in rules:
+            if (rule.get('access') not in ('Allow', 'Deny') or type(rule.get('rights')) is not int
+                    or type(rule.get('inherited')) is not bool or type(rule.get('inherit_only')) is not bool):
+                raise ValueError('windows_acl_rule_invalid')
+            principal = principals.get(rule.get('sid'), 'other')
+            if rule['access'] == 'Allow':
+                private = private and principal != 'other'
+                user_access |= principal == 'current_user' and not rule['inherit_only'] and rule['rights'] > 0
+            rows.append({key: rule[key] for key in ('access', 'rights', 'inherited', 'inherit_only')} | {
+                'principal': principal})
+        private = private and user_access
+        result['private_dacl'] = result['private_dacl'] and private
+        result['targets'].append({'label': item['label'], 'owner': principals.get(item.get('owner_sid'), 'other'),
+            'protected': item['protected'], 'private_dacl': private, 'rules': rows,
+            'sddl_sha256': hashlib.sha256(item['sddl'].encode('utf-8')).hexdigest()})
+    return result
+
+
+def observe_windows_acls(targets, environment, expected_sid):
+    # Fixed PowerShell; paths are data in JSON, never interpolated into script text.
+    script = r"""
+$ErrorActionPreference = 'Stop'
+$request = $env:AEGIS_DICTATION_ACL_TARGETS | ConvertFrom-Json
+$paths = @($request | ForEach-Object {
+    $target = $_
+    $acl = Get-Acl -LiteralPath $target.path
+    $rules = @($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object {
+        @{ sid=$_.IdentityReference.Value; access=$_.AccessControlType.ToString(); rights=[int]$_.FileSystemRights;
+           inherited=[bool]$_.IsInherited; inherit_only=[bool]($_.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) }
+    })
+    @{ label=$target.label; owner_sid=$acl.GetOwner([Security.Principal.SecurityIdentifier]).Value;
+       protected=[bool]$acl.AreAccessRulesProtected; sddl=$acl.Sddl; rules=$rules }
+})
+@{identity_sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value; paths=$paths} | ConvertTo-Json -Depth 8 -Compress
+"""
+    powershell = Path(environment['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    env = dict(environment, AEGIS_DICTATION_ACL_TARGETS=json.dumps(
+        [{'label': label, 'path': str(path)} for label, path in targets.items()]))
+    observed = run([powershell, '-NoProfile', '-NonInteractive', '-Command', script],
+                   env, 'windows_acl_observation', timeout=60)
+    return summarize_windows_acls(observed, targets, expected_sid)
+
+
+def declared_dll_imports(output):
+    if 'Image has the following dependencies:' not in output:
+        raise ValueError('dumpbin_dependency_header_missing')
+    names = sorted({name.casefold() for name in re.findall(
+        r'^[ \t]+([A-Za-z0-9_+.\-]+\.dll)[ \t]*\r?$', output, re.MULTILINE | re.IGNORECASE)})
+    if not names:
+        raise ValueError('dumpbin_dependencies_missing')
+    return names
+
+
+def observe_native_imports(executable, dumpbin, environment):
+    executable, dumpbin = Path(executable).resolve(strict=True), Path(dumpbin).resolve(strict=True)
+    before = {label: bundle.portable.digest(path) for label, path in (
+        ('executable_sha256', executable), ('tool_sha256', dumpbin))}
+    result = subprocess.run([dumpbin, '/NOLOGO', '/DEPENDENTS', executable],
+        env=dict(environment, VSLANG='1033'), capture_output=True, timeout=60, check=False)
+    if result.returncode:
+        raise ValueError('dumpbin_dependency_inspection_failed')
+    imports = declared_dll_imports(result.stdout.decode('utf-8', errors='replace'))
+    if any(bundle.portable.digest(path) != before[label] for label, path in (
+            ('executable_sha256', executable), ('tool_sha256', dumpbin))):
+        raise ValueError('dependency_inspection_input_changed')
+    return {**before, 'scope': 'msvc_dumpbin_declared_import_names_only', 'tool': 'dumpbin',
+            'arguments': ['/NOLOGO', '/DEPENDENTS'], 'declared_dll_imports': imports,
+            'stdout_sha256': hashlib.sha256(result.stdout).hexdigest(),
+            'dependency_closure': 'not_established', 'loaded_module_paths': 'not_observed',
+            'clean_windows_installation': 'not_qualified'}
 
 
 def check_transcript(document, fixture_sha256, model_sha256):
@@ -87,7 +192,8 @@ def browser_binding_matches(observation, manifest_sha256, scope):
 
 
 def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
-            browser_channel='chrome', node=None):
+            browser_channel='chrome', node=None, windows_standard_user=False,
+            expected_user_sid=None, source_revision=None, dumpbin=None):
     archive, output = Path(archive).resolve(strict=True), Path(output).absolute()
     if (output.exists() or output.is_symlink() or not output.parent.is_dir()
             or output.resolve().is_relative_to(ROOT)
@@ -101,11 +207,25 @@ def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
     receipt = {'schema_version': 1, 'status': 'failed', 'checks': {},
                'archive_sha256': archive_sha256, 'manifest_sha256': manifest_sha256,
                'fixture': FIXTURE, 'host': {'system': platform.system(), 'machine': platform.machine()},
-               'scope': 'hosted_public_fixture_software_only', 'domain_accuracy': 'not_evaluated',
+               'scope': STANDARD_USER_SCOPE if windows_standard_user else 'hosted_public_fixture_software_only',
+               'domain_accuracy': 'not_evaluated',
                'physical_microphone': 'not_evaluated', 'managed_device_policy': 'not_evaluated',
                'network_isolation': 'not_established_by_browser_request_filter'}
-    stage = 'extract'
+    stage = 'windows_standard_user_token' if windows_standard_user else 'extract'
     try:
+        if windows_standard_user:
+            if (os.name != 'nt' or not audio or not dumpbin
+                    or not re.fullmatch(r'[0-9a-f]{40}', source_revision or '')):
+                raise ValueError('windows_standard_user_profile_inputs_required')
+            preflight = load('dictation_standard_user_preflight', 'scripts/standard_user_preflight.py')
+            observation = preflight.readiness_report(token_only=True)
+            receipt['standard_user'] = observation
+            receipt['scope'] = STANDARD_USER_SCOPE
+            require_standard_user(observation, expected_user_sid)
+            receipt['checks']['standard_non_admin_medium_integrity_token'] = True
+        elif any(value is not None for value in (expected_user_sid, source_revision, dumpbin)):
+            raise ValueError('standard_user_arguments_require_explicit_profile')
+        stage = 'extract'
         with tempfile.TemporaryDirectory(prefix='dictation qualification ', dir=output.parent) as temporary:
             scratch = Path(temporary).resolve()
             package = scratch / 'relocated package with spaces'
@@ -114,6 +234,8 @@ def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
             before = bundle.verify_package(package, manifest_sha256)
             if before['target'] != bundle.portable.native_target():
                 raise ValueError('native_dictation_target_required')
+            if windows_standard_user and before['source_revision'] != source_revision:
+                raise ValueError('standard_user_source_revision_mismatch')
             receipt.update(target=before['target'], source_revision=before['source_revision'],
                            engine_revision=before['engine_revision'], model=before['model'])
             receipt['checks']['archive_extraction_and_relocation'] = True
@@ -157,6 +279,15 @@ def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
                 raise ValueError('bundled_runtime_identity_mismatch')
             receipt['python_version'] = runtime['python']
             receipt['checks']['bundled_runtime'] = True
+            if windows_standard_user:
+                stage = 'native_dependency_observation'
+                speech_manifest = json.loads((package / bundle.SPEECH_MANIFEST).read_text(encoding='utf-8'))
+                native = (package / bundle.SPEECH_MANIFEST).parent / speech_manifest['assets']['transcribe']['path']
+                receipt['native_dependencies'] = observe_native_imports(native, dumpbin, env)
+                if receipt['native_dependencies']['executable_sha256'] != speech_manifest['assets']['transcribe']['sha256']:
+                    raise ValueError('dependency_observation_not_bound_to_native_asset')
+                receipt['runtime_sha256'] = bundle.portable.digest(python)
+                receipt['checks']['native_declared_imports_observed'] = True
             stage = 'launcher_transcription'
             transcript = scratch / 'unreviewed.json'
             started = time.monotonic()
@@ -174,6 +305,18 @@ def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
                 raise ValueError('private_export_mode_failed')
             receipt['export_permissions'] = 'windows_acl_not_evaluated' if os.name == 'nt' else '0600'
             receipt['checks']['native_launcher_source_bound_unreviewed_transcription'] = True
+            if windows_standard_user:
+                stage = 'windows_acl_observation'
+                receipt['windows_permissions'] = observe_windows_acls(
+                    {'qualification_scratch': scratch, 'application_temp_root': temp, 'cli_export': transcript},
+                    env, expected_user_sid)
+                if not receipt['windows_permissions']['private_dacl']:
+                    raise ValueError('windows_scratch_or_export_dacl_not_private')
+                receipt['export_permissions'] = 'private_dacl_observed_in_tested_scratch'
+                receipt['checks']['private_windows_scratch_and_export_dacls'] = True
+                receipt['dictation_temp_directories_after_cli'] = len(list(temp.glob('aegis-dictation-*')))
+                if receipt['dictation_temp_directories_after_cli']:
+                    raise ValueError('dictation_temporary_directory_remains_after_cli')
             command = [node, str(ROOT / 'scripts/dictation_browser_acceptance.cjs'),
                        '--manifest', str(speech), '--expect-manifest', receipt['asset_manifest_sha256'],
                        '--audio', str(fixture), '--expect-text', REFERENCE_PHRASE,
@@ -215,12 +358,17 @@ def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
                 stage = 'browser_temporary_cleanup'
             if linux:
                 receipt['checks']['private_browser_temporary_directory_removed'] = True
+            if windows_standard_user:
+                receipt['dictation_temp_directories_after_browser'] = len(list(temp.glob('aegis-dictation-*')))
+                if receipt['dictation_temp_directories_after_browser']:
+                    raise ValueError('dictation_temporary_directory_remains_after_browser')
             stage = 'post_run_inventory'
             after = bundle.verify_package(package, manifest_sha256)
             if after['manifest_sha256'] != before['manifest_sha256']:
                 raise ValueError('dictation_inventory_changed')
             receipt['checks']['unchanged_inventory_after_execution'] = True
             stage = 'scratch_cleanup'
+        receipt['checks']['qualification_scratch_removed'] = True
         receipt['status'] = 'passed'
     except Exception:
         receipt['status'] = 'failed'
@@ -241,9 +389,16 @@ def main():
     parser.add_argument('--audio', help='Optional local copy of the exact pinned public fixture')
     parser.add_argument('--browser-channel', default='chrome', choices=('chrome', 'msedge'))
     parser.add_argument('--node')
+    parser.add_argument('--windows-standard-user', action='store_true',
+                        help='Require actual Windows non-admin token, private scratch DACL and import observations')
+    parser.add_argument('--expected-user-sid')
+    parser.add_argument('--expect-source', help='Exact package source commit for the explicit standard-user profile')
+    parser.add_argument('--dumpbin', help='Existing MSVC inspection tool; used only by the standard-user profile')
     args = parser.parse_args()
     print(json.dumps(qualify(args.archive, args.expect_archive, args.expect_manifest, args.output,
-                            audio=args.audio, browser_channel=args.browser_channel, node=args.node), indent=2))
+                            audio=args.audio, browser_channel=args.browser_channel, node=args.node,
+                            windows_standard_user=args.windows_standard_user, expected_user_sid=args.expected_user_sid,
+                            source_revision=args.expect_source, dumpbin=args.dumpbin), indent=2))
 
 
 if __name__ == '__main__':

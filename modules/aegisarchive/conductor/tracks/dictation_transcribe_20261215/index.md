@@ -10,19 +10,21 @@ Owner: Archive for inference; Workbench for entry points and distribution.
 - [Software qualification receipt](qualification.json)
 - [Hosted qualification receipts](hosted-qualification.json)
 - [Frozen synthetic model diagnostic](model-evaluation.json)
+- [Frozen Actions evaluation plan](ci-evaluation-plan.json)
+- [Actions implementation review](actions-review.md)
 - [Reviewable PR 147](https://github.com/edithatogo/aegisworkbench/pull/147)
 
 User decision: choose transcribe.cpp and proceed with the accepted reuse-first,
 transcription-only recommendations. No interpretation or agent execution is in scope.
 
-T1–T5 implementation and local independent review are complete. The Windows
-newline defect and neural source-pin drift are repaired. The final consumer tree
-is frozen for its central privacy review and normalized caller-only pin update;
-the paired review and final protected receiving status are linked from PR 147.
-Those checks remain required before integration.
+T1–T5 source integration completed in PR 147 at
+`37ab6682e84776555cfdb2759426a3d82d0bff72`; the received tree matches the tested
+head. Its final checks passed with the explicitly scoped skips retained.
 
-T6 has successful hosted Windows AMD64, macOS arm64 and Linux x86-64 native and
-browser receipts, plus a frozen two-recording synthetic model diagnostic. The
-Linux socket-path failure and its separately scoped diagnostic remain recorded.
-Actual physical-device, managed-policy and representative documentation accuracy
-acceptance remain open. No clinical release is approved by these receipts.
+T6 now extends the existing GitHub Actions workflow under the owner's
+15 December follow-up instruction. Hosted standard-user Windows and frozen
+synthetic model evaluation are in progress. Earlier hosted Windows/macOS/Linux
+native/browser results and the two-recording diagnostic remain evidence at
+their original scope. Physical-device, managed-policy, independent audio
+adjudication and clinical-quality acceptance remain open. No clinical release
+or actual microphone qualification is inferred from a hosted result.
