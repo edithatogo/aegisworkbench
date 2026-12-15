@@ -1,0 +1,3 @@
+{"ts": "2026-12-15", "kind": "scope_authorized", "actor": "user", "summary": "Go with transcribe.cpp. Proceed with your recommendations. Transcription only; a clearly non-agentic version; reuse existing code."}
+{"ts": "2026-12-15", "kind": "gate_authorized", "gate": "G1", "actor": "user", "summary": "Proceed instruction authorizes implementing accepted recommendations and publishing a concrete reviewable branch/PR; no release or clinical external effects."}
+{"ts": "2026-12-15", "kind": "task_started", "task": "T1", "actor": "root", "summary": "Clean checkout at c6a4a563; open PRs 139-144 have no speech overlap. Pin upstream and prepare disjoint UI/package files in parallel."}

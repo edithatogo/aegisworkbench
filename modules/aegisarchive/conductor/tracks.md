@@ -230,3 +230,7 @@
 - [x] **Track: Aegis Study macOS pilot**
   *Status: Completed — local Study and Archive CLI release candidate*
   *Link: [./tracks/aegis_desktop_study_20261127/index.md](./tracks/aegis_desktop_study_20261127/index.md)*
+
+- [~] **Track: Documentation transcription with transcribe.cpp**
+  *Link: [./tracks/dictation_transcribe_20261215/index.md](./tracks/dictation_transcribe_20261215/index.md)*
+  *Status: In progress; standalone non-agentic scope authorised 15 December 2026.*

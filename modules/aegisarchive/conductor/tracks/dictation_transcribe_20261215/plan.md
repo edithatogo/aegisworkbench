@@ -1,0 +1,42 @@
+# Implementation plan
+
+## Status: IN PROGRESS
+
+The owner's 15 December 2026 instruction accepts the previously discussed design and selects transcribe.cpp. This single Archive-owned integration track consolidates DCT-00 through DCT-12 without creating another speech subsystem. Independent file ownership allows preparation in parallel; commits remain task-scoped. Each task also updates this track's evidence and metadata.
+
+- [ ] T1 Implement the shared fixed transcription contract. *(AC1, AC3)*
+  - **Files**: `portable/local_assets.py`, `portable/transcription.py`, `portable/intelligence.py`, `portable/test_transcription.py`, `portable/test_intelligence.py`.
+  - **Change**: Extract the existing generic asset/process boundary for reuse; delegate new transcription through transcribe.cpp batch JSONL. Retain explicit historical whisper compatibility only for existing manifests. Add validated evidence, conservative explicit formatting and no semantic tools.
+  - **Verify**: `python3.15 -B -m unittest portable.test_transcription portable.test_intelligence` from Archive; expected exit 0.
+  - **Done when**: meaningful fake-provider boundary checks and existing adapter tests pass, including partial-output errors and immutable input handling.
+  - **Do not**: load a text-generation model, invent confidence, interpret content, install runtime packages or change existing native workflow pins.
+- [ ] T2 Pin and provision the selected native provider. *(AC2)*
+  - **Files**: `portable/provision_transcribe.py`, `portable/transcribe-lock.json`, `portable/test_provision_transcribe.py`.
+  - **Change**: Reuse existing provisioning helpers to stage a CPU transcribe.cpp executable, exact model and complete notices/inventory. Reference model is a software smoke baseline, not documentation quality approval.
+  - **Verify**: `python3.15 -B -m unittest portable.test_provision_transcribe`; native fixture command and hashes retained in evidence; expected exit 0.
+  - **Done when**: provisioning contract and one actual local CPU inference pass or the exact external blocker is recorded without promotion.
+  - **Do not**: replace unrelated speech synthesis or native qualification fixtures, copy model weights into Git, or claim device/accuracy acceptance.
+- [ ] T3 Add attended standalone and Workbench entry points. *(AC3)*
+  - **Files**: root `dictate.py`, `workbench.py`, `extensions.py`, `tests/test_dictation_ui.py`, `tests/test_dictation_integration.py`; Archive `portable/local_http.py`, `portable/dictation_server.py`, `portable/dictation_web/index.html`, `portable/dictation_web/app.js`.
+  - **Change**: Reuse common loopback guards, expose import/capture/review/export with raw transcript preserved; route Workbench to the same fixed adapter without indexing or automatic external effects.
+  - **Verify**: `python3.15 -B -m unittest discover -s tests -p 'test_dictation_*.py'`; standalone CLI help; browser syntax/interaction acceptance when available; expected exit 0.
+  - **Done when**: authenticated HTTP refusal, content/size validation, review state and CLI handoff are verified.
+  - **Do not**: add an agent, a dependency framework, a second database, generated clinical fields, auto-paste or EHR writes.
+- [ ] T4 Assemble the non-agentic portable profile. *(AC4)*
+  - **Files**: root `scripts/dictation_bundle.py`, `tests/test_dictation_bundle.py`, `docs/DICTATION_DISTRIBUTION.md`.
+  - **Change**: Reuse the existing portable Python builder, select a strict application/runtime/ASR inventory, and ship explicit platform launchers. Preserve verified notices and provenance.
+  - **Verify**: `python3.15 -B -m unittest discover -s tests -p 'test_dictation_bundle.py'`; repeated build/relocation check on available host; expected exit 0.
+  - **Done when**: package has no generation/agent code and verifies relocated inventory; actual host outcomes separately recorded.
+  - **Do not**: edit the active general distribution track or claim an untested platform.
+- [ ] T5 Review and record receiving integration. *(AC5)*
+  - **Files**: root `README.md`, `docs/DICTATION.md`, `docs/ARCHITECTURE.md`, `conductor/plan.md`, `conductor/tracks.md`; Archive `conductor/backlog.md`, `conductor/tracks.md`, `conductor/lessons.md`; current track files.
+  - **Change**: Document exact reuse, commands, limits and current evidence; reconcile previous broad scribe ideas with the transcription-only boundary; run relevant module/root acceptance and independent review; publish reviewable branch/PR.
+  - **Verify**: Archive `python3.15 -B scripts/gate.py test` and `python3.15 -B scripts/gate.py leak`; root `python3.15 -B -m unittest discover -s tests`; `git diff --check`; expected exit 0, external failures recorded honestly.
+  - **Done when**: review fixes are applied and exact source/test/provider/PR status is recorded without unsupported readiness claims.
+  - **Do not**: release binaries, merge unrelated PRs, process private clinical audio or conceal pending device/quality gates.
+- [ ] T6 Qualify documentation accuracy and actual deployment devices. *(AC5, G2)*
+  - **Files**: this track's evidence and private external qualified receipts only.
+  - **Change**: Evaluate representative authorised dictation, critical word/number/negation/variant errors, accents, corrections and microphone/OS policy on target machines.
+  - **Verify**: actual data and device receipts required; no synthetic substitute.
+  - **Done when**: owner-approved quality and target-device criteria met.
+  - **Do not**: claim completion using a public smoke recording or Linux-only tests.
