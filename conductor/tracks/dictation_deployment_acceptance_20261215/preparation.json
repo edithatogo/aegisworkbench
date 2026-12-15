@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "status": "partial_preparation_only_g2_open",
+  "prepared_at": "2026-12-15",
+  "session": {
+    "packet": "aegis-g2-recording-review-pack-20261215.zip",
+    "packet_sha256": "fd87074c86b99a3dfca9ae21f6fddf2734b4c9336faf3c429e99d8ad6cbc22bc",
+    "packet_library_file_id": "libfile_fde3_f-d1fc8cb5ccfc81918ce802d34f292b5d_605af75a60648191a02355f2b028b722",
+    "guide": "aegis-g2-recording-review-session-20261215.pdf",
+    "workbook": "aegis-g2-review-workbook-20261215.xlsx",
+    "scope": "fictional practice cards, proposed protocol, blank device/corpus/error/decision worksheets and explicit evidence handling",
+    "owner_criteria_approved": false,
+    "device_observations": "not_run",
+    "representative_recordings": "not_supplied",
+    "independent_references_and_specialist_review": "not_run"
+  },
+  "historical_windows_candidate": {
+    "source_revision": "069f2e6c047d255719e4b4112df511a608f8da1d",
+    "workflow_revision": "5476ade98ffc6a4220067875a6b6018fcabc6803",
+    "run_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49523504188",
+    "artifact_id": 16871461780,
+    "expires_at": "2026-12-22T11:09:35Z",
+    "archive_filename": "dictate-windows-whisper-turbo-q8-069f2e6.zip",
+    "archive_sha256": "1c3890b8e4d93614f886de256e33ac3bb7f26c05255eb2f5a433f7d52fdf89bf",
+    "speech_manifest_sha256": "381e0e205342c63219867e2ecfb318cd145b3b33da0d8b8e7ccbdf0cbeb1685d",
+    "model_preset": "whisper-turbo-q8",
+    "cpu_profile": "conservative",
+    "full_cli_seconds": 266.729,
+    "public_fixture_seconds": 11.0,
+    "qualification": "hosted_public_fixture_software_only",
+    "actual_device_microphone_and_domain_accuracy": "not_evaluated",
+    "earlier_workflow_validation_failure": {
+      "run_id": 49523115567,
+      "jobs_started": 0,
+      "cause": "runner context used at job env; corrected to step env before successful attempt"
+    }
+  },
+  "engineering_followup": "../dictation_acceptance_preparation_20261215/index.md",
+  "g2_disposition": "unchanged_open",
+  "remaining_inputs": [
+    "Intended Windows/macOS devices, physical microphones and applicable managed account/browser/executable policies",
+    "Owner-approved prospective criteria and frozen deployment configuration",
+    "Authorised representative documentation recordings and independent audio-derived reference transcripts",
+    "Specialist adjudication, correction-effort evidence and owner decision"
+  ]
+}

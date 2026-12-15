@@ -39,16 +39,36 @@ server with Ctrl-C.
 1. **Choose audio.** Open an existing recording, or press Start recording and grant
    microphone access. Stop recording explicitly; hiding or leaving the page also
    stops capture. There is no ambient or background recorder.
+   **Save prepared recording (WAV)** explicitly downloads the exact 16 kHz mono
+   PCM16 WAV held for transcription. It is available before transcription, so
+   you can retain and hash that audio for independent reference work first.
 2. **Transcribe.** The browser decodes supported audio formats locally and prepares
    16 kHz mono PCM16 WAV. The engine runs only after Transcribe locally is pressed.
 3. **Review.** Keep the original ASR text visible while editing the document draft.
    Select timestamped segments to play the associated audio. Available timestamps
    are model output, not ground truth.
+   **Export raw result JSON** saves the unreviewed ASR result and source details,
+   including an empty result, without requiring document review. It preserves the
+   original text and excludes draft edits and spoken-formatting replacements.
 4. **Export.** Confirm that the draft has been checked, then export text or JSON.
    Editing clears that confirmation. JSON retains the original transcript,
    timestamped segments, asset and audio hashes, formatting edits and the edited
    document. Review confirmation is an operator statement, not an authenticated
    clinical signature.
+
+The saved WAV is the prepared model input, not the original media encoding.
+Its SHA-256 matches `browser_audio.normalized_sha256` and, after transcription,
+`transcription.source.sha256` in either JSON export. Keep any imported master
+recording separately: `browser_audio.original_sha256` identifies that imported
+file or the browser's original microphone capture. Reimporting a saved WAV
+creates a new preparation step with its own recorded hash chain. Recording and
+raw-result filenames use a short audio hash rather than the original filename
+or transcript. Raw-result JSON always has `document.reviewed: false`; exporting
+it does not change the document's review confirmation.
+
+Downloads occur only after an explicit action. Confirm the files were saved
+before selecting **Clear session**. Clear discards the in-memory recording and
+transcript; it does not delete files already downloaded to your chosen location.
 
 The initial bounds are 30 minutes and 64 MiB per recording. Browser format
 support varies; convert unsupported recordings with a separately approved local

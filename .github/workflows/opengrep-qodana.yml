@@ -23,6 +23,9 @@ jobs:
       OPENGREP_SEND_METRICS: 'off'
       SEMGREP_ENABLE_VERSION_CHECK: '0'
       OPENGREP_ENABLE_VERSION_CHECK: '0'
+      # The complete JS/TS profile needs more than the default 5s per rule/file.
+      # Retain strict errors, all targets/rules and the 600s profile bound.
+      OPENGREP_TIMEOUT: '30'
     steps:
       - name: Harden the runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0

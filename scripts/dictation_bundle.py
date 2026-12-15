@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('dictation_portable', ROOT / 'scripts/portable_bundle.py')
 portable = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(portable)
+transcribe_provider = portable.load('dictation_transcribe_provider',
+    ROOT / 'modules/aegisarchive/portable/provision_transcribe.py')
 
 APP_FILES = (
     'LICENSE', 'NOTICE', 'dictate.py',
@@ -75,7 +77,16 @@ def speech_manifest(path, expected, target):
             or not isinstance(model_path, str) or not model_path.startswith('transcribe/models/')
             or not model_path.endswith('.gguf')):
         raise ValueError('dictation_asset_path_mismatch')
-    allowed = {executable, model_path}
+    provenance = manifest.get('provenance', {})
+    if not isinstance(provenance, dict):
+        raise ValueError('dictation_asset_provenance_missing')
+    cpu_profile = provenance.get('cpu_profile', 'conservative')
+    native = {'transcribe/bin/' + name for name in transcribe_provider.native_filenames(target, cpu_profile)}
+    if provenance.get('source_patches', []) != transcribe_provider.source_patch_records(cpu_profile):
+        raise ValueError('dictation_native_source_patch_mismatch')
+    if not native.issubset(files):
+        raise ValueError('dictation_native_inventory_missing')
+    allowed = {*native, model_path}
     for name, asset in assets.items():
         record = files.get(asset.get('path'))
         if not isinstance(record, dict) or record.get('sha256') != asset.get('sha256'):
@@ -145,6 +156,7 @@ def verify_package(root, expected=None):
         raise ValueError('dictation_source_revision_missing')
     return {**result, 'target': target, 'profile': 'transcribe-only', 'source_revision': revisions['workbench'],
             'engine_revision': provider['engine']['revision'], 'model': provider['model']['id'],
+            'cpu_profile': provider.get('provenance', {}).get('cpu_profile', 'conservative'),
             'native_qualification': 'not_established_by_inventory', 'domain_accuracy': 'not_evaluated'}
 
 

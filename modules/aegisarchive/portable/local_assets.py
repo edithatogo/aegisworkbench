@@ -150,6 +150,9 @@ def run_tool(executable, arguments, *, text=None, timeout=300, cwd=None,
     # Native ASR needs no credentials, model cache or environment-injected libraries.
     env = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR", "LANG", "LC_ALL")
            if key in os.environ}
+    # CPU variants remain local to the verified provider directory. The fixed
+    # mask also excludes ggml's external-module and GPU registration paths.
+    env["TRANSCRIBE_BACKENDS"] = "cpu"
     if cwd is not None:
         env.update({key: str(cwd) for key in ("TMP", "TEMP", "TMPDIR")})
     with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,

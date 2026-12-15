@@ -1,6 +1,7 @@
 """Synthetic provider boundary tests; no claim about recognition accuracy."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -167,6 +168,14 @@ class TranscriptionTests(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError) as error:
             run_tool(sys.executable, ["-I", "-c", "import sys;sys.stderr.write('private');sys.exit(1)"], max_output=32)
         self.assertIsNone(error.exception.stderr)
+
+    def test_bounded_process_pins_cpu_and_drops_external_backend_environment(self):
+        with patch.dict(os.environ, {"TRANSCRIBE_BACKENDS": "all", "GGML_BACKEND_PATH": "untrusted.dll",
+                                     "PATH": "untrusted-directory"}):
+            result = run_tool(sys.executable, ["-I", "-c", "import json,os;print(json.dumps({"
+                "key:os.environ.get(key) for key in ('TRANSCRIBE_BACKENDS','GGML_BACKEND_PATH','PATH')}))"],
+                max_output=256)
+        self.assertEqual(json.loads(result), {"TRANSCRIBE_BACKENDS": "cpu", "GGML_BACKEND_PATH": None, "PATH": None})
 
     def test_bounded_text_newlines_preserve_json_string_content(self):
         raw = '\tExact caf\u00e9 words.\r\nSecond\rThird\nLiteral \\r\\n and "quotes".\t'

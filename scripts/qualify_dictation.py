@@ -39,6 +39,53 @@ FIXTURE = {
 REFERENCE_PHRASE = 'ask not what your country can do for you'
 BROWSER_ACCEPTANCE_SCOPE = 'public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy'
 STANDARD_USER_SCOPE = 'windows_standard_user_public_fixture_software_only'
+WINDOWS_SYSTEM_IMPORTS = frozenset({'advapi32.dll', 'kernel32.dll'})
+BROWSER_WORKFLOW_CHECKS = frozenset({
+    'connected_without_token_in_address', 'browser_conversion_and_real_local_asr',
+    'audio_segments_or_explicit_missing_timestamps',
+    'formatting_failure_preserves_raw_without_recognition_retry',
+    'review_reset_after_edit', 'text_and_provenance_json_export',
+    'clear_removes_local_document_and_no_browser_storage',
+    'fake_microphone_explicit_start_stop_and_wav_prepare',
+    'prepared_wav_export_matches_transcribed_audio',
+    'unreviewed_raw_result_export_preserves_source_and_ignores_edits',
+    'synthetic_empty_result_export_preserves_review_gate',
+})
+# The exact one-line error contract emitted by portable.dictation_server.main.
+# Unknown output is never copied into an exception or qualification receipt.
+CLI_ERROR_CODES = frozenset({
+    'audio_requires_16khz_mono_pcm16_wav', 'audio_duration_limit', 'truncated_audio',
+    'audio_size_limit', 'audio_is_digital_silence', 'audio_changed_during_read',
+    'transcription_timed_out', 'transcription_process_failed',
+    'provider_reported_incomplete_transcript', 'invalid_provider_json',
+    'unexpected_provider_result', 'invalid_provider_text', 'invalid_provider_segments',
+    'invalid_provider_segment', 'invalid_provider_timestamps', 'invalid_provider_speaker',
+    'invalid_provider_encoding', 'transcription_refused',
+})
+
+
+def safe_child_error_code(returncode, stdout, stderr):
+    if returncode == 2 and stdout == '' and isinstance(stderr, str) and len(stderr) <= 256:
+        match = re.fullmatch(r'Transcription failed: ([a-z0-9_]+)(?:\r?\n)?', stderr)
+        if match and match[1] in CLI_ERROR_CODES:
+            return match[1]
+    return 'unclassified_child_failure'
+
+
+class QualificationChildError(RuntimeError):
+    """A failed child invocation with no retained output, command or paths."""
+
+    def __init__(self, stage, exit_code, elapsed_seconds, child_error_code):
+        self.exit_code = exit_code
+        self.elapsed_seconds = elapsed_seconds
+        self.child_error_code = (child_error_code if child_error_code in CLI_ERROR_CODES
+                                 else 'unclassified_child_failure')
+        safe_stage = stage if re.fullmatch(r'[a-z][a-z0-9_]{0,63}', stage) else 'qualification_child'
+        super().__init__(safe_stage + '_failed_exit_' + str(exit_code))
+
+    def observation(self):
+        return {'exit_code': self.exit_code, 'elapsed_seconds': self.elapsed_seconds,
+                'child_error_code': self.child_error_code}
 
 
 def require_standard_user(observation, expected_sid):
@@ -149,6 +196,36 @@ def observe_native_imports(executable, dumpbin, environment):
             'clean_windows_installation': 'not_qualified'}
 
 
+def observe_native_inventory(speech, manifest, dumpbin, environment):
+    """Inspect every manifest-bound native image, including CPU backend DLLs.
+
+    This accounts for declared import names. It does not establish the paths
+    actually loaded by Windows, or qualify a clean/managed installation.
+    """
+    root = Path(speech).parent
+    binaries = {name: record for name, record in manifest['files'].items()
+                if Path(name).parent.as_posix() == 'transcribe/bin'}
+    executable = manifest['assets']['transcribe']['path']
+    if executable not in binaries:
+        raise ValueError('native_inventory_executable_missing')
+    bundled = {Path(name).name.casefold() for name in binaries if name.endswith('.dll')}
+    observations = {}
+    unaccounted = set()
+    for name, record in sorted(binaries.items()):
+        observed = observe_native_imports(root / name, dumpbin, environment)
+        if observed['executable_sha256'] != record['sha256']:
+            raise ValueError('dependency_observation_not_bound_to_native_inventory')
+        unknown = set(observed['declared_dll_imports']) - bundled - WINDOWS_SYSTEM_IMPORTS
+        observations[name] = observed | {'unaccounted_import_names': sorted(unknown)}
+        unaccounted.update(unknown)
+    return {'scope': 'declared_import_names_of_all_manifest_bound_native_images',
+            'binaries': observations, 'binary_count': len(observations),
+            'allowed_system_dll_names': sorted(WINDOWS_SYSTEM_IMPORTS),
+            'unaccounted_import_names': sorted(unaccounted),
+            'declared_import_names_accounted': not unaccounted,
+            'loaded_module_paths': 'not_observed', 'clean_windows_installation': 'not_qualified'}
+
+
 def check_transcript(document, fixture_sha256, model_sha256):
     """Accept source-bound raw ASR only; a matching phrase alone is insufficient."""
     result = document['transcription']
@@ -173,10 +250,12 @@ def check_transcript(document, fixture_sha256, model_sha256):
 
 
 def run(command, environment, stage, *, timeout=600, parse=True):
+    started = time.monotonic()
     result = subprocess.run(command, env=environment, capture_output=True, text=True,
                             timeout=timeout, check=False)
     if result.returncode:
-        raise RuntimeError(stage + '_failed_exit_' + str(result.returncode))
+        raise QualificationChildError(stage, result.returncode, round(time.monotonic() - started, 3),
+            safe_child_error_code(result.returncode, result.stdout, result.stderr))
     return json.loads(result.stdout) if parse else result.stdout
 
 
@@ -191,10 +270,18 @@ def observe_browser(command, environment, output, *, launch_probe=False):
 
 
 def browser_binding_matches(observation, manifest_sha256, scope):
-    return (isinstance(observation, dict) and observation.get('browser_sandbox') is True
+    bound = (isinstance(observation, dict) and observation.get('browser_sandbox') is True
             and observation.get('fixture_sha256') == FIXTURE['sha256']
             and observation.get('manifest_sha256') == manifest_sha256
             and observation.get('acceptance_scope') == scope)
+    if not bound or scope != BROWSER_ACCEPTANCE_SCOPE:
+        return bound
+    checks = observation.get('checks')
+    return (isinstance(checks, list) and all(isinstance(item, str) for item in checks)
+            and len(checks) == len(BROWSER_WORKFLOW_CHECKS) and set(checks) == BROWSER_WORKFLOW_CHECKS
+            and type(observation.get('native_asr_requests')) is int and observation['native_asr_requests'] == 1
+            and type(observation.get('synthetic_asr_responses')) is int and observation['synthetic_asr_responses'] == 1
+            and observation.get('external_requests') == 0 and observation.get('page_errors') == 0)
 
 
 def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
@@ -229,8 +316,10 @@ def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
             receipt['scope'] = STANDARD_USER_SCOPE
             require_standard_user(observation, expected_user_sid)
             receipt['checks']['standard_non_admin_medium_integrity_token'] = True
-        elif any(value is not None for value in (expected_user_sid, source_revision, dumpbin)):
+        elif any(value is not None for value in (expected_user_sid, source_revision)):
             raise ValueError('standard_user_arguments_require_explicit_profile')
+        if dumpbin is not None and os.name != 'nt':
+            raise ValueError('native_import_observation_requires_windows')
         stage = 'extract'
         with tempfile.TemporaryDirectory(prefix='dictation qualification ', dir=output.parent) as temporary:
             scratch = Path(temporary).resolve()
@@ -245,6 +334,12 @@ def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
             receipt.update(target=before['target'], source_revision=before['source_revision'],
                            engine_revision=before['engine_revision'], model=before['model'])
             receipt['checks']['archive_extraction_and_relocation'] = True
+            speech = package / bundle.SPEECH_MANIFEST
+            manifest = json.loads(speech.read_text(encoding='utf-8'))
+            receipt['cpu_profile'] = manifest.get('provenance', {}).get('cpu_profile', 'conservative')
+            receipt['source_patches'] = manifest.get('provenance', {}).get('source_patches', [])
+            if receipt['cpu_profile'] == 'windows-dispatch' and dumpbin is None:
+                raise ValueError('dispatch_profile_requires_native_import_observation')
             stage = 'fixture'
             fixture = scratch / 'public-reference.wav'
             if audio:
@@ -285,13 +380,15 @@ def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
                 raise ValueError('bundled_runtime_identity_mismatch')
             receipt['python_version'] = runtime['python']
             receipt['checks']['bundled_runtime'] = True
-            if windows_standard_user:
+            if dumpbin is not None:
                 stage = 'native_dependency_observation'
-                speech_manifest = json.loads((package / bundle.SPEECH_MANIFEST).read_text(encoding='utf-8'))
-                native = (package / bundle.SPEECH_MANIFEST).parent / speech_manifest['assets']['transcribe']['path']
-                receipt['native_dependencies'] = observe_native_imports(native, dumpbin, env)
-                if receipt['native_dependencies']['executable_sha256'] != speech_manifest['assets']['transcribe']['sha256']:
+                dependencies = observe_native_inventory(speech, manifest, dumpbin, env)
+                receipt['native_binary_dependencies'] = dependencies
+                receipt['native_dependencies'] = dependencies['binaries'][manifest['assets']['transcribe']['path']]
+                if receipt['native_dependencies']['executable_sha256'] != manifest['assets']['transcribe']['sha256']:
                     raise ValueError('dependency_observation_not_bound_to_native_asset')
+                if not dependencies['declared_import_names_accounted']:
+                    raise ValueError('unaccounted_native_dependency_imports')
                 receipt['runtime_sha256'] = bundle.portable.digest(python)
                 receipt['checks']['native_declared_imports_observed'] = True
             stage = 'launcher_transcription'
@@ -301,8 +398,6 @@ def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
             receipt['transcription_seconds'] = round(time.monotonic() - started, 3)
             if cli.get('review_required') is not True:
                 raise ValueError('cli_review_state_missing')
-            speech = package / bundle.SPEECH_MANIFEST
-            manifest = json.loads(speech.read_text(encoding='utf-8'))
             receipt['model_sha256'] = manifest['assets']['transcription_model']['sha256']
             receipt['asset_manifest_sha256'] = bundle.portable.digest(speech)
             receipt['timed_segments'] = check_transcript(json.loads(transcript.read_text(encoding='utf-8')),
@@ -399,7 +494,7 @@ def main():
                         help='Require actual Windows non-admin token, private scratch DACL and import observations')
     parser.add_argument('--expected-user-sid')
     parser.add_argument('--expect-source', help='Exact package source commit for the explicit standard-user profile')
-    parser.add_argument('--dumpbin', help='Existing MSVC inspection tool; used only by the standard-user profile')
+    parser.add_argument('--dumpbin', help='Existing MSVC inspection tool; required for Windows dispatch and standard-user qualification')
     args = parser.parse_args()
     print(json.dumps(qualify(args.archive, args.expect_archive, args.expect_manifest, args.output,
                             audio=args.audio, browser_channel=args.browser_channel, node=args.node,

@@ -76,6 +76,25 @@ function launchOptions(args, audio) {
     args: ['--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + audio]};
 }
 
+async function downloaded(page, selector) {
+  const pending = page.waitForEvent('download');
+  await page.locator(selector).click();
+  const item = await pending;
+  return {bytes: await fs.readFile(await item.path()), name: item.suggestedFilename()};
+}
+
+function assertPreparedWav(bytes) {
+  assert(bytes.length > 44);
+  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(bytes.readUInt32LE(4), bytes.length - 8);
+  assert.equal(bytes.toString('ascii', 8, 12), 'WAVE');
+  assert.equal(bytes.readUInt16LE(20), 1);
+  assert.equal(bytes.readUInt16LE(22), 1);
+  assert.equal(bytes.readUInt32LE(24), 16000);
+  assert.equal(bytes.readUInt16LE(34), 16);
+  assert.equal(bytes.readUInt32LE(40), bytes.length - 44);
+}
+
 async function main() {
   const args = argumentsFromCommandLine();
   if (!args) return;
@@ -135,11 +154,18 @@ async function main() {
     receipt.browser_version = browser.version();
     const context = await browser.newContext({viewport: {width: 1180, height: 1000}, serviceWorkers: 'block', acceptDownloads: true});
     await context.grantPermissions(['microphone'], {origin});
-    let refusedFormatting = false, transcriptionRequests = 0;
+    let refusedFormatting = false, transcriptionRequests = 0, syntheticTranscriptionRequests = 0;
+    let emptyResult = null;
     await context.route('**/*', route => {
       const requested = new URL(route.request().url());
       if (requested.origin !== origin) { receipt.external_requests += 1; return route.abort(); }
-      if (requested.pathname === '/transcribe') transcriptionRequests += 1;
+      if (requested.pathname === '/transcribe') {
+        transcriptionRequests += 1;
+        if (emptyResult) {
+          syntheticTranscriptionRequests += 1;
+          return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(emptyResult)});
+        }
+      }
       if (requested.pathname === '/format' && !refusedFormatting) {
         refusedFormatting = true;
         return route.fulfill({status: 422, contentType: 'application/json', body: '{"error":"invalid_request"}'});
@@ -152,10 +178,19 @@ async function main() {
     stage = 'ready'; await page.goto(address.href);
     await page.locator('#status').filter({hasText: 'Ready.'}).waitFor();
     assert.equal(new URL(page.url()).hash, ''); assert(await page.locator('#record').isEnabled());
+    assert(await page.locator('#save-audio').isDisabled());
+    assert(await page.locator('#export-raw').isDisabled());
     receipt.checks.push('connected_without_token_in_address');
     stage = 'import'; await page.locator('#audio-file').setInputFiles(audio);
     await page.locator('#status').filter({hasText: 'Recording ready.'}).waitFor();
-    assert(await page.locator('#transcribe').isEnabled()); await page.locator('#format-commands').check();
+    assert(await page.locator('#transcribe').isEnabled());
+    stage = 'prepared_audio_export';
+    const savedWav = await downloaded(page, '#save-audio');
+    assertPreparedWav(savedWav.bytes);
+    assert.equal(savedWav.name, 'dictation-recording-' + sha256(savedWav.bytes).slice(0, 12) + '.wav');
+    assert.equal(transcriptionRequests, 0);
+    assert(await page.locator('#export-raw').isDisabled());
+    await page.locator('#format-commands').check();
     stage = 'actual_asr'; await page.locator('#transcribe').click();
     await page.locator('#status').filter({hasText: 'Transcription ready.'}).waitFor({timeout: 360000});
     const raw = await page.locator('#raw-text').inputValue();
@@ -166,6 +201,20 @@ async function main() {
     assert.equal(await page.locator('#format-commands').isChecked(), false);
     assert((await page.locator('#status').innerText()).includes('formatting could not be applied'));
     assert.equal(transcriptionRequests, 1);
+    stage = 'unreviewed_raw_export';
+    const rawDownload = await downloaded(page, '#export-raw');
+    const unreviewed = JSON.parse(rawDownload.bytes.toString('utf8'));
+    assert.equal(unreviewed.transcription.raw_text, raw);
+    assert.equal(unreviewed.document.text, raw);
+    assert.equal(unreviewed.document.reviewed, false);
+    assert.deepEqual(unreviewed.document.formatting_edits, []);
+    assert.equal(unreviewed.document.reviewed_at, undefined);
+    assert.equal(unreviewed.transcription.source.sha256, sha256(savedWav.bytes));
+    assert.equal(unreviewed.browser_audio.normalized_sha256, sha256(savedWav.bytes));
+    assert.equal(unreviewed.browser_audio.original_sha256, receipt.fixture_sha256);
+    assert.equal(rawDownload.name, 'dictation-raw-' + sha256(savedWav.bytes).slice(0, 12) + '.json');
+    assert(await page.locator('#export-json').isDisabled());
+    receipt.checks.push('prepared_wav_export_matches_transcribed_audio');
     await page.locator('#timing-details summary').click();
     receipt.timed_segments = await page.locator('#segments button').count();
     if (receipt.timed_segments) await page.locator('#segments button').first().click();
@@ -179,28 +228,74 @@ async function main() {
     await page.locator('#draft').fill(edited + ' Updated.');
     assert.equal(await page.locator('#reviewed').isChecked(), false); assert(await page.locator('#export-text').isDisabled());
     await page.locator('#reviewed').check();
-    const downloaded = page.waitForEvent('download'); await page.locator('#export-json').click();
-    const download = await downloaded;
-    const document = JSON.parse(await fs.readFile(await download.path(), 'utf8'));
+    assert.deepEqual(JSON.parse((await downloaded(page, '#export-raw')).bytes.toString('utf8')), unreviewed);
+    assert.equal(await page.locator('#reviewed').isChecked(), true);
+    const document = JSON.parse((await downloaded(page, '#export-json')).bytes.toString('utf8'));
     assert.equal(document.transcription.raw_text, raw); assert.equal(document.document.text, edited + ' Updated.');
     assert.equal(document.document.reviewed, true); assert.equal(document.document.manually_edited, true);
     assert.equal(document.transcription.source.sha256, document.browser_audio.normalized_sha256);
     assert.equal(document.browser_audio.original_sha256, receipt.fixture_sha256);
-    const textDownload = page.waitForEvent('download'); await page.locator('#export-text').click();
-    assert.equal(await fs.readFile(await (await textDownload).path(), 'utf8'), edited + ' Updated.\n');
+    assert.equal((await downloaded(page, '#export-text')).bytes.toString('utf8'), edited + ' Updated.\n');
     assert.deepEqual(await context.storageState(), {cookies: [], origins: []});
-    receipt.checks.push('review_reset_after_edit', 'text_and_provenance_json_export');
+    receipt.checks.push('review_reset_after_edit', 'text_and_provenance_json_export',
+      'unreviewed_raw_result_export_preserves_source_and_ignores_edits');
     stage = 'clear'; await page.locator('#clear').click();
     assert.equal(await page.locator('#raw-text').inputValue(), ''); assert.equal(await page.locator('#draft').inputValue(), '');
     assert.equal(await page.locator('#review').isVisible(), false);
+    assert(await page.locator('#save-audio').isDisabled());
+    assert(await page.locator('#export-raw').isDisabled());
     receipt.checks.push('clear_removes_local_document_and_no_browser_storage');
+    // This fixture exercises an empty-result UI branch; it is not a native ASR observation.
+    stage = 'synthetic_empty_result_export';
+    emptyResult = {...unreviewed.transcription, raw_text: '', text: '', segments: [], words: [],
+      confidence: null, warnings: ['no_text_recognised']};
+    await page.locator('#audio-file').setInputFiles(audio);
+    await page.locator('#status').filter({hasText: 'Recording ready.'}).waitFor();
+    assert(await page.locator('#export-raw').isDisabled());
+    await page.locator('#transcribe').click();
+    await page.locator('#status').filter({hasText: 'Transcription ready.'}).waitFor();
+    assert.equal(await page.locator('#raw-text').inputValue(), '');
+    assert.equal(await page.locator('#draft').inputValue(), '');
+    const emptyExport = JSON.parse((await downloaded(page, '#export-raw')).bytes.toString('utf8'));
+    assert.deepEqual(emptyExport.transcription, emptyResult);
+    assert.equal(emptyExport.browser_audio.normalized_sha256, sha256(savedWav.bytes));
+    assert.equal(emptyExport.document.text, '');
+    assert.equal(emptyExport.document.reviewed, false);
+    await page.locator('#reviewed').check();
+    assert(await page.locator('#export-json').isDisabled());
+    assert(await page.locator('#export-text').isDisabled());
+    assert.equal(syntheticTranscriptionRequests, 1);
+    assert.equal(transcriptionRequests - syntheticTranscriptionRequests, 1);
+    receipt.native_asr_requests = transcriptionRequests - syntheticTranscriptionRequests;
+    receipt.synthetic_asr_responses = syntheticTranscriptionRequests;
+    receipt.checks.push('synthetic_empty_result_export_preserves_review_gate');
+    emptyResult = null;
+    await page.locator('#clear').click();
+    assert(await page.locator('#export-raw').isDisabled());
     stage = 'synthetic_microphone'; await page.locator('#record').click();
     await page.locator('#status').filter({hasText: 'Recording. Stop'}).waitFor();
     await page.locator('#recording-time').filter({hasText: /0:0[2-9]/}).waitFor();
     await page.locator('#stop').click(); await page.locator('#status').filter({hasText: 'Recording ready.'}).waitFor();
     assert(await page.locator('#audio').isVisible()); assert(await page.locator('#stop').isDisabled());
+    const capturedWav = await downloaded(page, '#save-audio');
+    assertPreparedWav(capturedWav.bytes);
+    // Read the playback Blob through a download without expanding connect-src.
+    const playbackPending = page.waitForEvent('download');
+    await page.locator('#audio').evaluate(element => {
+      const link = document.createElement('a');
+      link.href = element.src; link.download = 'playback.wav'; link.click();
+    });
+    const playbackDownload = await playbackPending;
+    const playbackHash = sha256(await fs.readFile(await playbackDownload.path()));
+    assert.equal(sha256(capturedWav.bytes), playbackHash);
+    assert.equal(capturedWav.name, 'dictation-recording-' + playbackHash.slice(0, 12) + '.wav');
+    assert.equal(transcriptionRequests, 2);
+    assert(await page.locator('#export-raw').isDisabled());
     receipt.checks.push('fake_microphone_explicit_start_stop_and_wav_prepare');
-    await page.locator('#clear').click(); assert.equal(receipt.page_errors, 0); assert.equal(receipt.external_requests, 0);
+    await page.locator('#clear').click();
+    assert(await page.locator('#save-audio').isDisabled());
+    assert(await page.locator('#export-raw').isDisabled());
+    assert.equal(receipt.page_errors, 0); assert.equal(receipt.external_requests, 0);
     receipt.status = 'passed';
   } finally {
     try { if (browser) await browser.close(); }

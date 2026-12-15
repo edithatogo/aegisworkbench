@@ -9,6 +9,8 @@ existing transcription adapter; this track adds no speech implementation.
 - [Acceptance plan](plan.md)
 - [Metadata](metadata.json)
 - [Evidence](evidence.jsonl)
+- [Recording/review session and historical candidate preparation](preparation.json)
+- [Evidence-download and package follow-up](../dictation_acceptance_preparation_20261215/index.md)
 - [Engineering record](../../../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/index.md)
 - [Dictation workflow](../../../docs/DICTATION.md)
 - [Distribution and hosted-test scope](../../../docs/DICTATION_DISTRIBUTION.md)

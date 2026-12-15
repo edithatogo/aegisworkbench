@@ -26,8 +26,10 @@ staging and is not part of the finished profile.
 The provider manifest comes from Archive's `portable/provision_transcribe.py`.
 It must describe the selected target, `transcribe.cpp` revision, model identity,
 complete file hashes and required third-party notices. This initial distribution
-accepts only the `transcribe` and `transcription_model` asset roles, their exact
-payload files and the provider's notice directory. Arbitrary extra executables,
+accepts only the `transcribe` and `transcription_model` asset roles, the exact
+native files selected by the provider's CPU recipe, and its notice directory.
+The optional Windows dispatch recipe includes hash-bound CPU backend DLLs in
+that file inventory; it does not add another model or asset role. Arbitrary extra executables,
 scripts and model files are refused. A future codec extension requires its own
 reviewed preparation recipe. Browser-supported media decoding is currently used
 to prepare WAV without an additional native codec dependency.
@@ -149,8 +151,10 @@ accuracy and release acceptance still separate.
 
 ### Run the additional hosted checks
 
-The same workflow has two manual options. Normal pull-request runs keep the
-three-platform native and browser matrix; neither extra option runs automatically.
+The same workflow has optional manual checks and Windows candidate retention.
+Normal pull-request runs keep the three-platform native and browser matrix,
+using `reference-tiny-en` and the conservative CPU recipe. None of the additional
+options runs automatically.
 In GitHub Actions, choose **Dictation native and browser qualification**, select
 the reviewed branch or tag, and supply its full commit SHA. The checked-out
 revision, dispatch event revision and `expected_revision` must all agree before
@@ -161,6 +165,9 @@ preparation starts. A moved branch or mismatched SHA fails this check.
 | `expected_revision` | Required | Full lowercase 40-character commit SHA of the selected ref |
 | `windows_standard_user` | `false` | Extend the existing Windows matrix job with a disposable standard-user account, actual ACL observations and native declared-import inspection |
 | `diagnostic_evaluation` | `false` | Add a bounded Linux job for the two pinned models and frozen public fictional recordings |
+| `retain_windows_candidate` | `false` | Run the qualification job on Windows and retain a paired standalone and full Workbench core candidate only after its required checks pass |
+| `candidate_model` | `reference-tiny-en` | Select only the locked `reference-tiny-en` or `whisper-turbo-q8` recipe; a non-default choice requires candidate retention |
+| `candidate_cpu_profile` | `conservative` | Select `conservative` or the Windows-only `windows-dispatch` recipe; dispatch requires candidate retention and a fresh comparison on the same runner |
 
 For example, after reviewing and publishing the intended source, dispatch that
 branch explicitly with the GitHub CLI:
@@ -198,20 +205,136 @@ per-case timeout. There is no patient-audio input, alternate model fallback or
 retry to improve the measurements. The unchanged publisher scorer reports term
 matches; completion is not a clinical accuracy claim.
 
-Both jobs retain artifacts on success or failure for 30 days, named with the exact
-source SHA. The matrix artifact contains the ordinary receipts and build log;
+Both jobs retain diagnostics on success or failure for 30 days, named with the exact
+source SHA. Matrix diagnostic names also include the run ID and attempt. The matrix artifact contains the ordinary receipts and build log;
 the Windows artifact additionally contains `aegis-dictation-windows-standard-user.json`,
 `aegis-dictation-windows-qualification.json` and, when applicable, a content-free
 failure receipt. The diagnostic artifact contains the frozen plan, selected public
 input cache and notices, raw public-only results, scores, stage/status receipt and
-model preparation/build evidence. Native binaries, Python bundles and model
-weights are not uploaded as release artifacts. Retain reviewed receipt hashes
+model preparation/build evidence. The optional candidate artifact described
+below is separate from these diagnostics and is not a release. Retain reviewed receipt hashes
 outside the workflow before the artifact retention period ends.
 
 These jobs establish only what they observe on disposable hosted runners.
 Physical microphones, clinic-device policy, independent audio/reference review,
 representative documentation accuracy and deployment acceptance remain separate.
 The sandbox stays enabled, and egress auditing is not a network-denial test.
+
+### Prepare a paired Windows evaluation candidate
+
+The software pass at `d7cf9ceeff5ed164d4ba7916fc7f0f3d17253cea`,
+[run 49536576316](https://github.com/edithatogo/aegisworkbench/actions/runs/49536576316),
+remains historical evidence. Its full Workbench package includes 43 historical
+evidence files that the reviewed PR153 export fix excludes; the strict standalone
+Dictate allowlist contains none of those records. Both Windows packages also
+need Archive's licence preserved as canonical LF bytes. The paired delivery
+therefore requires replacement from the corrected source. The
+[replacement protocol](../conductor/tracks/dictation_acceptance_preparation_20261215/replacement-candidate-protocol.md)
+retains all existing checks, including one fresh mandatory ordered pair for that
+source. Keep the earlier and replacement results separate, without pooling,
+best-result selection or a new speed or accuracy threshold. The original packet,
+workbook and candidate evidence remain unchanged; replacement verification and
+receiving are pending. Neither operation satisfies G2.
+
+Enable `retain_windows_candidate` to retain software for an attended recording
+and review session. This selects only the Windows job. For example:
+
+```bash
+gh workflow run dictation-qualification.yml \
+  --repo edithatogo/aegisworkbench \
+  --ref REVIEWED_BRANCH \
+  -f expected_revision=REVIEWED_40_CHARACTER_COMMIT_SHA \
+  -F retain_windows_candidate=true \
+  -f candidate_model=whisper-turbo-q8 \
+  -f candidate_cpu_profile=windows-dispatch
+```
+
+The same workflow can be called by a reviewed, isolated push workflow when direct
+dispatch is unavailable. Its `workflow_call` interface accepts the required
+`expected_revision` and the three candidate inputs above. Pin the reusable
+workflow's `uses` reference to the same full commit as `expected_revision`; review
+that caller before running it. The checkout must equal the expected application
+source. Direct manual invocations additionally require the event SHA to match.
+A reusable invocation records the caller's event SHA separately, because GitHub
+supplies the caller's event context to the called workflow. The receipt also
+records the checked-out workflow file hash. The reusable interface cannot request
+the standard-user account lifecycle or the archived clinical diagnostic job.
+It adds no token permission beyond `contents: read`.
+
+Candidate preparation reuses the existing runtime and native provider locks. The
+standalone package is assembled twice from the same prepared inputs. The full
+Workbench core is assembled with the same source and Python archive, without
+copying the speech model into it. `scripts/qualify_dictation_workbench.py` runs the
+existing fictional core qualification and then invokes the actual Workbench
+`dictate` command against the standalone package's exact external speech manifest.
+Its one recording is the same pinned public fixture used by the standalone
+qualification. The result must preserve the expected source, model, executable,
+settings and unreviewed state, and both package inventories must remain unchanged.
+This check does not add Workbench capabilities to the standalone allowlist.
+
+For `windows-dispatch`, the provider prepares the upstream CPU backend variants
+and retains the baseline x64 variant. All native files have exact inventory
+entries. This recipe also applies one exact-source startup patch to the pinned
+CLI, calling the maintained backend initialization API before model use and
+checking its result. The upstream CLI's separate device-list command already
+initializes backends, but its ordinary transcription path omits the call needed
+by dynamic builds. The provider verifies original and patched file hashes and
+records the canonical patch hash in `provenance.source_patches`; packaging
+requires that exact declaration. The conservative recipe remains unpatched.
+The model and upstream source lock are unchanged. The candidate README and
+receipts distinguish the upstream base revision from this local build patch.
+
+Existing MSVC tooling inspects the executable and each bundled DLL's
+declared imports. The runner must account for those import names before the
+candidate can be retained; this is not proof of transitive dependency closure on
+another Windows installation. The backend probe reports one CPU device, without
+claiming which instruction-set variant was selected.
+
+The workflow also prepares a fresh conservative build with the identical model
+and runs `scripts/compare_dictation_cpu.py` on the same runner and packaged Python.
+It makes one conservative call followed by one dispatch call using the same
+public recording, English language, automatic timestamps, two threads and a
+300-second timeout. The receipt discloses each recipe's source patches; this is
+a comparison of the two preparation recipes, not an isolated instruction-set
+effect. Timing includes the full packaged CLI, inventory checks and
+model loading. The receipt records failures, output hashes and the observed time
+difference; it sets no performance or clinical threshold. The selected candidate
+has already run during native/browser qualification, which can warm caches.
+This single ordered pair has no dedicated warmup or cache control and cannot
+establish cold-start latency or a general speedup.
+The conservative baseline's browser flow is not repeated.
+
+The success-only candidate artifact lasts seven days and contains:
+
+| File | Purpose |
+| --- | --- |
+| `dictate-windows.zip` | Standalone transcription-only application, Python and the selected speech payload |
+| `workbench-windows.zip` | Matching full Workbench core and Python, with no second speech payload |
+| `dictate-manifest.json`, `workbench-manifest.json`, `speech-manifest.json` | Exact inventories and speech provenance |
+| `candidate.json` | Inner file hashes, source/run identity, licence preservation and explicit open acceptance gates |
+| Qualification, repeated-assembly and optional CPU-comparison receipts | Actual hosted observations, separate from real-device evidence |
+| `READ-ME-FIRST.txt` | Extraction and shared-speech launch instructions |
+
+The workflow verifies that both packages retain the exact `LICENSE.txt` from the
+pinned official Windows Python archive at `runtime/python/LICENSE.txt`, including
+the Microsoft Distributable Code conditions. The application and ASR components
+retain their open-source notices; the complete Windows runtime bundle is not
+described as wholly FOSS. Candidate retention makes no publisher-signature,
+release, physical-microphone or clinical-accuracy claim.
+
+After extracting the archives into sibling `dictate` and `workbench` directories,
+run the standalone `START_WINDOWS.cmd`, or open PowerShell in `workbench` and use:
+
+```powershell
+.\aegis.cmd dictate --manifest "..\dictate\runtime\speech\manifest.json" `
+  --expect-manifest REVIEWED_SPEECH_MANIFEST_SHA256 serve
+```
+
+The generated handover file supplies the actual speech manifest hash. Keep both
+package inventories unchanged and place recordings and exported documentation
+outside them. Workbench contains the wider suite; this command uses its explicit
+transcription path. Physical-device and representative recording review still
+follow the unchanged G2 deployment protocol.
 
 The [follow-up evidence](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/actions-qualification-followup.json)
 separates the historical Python 3.15.2 standard-user pass from the integrated
