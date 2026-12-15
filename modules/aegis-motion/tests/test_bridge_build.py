@@ -47,6 +47,22 @@ package = "chrono"
             dep.update(package="sad-chrono", version="=0.5.2")
         self.assertEqual(tomllib.loads(BUILD["retarget"](text)), expected)
 
+    def test_export_and_portable_runtime_are_immutable(self):
+        with tempfile.TemporaryDirectory() as folder:
+            package = Path(folder)
+            app = package / "application"
+            bridge = app / "modules/aegis-motion/optional/rust4pm-bridge"
+            bridge.mkdir(parents=True)
+            (app / "suite.json").write_text("{}")
+            script = bridge / "prepare.py"
+            script.write_bytes((BRIDGE / "prepare.py").read_bytes())
+            prepare = runpy.run_path(str(script))["prepare"]
+            with self.assertRaisesRegex(ValueError, "outside the checkout"):
+                prepare(package, app / "build")
+            (package / "manifest.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "outside the checkout"):
+                prepare(package, package / "runtime" / "build")
+
     def test_tampered_archive_rejected_before_writing(self):
         with tempfile.TemporaryDirectory() as folder:
             cache = Path(folder)

@@ -34,9 +34,13 @@ def retarget(text):
 
 
 def prepare(cache, output):
-    checkout = next((p for p in HERE.parents if (p / ".git").exists()), HERE)
-    if output.resolve().is_relative_to(checkout):
-        raise ValueError("choose a new build directory outside the checkout")
+    # Source exports have no .git. Portable builds also own the adjacent runtime.
+    root = next((p for p in HERE.parents if (p / "suite.json").is_file()
+                 or (p / ".git").exists()), HERE.parents[1])
+    if root.name == "application" and (root.parent / "manifest.json").is_file():
+        root = root.parent
+    if output.resolve().is_relative_to(root):
+        raise ValueError("choose a new build directory outside the checkout or package")
     archives = {}
     for name, digest in ARCHIVES.items():
         data = (cache / f"{name}.crate").read_bytes()

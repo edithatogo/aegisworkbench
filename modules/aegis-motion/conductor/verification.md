@@ -450,3 +450,12 @@ reported zero vulnerabilities and zero warnings on the new one. No advisories
 were ignored. Repeat the audit and verify a fresh executable digest before use.
 Other systems, production data and the separate Rust4PM statistics workspace
 remain unqualified.
+
+Both reviewers identified a source-export boundary that the initial Git
+checkout check missed. The preparer now protects source exports and portable
+runtime directories. The documented shell sequence stops on failure.
+All 38 Motion tests passed after the change, including a new exported-package
+regression. The prepared inputs matched the first build byte for byte.
+A fresh offline debug build at a different path produced SHA-256
+`80797c491558d26263a54fc8c09479825f31d4d3b7479b148a0207e70b8f66db`
+and the same fictional results. Verify each selected binary independently.

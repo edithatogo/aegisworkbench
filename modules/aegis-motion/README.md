@@ -293,10 +293,13 @@ for each of `process_mining@0.7.1`, `rusqlite@0.41.1`, `schemars@1.2.3`
 and `serde_with@3.25.0` from outside the checkout. Use a new build directory.
 
 ```sh
-python -I -B optional/rust4pm-bridge/prepare.py --crate-cache "$CRATE_CACHE" --output "$BUILD"
-cd "$BUILD"
-cargo fetch --locked  # omit on a fully provisioned offline builder
-cargo build --locked --offline
+(
+  set -e
+  python -I -B optional/rust4pm-bridge/prepare.py --crate-cache "$CRATE_CACHE" --output "$BUILD"
+  cd "$BUILD"
+  cargo fetch --locked  # omit on a fully provisioned offline builder
+  cargo build --locked --offline
+)
 ```
 
 The preparer verifies original registry hashes, keeps source and licences intact
