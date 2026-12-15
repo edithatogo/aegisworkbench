@@ -27,6 +27,7 @@ The diagram expresses the target artifact relationships. The implemented CLI ada
 | --- | --- | --- |
 | Capture and immutable content | Archive station/headless CLI, WARC/CDX | Retains existing standalone launchers; explicit writable root when composed |
 | Extraction | Archive `portable.document_extract.extract` | Knowledge passes bounded file/HTML bytes; no copied extractor |
+| Documentation transcription | Archive `portable.transcription.Transcriber` | Fixed local `transcribe.cpp` ASR; the standalone Dictate profile and `workbench.py dictate` share the implementation |
 | Lexical/vector fusion and evidence graph | Archive `portable.intelligence.Memory` and `BGEEmbedder` | Knowledge provides current scoped records and optional exact-model vectors |
 | Incremental source state | Knowledge SQLite transaction | Shared normalized batch contract plus file, EML and exported Graph-page adapters |
 | Time accounting | Motion observation/interval contract | Active, paused, waiting and unknown states remain distinct |
@@ -34,6 +35,18 @@ The diagram expresses the target artifact relationships. The implemented CLI ada
 | Command and coding execution | Forge plan/run and Codex adapter | Same reviewed plan/reservation model for existing CLI tools |
 | Browser and UI engines | Optional Playwright, Robot Framework/RPA.Windows, pywinauto | Reused provider runtimes, no new automation engine |
 | Health and repair workflow | Parent doctor/maintain and project skills | Same evidence, pin and native acceptance rules across modules |
+
+## Documentation dictation
+
+Dictate is an attended transcription workflow owned by Archive. Audio enters
+only by user-selected import or microphone recording. The fixed ASR call returns
+raw text, available timestamps and provenance; manual edits are separate. It
+does not retrieve patient context, interpret notes, call agent tools, index
+transcripts or write to another application. Spoken punctuation is an explicit,
+reversible transform. The standalone distribution uses an allowlist that
+excludes all other Workbench modules and Archive's generation/MCP entry points.
+Asset integrity and loopback HTTP controls are shared with existing source;
+portable assembly reuses the current Python builder. See [Dictation](DICTATION.md).
 
 ## Knowledge: files, email and calendar
 

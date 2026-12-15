@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Aegis Dictate</title>
+  <style>
+    :root{font:17px/1.5 system-ui,sans-serif;color-scheme:light dark;--bg:#f3f6f8;--paper:#fff;--ink:#182b39;--muted:#455a6a;--line:#bccbd5;--accent:#115d6f}
+    *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg)}main{max-width:1080px;margin:auto;padding:28px 20px 48px}
+    header{border-bottom:2px solid var(--accent);padding-bottom:18px;margin-bottom:24px}h1{font-size:2rem;margin:5px 0}h2{font-size:1.2rem;margin-top:0}
+    p{margin:.6em 0}.badge{display:inline-block;font-size:.85rem;font-weight:650;color:var(--accent)}.hint{font-size:.9rem;color:var(--muted)}
+    section{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:20px;margin:16px 0}.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+    label{display:block}input[type=file]{display:block;max-width:100%;margin:8px 0 16px}button,input,textarea{font:inherit}button{background:var(--paper);color:var(--ink);border:1px solid var(--accent);border-radius:5px;padding:8px 14px;cursor:pointer}
+    button.primary{background:var(--accent);color:#fff}button:disabled{opacity:.55;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #cb7d00;outline-offset:3px}
+    input[type=checkbox]{margin-right:8px;accent-color:var(--accent)}audio{width:100%;margin:14px 0}textarea{width:100%;min-height:230px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:12px;resize:vertical}
+    .columns{display:grid;grid-template-columns:1fr 1fr;gap:22px}.columns h3{margin:.2em 0;font-size:1rem}#status{padding:10px 14px;border-left:4px solid var(--accent);background:var(--paper)}#status.error{border-color:#a22121}
+    #segments{padding-left:25px;max-height:300px;overflow:auto}#segments li{padding:5px 0}#segments button{width:100%;text-align:left;padding:6px 10px;font-size:.9rem}#warnings{padding-left:23px}.export{margin-top:14px}summary{cursor:pointer}
+    #recording-time{font-variant-numeric:tabular-nums}.recording{color:#a22121;font-weight:650}footer{font-size:.85rem;color:var(--muted);margin-top:24px}[hidden]{display:none!important}
+    @media(max-width:700px){.columns{grid-template-columns:1fr}main{padding:18px 12px}section{padding:16px}}
+    @media(prefers-color-scheme:dark){:root{--bg:#111c24;--paper:#182a36;--ink:#eef5fa;--muted:#c3d2dc;--line:#506775;--accent:#51b4c5}button.primary{color:#12242b}#status.error{border-color:#ffb1a9}.recording{color:#ffb1a9}}
+  </style>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <span class="badge">Local · Non-agentic dictation</span>
+    <h1>Aegis Dictate</h1>
+    <p>Transcribe a recording, check the words, export your document.</p>
+    <p class="hint">A fixed transcription workflow. It does not generate or interpret the content of your notes.</p>
+  </header>
+  <p id="status" role="status" aria-live="polite">Connecting to the local transcription service…</p>
+  <section aria-labelledby="audio-heading">
+    <h2 id="audio-heading">1. Choose audio</h2>
+    <label for="audio-file">Open an existing recording</label>
+    <input id="audio-file" type="file" accept="audio/*" disabled aria-describedby="audio-help">
+    <p id="audio-help" class="hint">Up to 30 minutes and 64 MiB. Your browser prepares a mono WAV for the local engine. Supported formats depend on the browser.</p>
+    <div class="row">
+      <button id="record" type="button" disabled>Start recording</button>
+      <button id="stop" type="button" disabled>Stop recording</button>
+      <output id="recording-time" aria-label="Recording duration"></output>
+      <button id="clear" type="button" disabled>Clear session</button>
+    </div>
+    <audio id="audio" controls preload="metadata" aria-label="Selected recording" hidden></audio>
+    <p id="audio-description" class="hint"></p>
+    <label><input id="format-commands" type="checkbox" disabled>Apply spoken punctuation and paragraph commands</label>
+    <p class="hint">Optional commands include “full stop”, “comma”, “new line” and “new paragraph”. Check the changes in the draft; ordinary phrases can match these commands.</p>
+    <button id="transcribe" class="primary" type="button" disabled>Transcribe locally</button>
+  </section>
+  <section id="review" aria-labelledby="review-heading" hidden>
+    <h2 id="review-heading" tabindex="-1">2. Check and edit</h2>
+    <ul id="warnings"></ul>
+    <div class="columns">
+      <div>
+        <h3><label for="raw-text">Original ASR transcript</label></h3>
+        <textarea id="raw-text" readonly spellcheck="false" aria-describedby="original-help"></textarea>
+        <p id="original-help" class="hint">Kept unchanged. The engine can mishear words or produce text that was not spoken.</p>
+      </div>
+      <div>
+        <h3><label for="draft">Document draft</label></h3>
+        <textarea id="draft" spellcheck="false" autocomplete="off" aria-describedby="draft-help"></textarea>
+        <p id="draft-help" class="hint">Edit the wording yourself. Editing clears the review confirmation.</p>
+      </div>
+    </div>
+    <details id="format-details" hidden>
+      <summary>Spoken formatting changes</summary>
+      <ul id="format-edits"></ul>
+    </details>
+    <details id="timing-details">
+      <summary>Review with source audio</summary>
+      <p id="timing-help" class="hint">Select a segment to play from its timestamp. Timing and speaker labels are model outputs.</p>
+      <ol id="segments"></ol>
+    </details>
+  </section>
+  <section id="export" aria-labelledby="export-heading" hidden>
+    <h2 id="export-heading">3. Review and export</h2>
+    <label><input id="reviewed" type="checkbox">I have checked this draft against the recording.</label>
+    <div class="row export">
+      <button id="export-text" class="primary" type="button" disabled>Export text</button>
+      <button id="export-json" type="button" disabled>Export with source details</button>
+    </div>
+    <p class="hint">Text export contains your draft. JSON export also retains the original transcript, model and audio hashes, available timestamps and formatting changes.</p>
+  </section>
+  <footer>
+    <p>Uses transcribe.cpp on this device. Audio and drafts are not automatically saved. The local service uses temporary audio files and removes them after each request. Export before clearing or closing this page.</p>
+    <p>Recording stops when you hide or leave this page. The original recording you opened is not modified.</p>
+  </footer>
+</main>
+</body>
+</html>

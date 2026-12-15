@@ -1,0 +1,475 @@
+{
+  "schema_version": 1,
+  "recorded_on": "2026-12-15",
+  "scope": "small_frozen_synthetic_diagnostic_only",
+  "clinical_accuracy": "not_qualified",
+  "no_patient_data": true,
+  "dataset": {
+    "attribution": "Modulate; Angel Carrillo-Bermejo",
+    "data_license": "CC-BY-4.0",
+    "id": "modulate/synthetic-medical-dictation",
+    "primary_card": "https://huggingface.co/datasets/modulate/synthetic-medical-dictation/blob/0afca5e072c2e9d22d1a2f0e7993f3040d0ee7b4/README.md",
+    "revision": "0afca5e072c2e9d22d1a2f0e7993f3040d0ee7b4",
+    "scorer_license": "Apache-2.0",
+    "source_rows_x_revision": "0afca5e072c2e9d22d1a2f0e7993f3040d0ee7b4"
+  },
+  "selection": {
+    "audio_bytes": 2516956,
+    "audio_seconds": 78.65,
+    "complete_clips": true,
+    "condition": "fast",
+    "rule": "Visit test-split fast WAV records in ascending numeric note_id; greedily retain at most two different scripts while total full-clip duration remains <=80 seconds; selection occurs before inference.",
+    "selected_ids": [
+      "n003-fast",
+      "n007-fast"
+    ],
+    "skipped": [
+      {
+        "duration_seconds": 41.2,
+        "id": "n004-fast",
+        "reason": "would_make_total_80.525_seconds_exceed_80_second_budget"
+      }
+    ],
+    "term_count": 42
+  },
+  "fixture_hashes": [
+    {
+      "audio_bytes": 1258478,
+      "audio_sha256": "86fe56447b219d6ce01cbd62ff073c96bbbcdf63dde86a8d57f186c5b2f5b619",
+      "duration_seconds": 39.325,
+      "id": "n003-fast",
+      "note_type": "procedure",
+      "script_sha256": "cb4338438a4d907062a45774ba69dd63161c0145d9275051637a01c621019eb1",
+      "specialty": "gastroenterology",
+      "terms_sha256": "3d0867e170ad4d787d44c5811b138d24bf952940a15658cccf49767607f9f5d5",
+      "voice": "af_kore"
+    },
+    {
+      "audio_bytes": 1258478,
+      "audio_sha256": "ed13ee63879edf3c4ddc588868f59f0fbaac6908dc3cdbcec53f164daeb7c056",
+      "duration_seconds": 39.325,
+      "id": "n007-fast",
+      "note_type": "procedure",
+      "script_sha256": "4f6a1ae02d605fc3a80e0b8e310056536dbdca5b6b8ec0ad6c9deb71056c4638",
+      "specialty": "dermatology",
+      "terms_sha256": "46f36a2b834eb7a1992af07c82ec8e8a7ee6400d3f6a84801c223a0a868fb7f4",
+      "voice": "bf_emma"
+    }
+  ],
+  "options": {
+    "language": "en",
+    "prompts": false,
+    "retries": 0,
+    "spoken_punctuation_formatting": false,
+    "threads": 2,
+    "timeout_seconds_per_clip": 600,
+    "timestamps": "segment"
+  },
+  "source_code": {
+    "local_assets_py_sha256": "28928f29779be6408ce320ee1f2e267076a6d3894c72eb43a3d54e03011e3c2e",
+    "repository_revision": "5675c68fcf8d35ce4231b4444d7810e54d8af5ee",
+    "transcription_py_sha256": "86f58fa5c33f498e2fc2ddcf8b37cdd75df4c28028a6a997c931ccdc6ec991af",
+    "published_equivalent_revision": "f48ae2144471a78cee6b95c8e0da6ff6f22dbeb9",
+    "identical_git_tree": "ec2d593ae4bc44b70abef46a0ee09fe034cd2101"
+  },
+  "platform": {
+    "libc": [
+      "glibc",
+      "2.41"
+    ],
+    "logical_cpus": 9,
+    "machine": "x86_64",
+    "python": "3.15.2",
+    "system": "Linux"
+  },
+  "models": [
+    {
+      "preset": "reference-tiny-en",
+      "model_sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
+      "manifest_sha256": "bf265129511adf7d6b0a24ea543e7150d3b0b08251dc9f272456e17d2e6a93b1",
+      "term_hits": 24,
+      "term_total": 42,
+      "failed_cases": 0,
+      "adapter_wall_seconds_total": 11.206199,
+      "by_term_kind": {
+        "abbr": {
+          "hit": 2,
+          "total": 2
+        },
+        "age": {
+          "hit": 2,
+          "total": 2
+        },
+        "chart": {
+          "hit": 0,
+          "total": 2
+        },
+        "dob": {
+          "hit": 0,
+          "total": 2
+        },
+        "doctor": {
+          "hit": 0,
+          "total": 2
+        },
+        "dose": {
+          "hit": 4,
+          "total": 4
+        },
+        "drug": {
+          "hit": 0,
+          "total": 4
+        },
+        "dx": {
+          "hit": 2,
+          "total": 4
+        },
+        "finding": {
+          "hit": 1,
+          "total": 2
+        },
+        "followup": {
+          "hit": 2,
+          "total": 2
+        },
+        "lab": {
+          "hit": 3,
+          "total": 4
+        },
+        "lab_value": {
+          "hit": 4,
+          "total": 4
+        },
+        "name": {
+          "hit": 0,
+          "total": 2
+        },
+        "negated_finding": {
+          "hit": 0,
+          "total": 2
+        },
+        "procedure": {
+          "hit": 2,
+          "total": 2
+        },
+        "spelled": {
+          "hit": 2,
+          "total": 2
+        }
+      },
+      "scorer_results_sha256": "7238101752b93d004f5fb542026f81aa53e6ebf7229c51642f7a0e932bcaa7f5",
+      "cases": [
+        {
+          "id": "n003-fast",
+          "audio_sha256": "86fe56447b219d6ce01cbd62ff073c96bbbcdf63dde86a8d57f186c5b2f5b619",
+          "script_sha256": "cb4338438a4d907062a45774ba69dd63161c0145d9275051637a01c621019eb1",
+          "terms_sha256": "3d0867e170ad4d787d44c5811b138d24bf952940a15658cccf49767607f9f5d5",
+          "status": "pass",
+          "agentic": false,
+          "review_required": true,
+          "term_hits": 13,
+          "term_total": 21,
+          "adapter_wall_seconds": 5.45881,
+          "segment_count": 9,
+          "raw_artifact": {
+            "path": "raw/reference-tiny-en/n003-fast.json",
+            "sha256": "554ea6e1100de412a27c7d94b095622eac3ff01ceafe98977aba3041a568b84f"
+          },
+          "raw_term_audit": {
+            "path": "raw/reference-tiny-en/n003-fast-term-audit.json",
+            "sha256": "e57bc534c8469e21d5ae1bffc56f0dba66521270f42ff1fd4917782232099964"
+          }
+        },
+        {
+          "id": "n007-fast",
+          "audio_sha256": "ed13ee63879edf3c4ddc588868f59f0fbaac6908dc3cdbcec53f164daeb7c056",
+          "script_sha256": "4f6a1ae02d605fc3a80e0b8e310056536dbdca5b6b8ec0ad6c9deb71056c4638",
+          "terms_sha256": "46f36a2b834eb7a1992af07c82ec8e8a7ee6400d3f6a84801c223a0a868fb7f4",
+          "status": "pass",
+          "agentic": false,
+          "review_required": true,
+          "term_hits": 11,
+          "term_total": 21,
+          "adapter_wall_seconds": 5.747389,
+          "segment_count": 11,
+          "raw_artifact": {
+            "path": "raw/reference-tiny-en/n007-fast.json",
+            "sha256": "8cec3076f235b34cb3c25b33f3c1f1b2f134ac8e56e0e6263b30fa0a670f1f33"
+          },
+          "raw_term_audit": {
+            "path": "raw/reference-tiny-en/n007-fast-term-audit.json",
+            "sha256": "3e2bd224f013dbd24a02e8b1f29a60736d2a7533def20343625588ee4f7d29e4"
+          }
+        }
+      ]
+    },
+    {
+      "preset": "whisper-turbo-q8",
+      "model_sha256": "257aa7ec9121c22c167d5e2c49e3e76b4ba0e6e27ebc13074eba0a80f8190220",
+      "manifest_sha256": "7ff4ae58ea307e5bd58cf5fb6614b891f821cd58af31aea063826276ea53a40b",
+      "term_hits": 30,
+      "term_total": 42,
+      "failed_cases": 0,
+      "adapter_wall_seconds_total": 333.556775,
+      "by_term_kind": {
+        "abbr": {
+          "hit": 2,
+          "total": 2
+        },
+        "age": {
+          "hit": 2,
+          "total": 2
+        },
+        "chart": {
+          "hit": 1,
+          "total": 2
+        },
+        "dob": {
+          "hit": 0,
+          "total": 2
+        },
+        "doctor": {
+          "hit": 1,
+          "total": 2
+        },
+        "dose": {
+          "hit": 2,
+          "total": 4
+        },
+        "drug": {
+          "hit": 0,
+          "total": 4
+        },
+        "dx": {
+          "hit": 3,
+          "total": 4
+        },
+        "finding": {
+          "hit": 2,
+          "total": 2
+        },
+        "followup": {
+          "hit": 2,
+          "total": 2
+        },
+        "lab": {
+          "hit": 4,
+          "total": 4
+        },
+        "lab_value": {
+          "hit": 4,
+          "total": 4
+        },
+        "name": {
+          "hit": 2,
+          "total": 2
+        },
+        "negated_finding": {
+          "hit": 1,
+          "total": 2
+        },
+        "procedure": {
+          "hit": 2,
+          "total": 2
+        },
+        "spelled": {
+          "hit": 2,
+          "total": 2
+        }
+      },
+      "scorer_results_sha256": "9de0acdc0390bb627d94ea72189fa1fd70f89f77b83118d0d51e894ae04b15d4",
+      "cases": [
+        {
+          "id": "n003-fast",
+          "audio_sha256": "86fe56447b219d6ce01cbd62ff073c96bbbcdf63dde86a8d57f186c5b2f5b619",
+          "script_sha256": "cb4338438a4d907062a45774ba69dd63161c0145d9275051637a01c621019eb1",
+          "terms_sha256": "3d0867e170ad4d787d44c5811b138d24bf952940a15658cccf49767607f9f5d5",
+          "status": "pass",
+          "agentic": false,
+          "review_required": true,
+          "term_hits": 15,
+          "term_total": 21,
+          "adapter_wall_seconds": 168.647948,
+          "segment_count": 7,
+          "raw_artifact": {
+            "path": "raw/whisper-turbo-q8/n003-fast.json",
+            "sha256": "9bb215ff843bbc0b01fad2c077e07edec561759760973a7f3c258e50655066a1"
+          },
+          "raw_term_audit": {
+            "path": "raw/whisper-turbo-q8/n003-fast-term-audit.json",
+            "sha256": "e1fc58b2926f30fa574db6ec543d2218cc8ba5b33c98ff831a6f06ad77bdd545"
+          }
+        },
+        {
+          "id": "n007-fast",
+          "audio_sha256": "ed13ee63879edf3c4ddc588868f59f0fbaac6908dc3cdbcec53f164daeb7c056",
+          "script_sha256": "4f6a1ae02d605fc3a80e0b8e310056536dbdca5b6b8ec0ad6c9deb71056c4638",
+          "terms_sha256": "46f36a2b834eb7a1992af07c82ec8e8a7ee6400d3f6a84801c223a0a868fb7f4",
+          "status": "pass",
+          "agentic": false,
+          "review_required": true,
+          "term_hits": 15,
+          "term_total": 21,
+          "adapter_wall_seconds": 164.908827,
+          "segment_count": 11,
+          "raw_artifact": {
+            "path": "raw/whisper-turbo-q8/n007-fast.json",
+            "sha256": "dfe03677293dc51467bb053b7c089b31e0ebe03b52abc9fbda26f3f6ced29d34"
+          },
+          "raw_term_audit": {
+            "path": "raw/whisper-turbo-q8/n007-fast-term-audit.json",
+            "sha256": "648ee775ffc80a361096bf11194b9a489d1a759e17c93097f3e2953f2d68fdf4"
+          }
+        }
+      ]
+    }
+  ],
+  "scorer": {
+    "bytes": 7310,
+    "path": "third_party/score_benchmark.py",
+    "sha256": "0c88fe663157b552e19e677b1e106e0586ec89f128a9da27f507479863d4be22",
+    "source_url": "https://huggingface.co/datasets/modulate/synthetic-medical-dictation/resolve/0afca5e072c2e9d22d1a2f0e7993f3040d0ee7b4/scripts/score_benchmark.py"
+  },
+  "frozen_plan_sha256": "8d61301bcbeb076f1744c4a4b18023d1d5c7d19974a363e52f09bf6979443933",
+  "data_manifest_sha256": "822823a24fc62cad296d939e0f6b1ffdd079e36e0aec9ca2bcf672f3812a8b3a",
+  "original_receipts": {
+    "diagnostic-receipt.json": "c1d4909492e0d8f1b2b721b33195a3ddb23bf4cd9ceea4d8558897bd34927176",
+    "raw-audit-addendum.json": "48ec7cbc54483f6e77b6a656759388d3f1945319a850c849f812061e70bb6a12",
+    "turbo-adapter-smoke-receipt.json": "c65c93c72ec0f005bd80f40c4cc77a81f5b4eaaca3b949b187f408fa774edbc5"
+  },
+  "raw_text_audit": {
+    "audio_truth_independently_verified": false,
+    "audit_method": "Manual comparison of the four saved raw transcripts against frozen publisher scripts and labels; no changes to raw output, accepted forms, scorer or cohort.",
+    "cases": [
+      {
+        "birth_date_digit_sequence_preserved_against_reference": true,
+        "chart_digit_sequence_preserved_against_reference": true,
+        "chart_or_date_misses_due_to_published_accepted_format": 2,
+        "dose_misses_due_only_to_number_unit_whitespace": 0,
+        "dose_value_unit_and_frequency_pairs_preserved_against_reference": 2,
+        "drug_names_checked": 2,
+        "drug_names_matching_published_reference_spellings": 0,
+        "explicit_surname_letter_sequence_preserved": false,
+        "full_negated_finding_matches_reference": false,
+        "id": "n003-fast",
+        "lab_numeric_values_preserved_against_reference": 2,
+        "literal_negation_marker_retained": true,
+        "model": "reference-tiny-en",
+        "published_term_hits": 13,
+        "published_term_total": 21,
+        "raw_term_audit_sha256": "e57bc534c8469e21d5ae1bffc56f0dba66521270f42ff1fd4917782232099964",
+        "unchanged_matcher_results": true
+      },
+      {
+        "birth_date_digit_sequence_preserved_against_reference": true,
+        "chart_digit_sequence_preserved_against_reference": true,
+        "chart_or_date_misses_due_to_published_accepted_format": 2,
+        "dose_misses_due_only_to_number_unit_whitespace": 0,
+        "dose_value_unit_and_frequency_pairs_preserved_against_reference": 2,
+        "drug_names_checked": 2,
+        "drug_names_matching_published_reference_spellings": 0,
+        "explicit_surname_letter_sequence_preserved": true,
+        "full_negated_finding_matches_reference": false,
+        "id": "n007-fast",
+        "lab_numeric_values_preserved_against_reference": 2,
+        "literal_negation_marker_retained": true,
+        "model": "reference-tiny-en",
+        "published_term_hits": 11,
+        "published_term_total": 21,
+        "raw_term_audit_sha256": "3e2bd224f013dbd24a02e8b1f29a60736d2a7533def20343625588ee4f7d29e4",
+        "unchanged_matcher_results": true
+      },
+      {
+        "birth_date_digit_sequence_preserved_against_reference": true,
+        "chart_digit_sequence_preserved_against_reference": true,
+        "chart_or_date_misses_due_to_published_accepted_format": 2,
+        "dose_misses_due_only_to_number_unit_whitespace": 0,
+        "dose_value_unit_and_frequency_pairs_preserved_against_reference": 2,
+        "drug_names_checked": 2,
+        "drug_names_matching_published_reference_spellings": 0,
+        "explicit_surname_letter_sequence_preserved": false,
+        "full_negated_finding_matches_reference": false,
+        "id": "n003-fast",
+        "lab_numeric_values_preserved_against_reference": 2,
+        "literal_negation_marker_retained": true,
+        "model": "whisper-turbo-q8",
+        "published_term_hits": 15,
+        "published_term_total": 21,
+        "raw_term_audit_sha256": "e1fc58b2926f30fa574db6ec543d2218cc8ba5b33c98ff831a6f06ad77bdd545",
+        "unchanged_matcher_results": true
+      },
+      {
+        "birth_date_digit_sequence_preserved_against_reference": true,
+        "chart_digit_sequence_preserved_against_reference": true,
+        "chart_or_date_misses_due_to_published_accepted_format": 1,
+        "dose_misses_due_only_to_number_unit_whitespace": 2,
+        "dose_value_unit_and_frequency_pairs_preserved_against_reference": 2,
+        "drug_names_checked": 2,
+        "drug_names_matching_published_reference_spellings": 0,
+        "explicit_surname_letter_sequence_preserved": true,
+        "full_negated_finding_matches_reference": true,
+        "id": "n007-fast",
+        "lab_numeric_values_preserved_against_reference": 2,
+        "literal_negation_marker_retained": true,
+        "model": "whisper-turbo-q8",
+        "published_term_hits": 15,
+        "published_term_total": 21,
+        "raw_term_audit_sha256": "648ee775ffc80a361096bf11194b9a489d1a759e17c93097f3e2953f2d68fdf4",
+        "unchanged_matcher_results": true
+      }
+    ],
+    "clinical_accuracy": "not_evaluated",
+    "diagnostic_receipt_sha256": "c1d4909492e0d8f1b2b721b33195a3ddb23bf4cd9ceea4d8558897bd34927176",
+    "frozen_plan_sha256": "8d61301bcbeb076f1744c4a4b18023d1d5c7d19974a363e52f09bf6979443933",
+    "interpretation_limits": [
+      "Published term recall is retained literally and is not a word-accuracy percentage.",
+      "Digit-sequence retention does not establish date semantics or suitability for a clinical identifier field.",
+      "Retained negation words with misspelled finding names are not automatically polarity reversals.",
+      "The spelling label can accept a full surname already present elsewhere, so a hit alone does not prove the explicitly dictated letter sequence.",
+      "Exact drug-name mismatches are observed against publisher references; this text audit cannot attribute them uniquely to ASR versus TTS pronunciation.",
+      "A recall-only scorer does not assess every extra assertion, omission, repetition or term association.",
+      "The corpus uses randomly filled fictional slots; clinical appropriateness is outside the transcription task and was not assessed."
+    ],
+    "no_patient_data": true,
+    "schema_version": 1,
+    "scope": "content-free-reference-to-raw-text-audit"
+  },
+  "wer": "not_measured",
+  "confidence_intervals": "not_computed",
+  "limitations": [
+    "Two deliberately short clips, both fast synthetic voices and procedure notes.",
+    "No Australian-accent, spontaneous dictation, rare-disease vocabulary or target workstation qualification.",
+    "Reference scripts are publisher-provided TTS inputs, not independently audio-verified human transcripts.",
+    "Term recall does not penalize every insertion or contradictory extra phrase.",
+    "No held-out population accuracy, WER, confidence intervals or clinical acceptance claim."
+  ],
+  "public_fixture_turbo_smoke": {
+    "status": "pass",
+    "model_preset": "whisper-turbo-q8",
+    "manifest_sha256": "7ff4ae58ea307e5bd58cf5fb6614b891f821cd58af31aea063826276ea53a40b",
+    "audio_duration_seconds": 11.0,
+    "adapter_wall_seconds": 79.054731,
+    "adapter_real_time_factor": 7.186794,
+    "native_child": {
+      "major_page_faults": 2,
+      "peak_rss_bytes": 822276096,
+      "system_cpu_seconds": 0.458978,
+      "user_cpu_seconds": 153.481614
+    },
+    "options": {
+      "language": "en",
+      "threads": 2,
+      "timeout_seconds": 600,
+      "timestamps": "segment"
+    },
+    "source": {
+      "bytes": 352078,
+      "path": "samples/jfk.wav",
+      "repository": "https://github.com/handy-computer/transcribe.cpp",
+      "revision": "fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
+      "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e"
+    },
+    "timing_scope": "cold model load; adapter validation, hashing and temporary audio included; one 11-second public fixture; not a clinical or steady-state benchmark"
+  },
+  "artifact_note": "Audio, reference scripts and raw recognition outputs remain outside Git. Relative artifact paths identify the frozen local evaluation records; hashes bind the observed bytes."
+}

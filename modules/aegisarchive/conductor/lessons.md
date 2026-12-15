@@ -294,3 +294,14 @@ A capture fixture can retain a writer lock after its client is deliberately term
 ## Local intelligence — 9 December 2026
 
 A cited paper is not necessarily annotated evidence, and a verbatim citation is not a verified answer. Preserve sentence-level labels and per-case regressions alongside retrieval averages. Bound local reranking requests and checkpoint long evaluations; treat timeout recovery and accelerator qualification as separate evidence.
+
+## Documentation transcription — 15 December 2026
+
+Validate each native batch result, not only the process exit code. Preserve raw
+ASR and distinguish unavailable confidence from a numerical estimate. A real
+reference model produced text on exact digital silence and repeated a phrase at
+a chunk boundary: refusing all-zero input addresses that specific case only.
+Optional formatting failure must preserve completed transcription. Verify the
+actual relocated package with its bundled launcher and compare its full
+inventory afterward; synthetic providers and HTTP page delivery do not establish
+rendered-browser, physical-device or documentation-accuracy acceptance.

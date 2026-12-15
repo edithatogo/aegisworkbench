@@ -1,0 +1,79 @@
+{
+  "source_revision": "7efc70421dea169c4078b5768ed4b4136eebc03f",
+  "target": "linux-x86_64",
+  "qualification_scope": "public_fixture_software_smoke_only",
+  "python_version": "3.15.2",
+  "builder_python": "3.15.2",
+  "runtime_archive_sha256": "9fbcb18c390909c3f30542d097a14443bee7a5c678d4b06b5b63cc7a9af624d3",
+  "asset_manifest_sha256": "bf265129511adf7d6b0a24ea543e7150d3b0b08251dc9f272456e17d2e6a93b1",
+  "package_manifest_sha256": "6d73b766fad849b5b34e76b063810cac8255f96814ecfaa50765f6a1ad825ba7",
+  "archive_sha256": "1dda5334f0a6a26f06bba41bce4c117d173bf7e492761e8f5b8c237036e7a5a7",
+  "archive_bytes": 222209731,
+  "inventory_files": 1853,
+  "fixture": {
+    "upstream_revision": "fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
+    "path": "samples/jfk.wav",
+    "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+    "bytes": 352078
+  },
+  "checks": {
+    "archive_extraction": true,
+    "relocation_with_spaces": true,
+    "bundled_launcher_transcription": true,
+    "transcript_source_binding": true,
+    "reference_words_present": true,
+    "private_export_mode": "0600",
+    "standalone_status": 200,
+    "standalone_page": 200,
+    "post_run_inventory": true,
+    "repeated_build_manifest_identical": true,
+    "repeated_build_archive_identical": true
+  },
+  "segments": 2,
+  "domain_accuracy": "not_evaluated",
+  "recording_devices": "not_evaluated",
+  "network_isolation": "not_measured",
+  "recorded_on": "2026-12-15",
+  "source_tree": "b12b2b206c602a995a4d26d5e410ba13b74af351",
+  "published_equivalent_revision": "ba17f5fea6584d6978bedc5962f79817a82b82fb",
+  "publication_note": "Git object upload preserved every source tree; commit metadata differs from the local build commit.",
+  "pull_request": "https://github.com/edithatogo/aegisworkbench/pull/147",
+  "software_tests": {
+    "root": {
+      "run": 103,
+      "skipped": 1,
+      "result": "passed"
+    },
+    "archive_python": {
+      "run": 405,
+      "skipped": 15,
+      "result": "passed"
+    },
+    "archive_station": {
+      "run": 19,
+      "result": "passed"
+    },
+    "archive_javascript": {
+      "run": 128,
+      "result": "passed"
+    },
+    "archive_leak_gate": "passed",
+    "rendered_browser": {
+      "result": "blocked",
+      "reason": "Browser binary absent; matching browser download returned HTTP 403."
+    }
+  },
+  "receipt_sha256": {
+    "dictation-final-root-tests.log": "cb9c50d04de0c89d95e3e0ed4bbf6d874364133e68c1e675534a572d4a68c4c0",
+    "dictation-final-archive-tests.log": "d083b99987165a543e241b4a01a02a63cad607d1742f75344de83a4346dacb4f",
+    "dictation-browser-unavailable.json": "570acdea46a571633b114f13481898788caac834e52aa46b990519b711cbd430",
+    "final-qualification.json": "982ca6f26f2f5de0e397548dcb8d2760569c43a5555c2f62ea41e1f9ac3c51e3"
+  },
+  "not_qualified": [
+    "representative documentation accuracy",
+    "physical microphones and managed-device policy",
+    "macOS or Windows native runtime",
+    "operating-system network isolation",
+    "clinical release"
+  ]
+}

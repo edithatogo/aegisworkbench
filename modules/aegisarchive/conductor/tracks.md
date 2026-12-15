@@ -230,3 +230,7 @@
 - [x] **Track: Aegis Study macOS pilot**
   *Status: Completed — local Study and Archive CLI release candidate*
   *Link: [./tracks/aegis_desktop_study_20261127/index.md](./tracks/aegis_desktop_study_20261127/index.md)*
+
+- [~] **Track: Documentation transcription with transcribe.cpp**
+  *Link: [./tracks/dictation_transcribe_20261215/index.md](./tracks/dictation_transcribe_20261215/index.md)*
+  *Status: T1–T5 implementation/review complete; protected receiving checks remain in PR 147. Hosted Windows/macOS/Linux native and browser workflows passed. T6 awaits actual devices, physical microphones and representative accuracy acceptance. No release claim.*
