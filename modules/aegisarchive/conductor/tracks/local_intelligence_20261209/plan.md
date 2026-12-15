@@ -20,7 +20,7 @@ Local evaluation is complete at `94755251d72730feff7fba7bf6c52dfb837e1ff9`. Its 
 
 ## Phase: Review Fixes
 
-- [x] T3 Apply review suggestions. *(AC1, AC2, AC3, AC4, AC5)* — commit pending
+- [x] T3 Apply review suggestions. *(AC1, AC2, AC3, AC4, AC5)* — commit 5eb5caa
   - **Files**: `portable/intelligence.py`, `portable/test_intelligence.py`, parent `workbench.py`, `extensions.py`, `scripts/benchmark_scifact.py`, `tests/test_local_intelligence.py`, `tests/test_scifact_benchmark.py`, `.github/workflows/workbench-remaining-qualification.yml`, `docs/R7_SHARED.md`, `conductor/plan.md` and `conductor/verification.md`. Include this pack, its review, Archive's registry, backlog, index, lessons and review ledger.
   - **Change**: Bind the model providers and inventory to the approved manifest. Validate requests and reviewed endpoints before use. Separate source links from reviewed links, handle the full link limit and check the saved evaluation against the public labels. Roll back to `9b0534b` by reverting T3.
   - **Verify**: From the repository root with the local Python 3.15 interpreter in `Q` and Archive directory in `M`, run the focused checks below, the Archive baseline, then the root suite on committed source.
