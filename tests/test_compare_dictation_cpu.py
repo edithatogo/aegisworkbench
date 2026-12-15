@@ -78,6 +78,7 @@ class ComparisonContract(unittest.TestCase):
             output = root / 'comparison.json'
             with ExitStack() as mocks:
                 mocks.enter_context(patch.object(comparison.platform, 'system', return_value='Windows'))
+                mocks.enter_context(patch.object(comparison.platform, 'machine', return_value='AMD64'))
                 mocks.enter_context(patch.dict(comparison.os.environ, {'SystemRoot': str(root / 'synthetic-system')}))
                 mocks.enter_context(patch.object(comparison.bundle, 'verify_package',
                     return_value={'source_revision': 'c' * 40}))

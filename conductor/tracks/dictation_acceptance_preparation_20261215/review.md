@@ -286,3 +286,29 @@ PR153 was independently received as
 with `1e92f09f34ffffe4f4d452d9c4ca5cb18240ee90` produces the unchanged
 `35be1912b6627e7c55abf633677e1ffaf3bf4e02` tree before this diagnostic repair.
 The forward publication preserves that ancestry and all export corrections.
+
+## Windows synthetic-host isolation
+
+Operation `49553079013`, job `152572288848`, at `23ffbde` stopped before native
+preparation or real ASR. The new comparison regression observed two subprocess
+mock calls rather than its asserted one. On hosted Python 3.15.3 the preceding
+qualification suite completed 26 tests with two platform skips, and all nine
+Workbench contracts passed. The comparison suite ran four tests with this one
+failure. No native package or corrected candidate was produced. The verified
+failure index is SHA-256
+`ab0f386ed1c67af11442efe891ba8cc47e2a8184200841d5798fa1d374790e53`.
+
+Pinned CPython source shows that an unmocked `platform.machine()` may reach a
+Windows version subprocess fallback, while this test patches subprocess calls
+globally. The actual mock arguments were not logged. The test now explicitly
+supplies the synthetic `AMD64` machine beside its synthetic Windows system;
+every existing assertion, including exactly one transcription and one import
+observation, remains unchanged. Four focused comparison tests pass on the
+supplemental Python 3.12.16 interpreter; actual Windows receiving is still
+required. Product, qualification-helper and workflow bytes are unchanged.
+
+The prospective protocol records this narrow test-only continuation explicitly.
+The failed pre-native workflow is retained rather than retried invisibly, and
+no native result is reclassified. The outstanding native diagnostic operation
+will run once from the reviewed corrected source with the original limits and
+gates. G2, the original packet and the owner's workbook remain unchanged.
