@@ -1,3 +1,7 @@
 # Local intelligence and held-out evaluation
 
-User-requested work spanning Archive's existing local model adapter and the parent Workbench's selected Knowledge scopes. See [specification](spec.md) and [plan](plan.md). Native package and platform acceptance remain separate.
+Status: completed (15 December 2026)
+
+[Specification](spec.md) · [Plan](plan.md) · [Review](review.md) · [Evidence](evidence.jsonl)
+
+Archive provides local model adapters. Workbench scopes retrieval, citations and reviewed associations to selected Knowledge records. The [evaluation](../../../../../conductor/verification.md#local-intelligence-and-scifact-evaluation--9-december-2026) covers the original public sample. Other domains, answer quality and native qualification remain open.

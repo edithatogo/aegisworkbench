@@ -294,3 +294,10 @@ A capture fixture can retain a writer lock after its client is deliberately term
 ## Local intelligence — 9 December 2026
 
 A cited paper is not necessarily annotated evidence, and a verbatim citation is not a verified answer. Preserve sentence-level labels and per-case regressions alongside retrieval averages. Bound local reranking requests and checkpoint long evaluations; treat timeout recovery and accelerator qualification as separate evidence.
+
+## 2026-12-15 — local_intelligence_20261209
+
+Checking a manifest path twice still allowed a later provider to read new
+contents. Keep the reviewed bytes through provider startup and compare saved
+checkpoint cases before issuing a digest. Test a missing evidence ID with a
+null revision and a reverse chain at the permitted link limit.
