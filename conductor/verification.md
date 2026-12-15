@@ -1063,3 +1063,79 @@ The hosted workflow needs an approved public push. Neither a guest nor a
 hosted runner establishes managed-device acceptance. Preserve the selected
 commit and separate digests with each receipt so a later build cannot
 inherit an earlier qualification.
+
+## Accessibility statement — 15 December 2026
+
+The [review](./tracks/accessibility_statement_20261129/review.md) closes the
+statement evidence task with a historical timing exception. It supersedes
+the open status in the 8 December snapshot. Conformance with WCAG 2.2 AA
+remains unassessed.
+
+### Original statement
+
+[PR 115](https://github.com/edithatogo/aegisworkbench/pull/115) proposed
+the statement and five Conductor records. The reviewed head was
+`2fa17401f62116bad8bfc2a2f5e90c18dfbe346a`, tree
+`12b514d1a03f21841f5c1d8b41c812c7fc18fdd9`. The receiving merge
+`9ff2e2a4f1fd3a810668535c489c5095c43c9ce3` on 29 November retained
+the exact statement and left the README unchanged.
+
+The [independent Codex review](https://github.com/edithatogo/aegisworkbench/pull/115#issuecomment-7255470921)
+at 11:57:59 UTC preceded the 12:34:32 UTC merge. Its
+[summary](https://github.com/edithatogo/aegisworkbench/pull/115#issuecomment-7255402304)
+identifies that head and no findings. The submitted review list was empty.
+No formal approval or complete pre-merge panel is established.
+
+Hosted [schema, station and leak checks](https://github.com/edithatogo/aegisworkbench/actions/runs/46259697221/job/141336306420),
+[Python tests](https://github.com/edithatogo/aegisworkbench/actions/runs/46259697395/job/141336307486)
+and [Gitleaks](https://github.com/edithatogo/aegisworkbench/actions/runs/46259697193/job/141336306535)
+passed before merge. The head had 26 successful checks, two skips and
+two cancelled offline security checks. The merge had 23 successes, one
+skip and one cancellation.
+
+The [retrospective receipt](https://github.com/edithatogo/aegisworkbench/pull/115#issuecomment-7287826922)
+for that exact PR head records 391 Python tests with 12 skips, 19 station
+and 101 JavaScript passes, the profile and leak gates, four relative links
+and the six-file staged checks. It records CPython 3.15.2 and Node 24.22.3.
+This resolves the missing results. It cannot establish that local checks
+ran before merge. The original blocked event remains in the track log.
+
+### Published version and reporting route
+
+[PR 121](https://github.com/edithatogo/aegisworkbench/pull/121) broadened
+the scope to Workbench after the migration. The statement at `31c22ff`
+matches `f3af164` and [PR 136](https://github.com/edithatogo/aegisworkbench/pull/136)
+at `4d7de6a`. Qodana failed on `f3af164`. On `4d7de6a` it passed, with
+31 successes and two skips overall.
+
+On 15 December the public [Community Standards page](https://github.com/edithatogo/aegisworkbench/community)
+listed **Accessibility** under **Additional community file**. Its link
+targets `/edithatogo/aegisworkbench/blob/main/ACCESSIBILITY.md`.
+Before and after the read, main was `c6a4a563287274d51e868e905fc98005ee3ce830`.
+The [published statement](https://github.com/edithatogo/aegisworkbench/blob/c6a4a563287274d51e868e905fc98005ee3ce830/ACCESSIBILITY.md)
+had Git blob `8389c6bf17d3783645207908b5821130a695e56b`. The REST community
+profile omitted accessibility. Check the actual page and link when
+repeating this verification.
+
+The local correction `c79dd54` has statement blob
+`ebbb805d9c8567f55a7c461c1ec8fd7d51c52599`. Its reporting guidance,
+support paths and issue template passed all 15 selected checks.
+Pandoc 3.14 rendered the four Markdown files with named links and matching
+reporting anchors. GitHub reported issues and private vulnerability
+reporting enabled. Signed-out requests reached sign-in for both intended
+destinations. No issue or advisory was submitted.
+
+### Current local checks
+
+On repo-local CPython 3.15.3 and Node 26.15.0, the Archive baseline ran
+405 Python tests with 15 skips. All 19 station and 129 JavaScript tests
+passed. All three profiles, the three CLI help commands and the leak gate
+passed. The Archive tree `58acff807e9153ced3912ed8ac33ee032a200312`
+was unchanged throughout. Pre-commit 4.7.0 checked staged whitespace
+and secrets. No workflow changed.
+
+At `9f4f7c539cc772b0179630ff878ecb60c92e6432` the Workbench suite passed
+87 tests, including the cross-module journey. One Windows-only batch test
+skipped on macOS. The [beta ledger](./beta-readiness.md#qualification-and-release-gates)
+retains manual keyboard and assistive technology assessment, rendering,
+target environments and release acceptance.

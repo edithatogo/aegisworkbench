@@ -68,6 +68,15 @@ The new test exercises real CLI paths using fictional inputs and temporary user-
 
 ## Qualification and release gates
 
+### Accessibility statement update, 15 December 2026
+
+The [statement review](./tracks/accessibility_statement_20261129/review.md)
+records GitHub discoverability and the original verification exception.
+Local reporting changes still need receiving-branch verification. B03, B08
+and J08 remain open for the product. Check complete workflows with keyboard
+and assistive technology on supported environments. Record barriers,
+alternatives, revisions and results before making a conformance claim.
+
 ### Distribution update, 15 December 2026
 
 For B01, B07, B08, B11 and J07, the [distribution review](./archive/distribution_20261209/review.md)

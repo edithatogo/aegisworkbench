@@ -1,9 +1,9 @@
 {
   "track_id": "accessibility_statement_20261129",
   "type": "documentation",
-  "status": "in_progress",
+  "status": "completed",
   "created_at": "2026-11-29T11:39:00Z",
-  "updated_at": "2026-11-29T11:39:00Z",
-  "description": "Repository accessibility statement; acceptance held pending verified gates",
+  "updated_at": "2026-12-15T04:14:53Z",
+  "description": "Repository accessibility statement and reporting routes reviewed with a historical AC3 timing exception",
   "dependencies": []
 }

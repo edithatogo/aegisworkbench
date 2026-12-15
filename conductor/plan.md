@@ -291,3 +291,17 @@ The earlier hosted and guest receipts apply only to their recorded builds.
 - [ ] Complete release rights, privacy, security, final independent review,
   genuine screenshots, documentation and [accessibility](./tracks/accessibility_statement_20261129/index.md)
   acceptance. Keep publication and Pages on hold pending explicit approval.
+
+## Accessibility statement — 15 December 2026
+
+The [statement review](./tracks/accessibility_statement_20261129/review.md)
+reconciled PR 115 with its exact review and later local checks. GitHub lists
+the published statement in Community Standards. Local commit `c79dd54`
+simplifies barrier reporting and corrects the support links. The historical
+timing exception and the difference between published and local versions
+are in the [verification ledger](./verification.md#accessibility-statement--15-december-2026).
+
+- [ ] Before release, complete [J08](./beta-readiness.md#synthetic-user-journeys),
+  including keyboard, screen reader, focus, contrast, zoom, reflow and progress
+  checks across representative tasks. Recheck the statement, rendered issue
+  instructions and private reporting route on the receiving revision.
