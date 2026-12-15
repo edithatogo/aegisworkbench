@@ -22,13 +22,20 @@ function table(label,columns,rows){
     if(rows.length>100)output('p','Showing 100 of '+rows.length+' rows; inspect JSON or use the CLI for the full response.');
 }
 function controls(){
+    function update(button,unavailable=false){
+        // Native disabling drops keyboard focus. perform() rejects repeats while busy.
+        const waiting=busy&&button===document.activeElement&&!unavailable;
+        button.disabled=unavailable||(busy&&!waiting);
+        if(waiting)button.setAttribute('aria-disabled','true');
+        else button.removeAttribute('aria-disabled');
+    }
     for(const b of document.querySelectorAll('[data-action]')){
         const entry=catalogue.get(b.dataset.action);
-        b.disabled=busy||!entry?.scope_selected||(b.dataset.action==='record'&&revision===null);
+        update(b,!entry?.scope_selected||(b.dataset.action==='record'&&revision===null));
     }
     for(const b of document.querySelectorAll('nav button'))b.disabled=busy;
     $('collection').disabled=busy||!workspace?.collections.length;
-    $('refreshstatus').disabled=busy;$('loadactions').disabled=busy;
+    update($('refreshstatus'));update($('loadactions'));
     $('result').setAttribute('aria-busy',String(busy));
 }
 async function perform(fn,success='Complete.'){
