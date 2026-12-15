@@ -24,6 +24,7 @@ class ReproducibleRelease(unittest.TestCase):
     def test_public_exports_exclude_private_conductor_records(self):
         # The independent Archive download uses a subtree as its Git root.
         # Portable builds embed the Workbench source export.
+        local_path = rb'(?i)(?:/(?:Users|home|Volumes)/|[A-Z]:[\\/]+Users[\\/]+)'
         for revision in ('HEAD', 'HEAD:modules/aegisarchive'):
             with self.subTest(revision=revision), tempfile.TemporaryDirectory() as tmp:
                 exported = Path(tmp) / 'export'
@@ -37,6 +38,6 @@ class ReproducibleRelease(unittest.TestCase):
                                      (ROOT / 'modules/aegisarchive/conductor' / name).read_bytes())
                 self.assertFalse((records / 'tracks/consolidation_cli_parity_20261129/evidence.jsonl').exists())
                 for path in exported.rglob('*'):
-                    if 'conductor' in path.relative_to(exported).parts and path.is_file():
-                        if re.search(rb'/(?:Users|home)/[^/\s]+/', path.read_bytes()):
-                            self.fail(f'Local home path in {path.relative_to(exported)}')
+                    relative = path.relative_to(exported)
+                    if 'conductor' in relative.parts and path.is_file() and re.search(local_path, path.read_bytes()):
+                        self.fail(f'Local machine path in {relative}')
