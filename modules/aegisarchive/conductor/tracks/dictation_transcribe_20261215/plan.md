@@ -4,7 +4,7 @@
 
 The owner's 15 December 2026 instruction accepts the previously discussed design and selects transcribe.cpp. This single Archive-owned integration track consolidates DCT-00 through DCT-12 without creating another speech subsystem. Independent file ownership allows preparation in parallel; commits remain task-scoped. Each task also updates this track's evidence and metadata.
 
-- [ ] T1 Implement the shared fixed transcription contract. *(AC1, AC3)*
+- [x] T1 Implement the shared fixed transcription contract. *(AC1, AC3)*
   - **Files**: `portable/local_assets.py`, `portable/transcription.py`, `portable/intelligence.py`, `portable/test_transcription.py`, `portable/test_intelligence.py`.
   - **Change**: Extract the existing generic asset/process boundary for reuse; delegate new transcription through transcribe.cpp batch JSONL. Retain explicit historical whisper compatibility only for existing manifests. Add validated evidence, conservative explicit formatting and no semantic tools.
   - **Verify**: `python3.15 -B -m unittest portable.test_transcription portable.test_intelligence` from Archive; expected exit 0.
