@@ -223,7 +223,89 @@ apply before a new attempt. There is no automatic retry or ledger
 reset. Review effects before creating a genuinely revised plan. Idempotency
 applies within that data root, not across independent copies of its database.
 
-Only status and exit codes are stored, not stdout, stderr or credentials. For
+### Simulate and recover a local-file effect
+
+An effect plan adds a single local-file destination to an ordinary reviewed
+command. Select an absolute destination outside the workspace and application
+source, and supply the expected post-command SHA-256 or `absent`. Forge records
+the actual pre-state, parent identity and, for an existing single-link regular
+file, its identity, size, timestamps and SHA-256. Linked or non-regular files
+are refused. The command, its executable, declared inputs, destination and state
+transition all participate in the plan digest.
+
+```sh
+python forge.py effect-plan --workspace /private/work --destination /private/result.txt \
+  --expected-after OUTPUT_SHA256 --input prepared-input.txt --output /private/effect-plan.json \
+  -- /approved/tool /private/result.txt prepared-input.txt
+python forge.py --data-root /private/aegis-data run /private/effect-plan.json
+python forge.py --data-root /private/aegis-data run /private/effect-plan.json \
+  --execute --expect-plan REVIEWED_PLAN_SHA256
+```
+
+The first `run` checks current bindings and shows the **declared** create,
+replace or remove transition without running the command or writing a receipt.
+It cannot predict the command's behavior or other effects. At execution Forge
+rechecks the pre-state, reserves the existing ledger entry and observes the
+selected destination afterward. Exit zero with a mismatched or unreadable
+postcondition is `unverified_effect`, not success. Nonzero exits, timeouts and
+interrupted reservations remain holds even if the destination looks as expected.
+The receipt keeps the file-state evidence; it contains no file bytes or target
+path. Repeating the exact plan returns the original receipt without re-execution.
+Within the same ledger, a new effect plan for that destination is held until a
+separately reviewed recovery or compensation resolves its recorded attempt.
+Common case and canonical-Unicode path aliases share a conservative hold, even
+on filesystems where they might refer to different files. Renames and other
+unobserved aliases still require the operator to reconcile the actual effects.
+Workflow dry runs show each declared effect; two plans targeting the same file
+must be reviewed sequentially after the first outcome is known.
+
+For a recorded attempt, inspect the selected target and preserve the assessment:
+
+```sh
+python forge.py --data-root /private/aegis-data inspect-effect /private/effect-plan.json \
+  --output /private/effect-assessment.json
+python forge.py --data-root /private/aegis-data compensation-plan \
+  --plan /private/effect-plan.json --assessment /private/effect-assessment.json \
+  --expect-assessment ASSESSMENT_SHA256 --reviewer REVIEWER --reason REVIEW_REASON \
+  --attest-effect-owned --attest-effects-reconciled --attest-no-inflight --input backup.txt \
+  --output /private/compensation-plan.json -- /approved/restore-tool /private/result.txt backup.txt
+python forge.py --data-root /private/aegis-data run /private/compensation-plan.json
+python forge.py --data-root /private/aegis-data run /private/compensation-plan.json \
+  --execute --expect-plan REVIEWED_COMPENSATION_SHA256
+```
+
+An assessment compares only the selected file's current state with the reviewed
+before and intended-after states. It does not establish who caused an effect or
+whether a process is still running. Create a compensation only after independently
+checking those facts and reconciling other possible effects; the flags are caller
+attestations, not authenticated proof. The new plan aims to restore the original
+absent state or original content hash, binds the original plan, receipt and
+assessment, and is reviewed and executed
+separately. A changed source receipt, parent or file stops it. Unexpected or
+unreadable target state stays for manual reconciliation; the original receipt is
+never rewritten. The restore command and any needed backup are supplied and
+reviewed by the operator; Forge does not invent them or automatically roll back.
+
+If the assessed destination matches its original before-state, a separately
+reviewed `recovery-plan` can instead bind the assessment and a revised command to
+the original intended after-state. It requires `--attest-effects-reconciled` and
+`--attest-no-inflight`, followed by the usual dry run and explicit `run --execute
+--expect-plan`. A successful reviewed follow-up resolves that destination hold;
+the original non-success receipt remains in ledger health and history. A failed
+follow-up can itself be inspected and reviewed, up to four linked follow-ups; no
+retries or compensation are automatic.
+
+This profile observes one file, not every action a command might take. The
+filesystem can change between a check and the command, and the command is not
+sandboxed by this feature. No atomic compare-and-swap, descendant-process
+containment, identity authentication, browser, mailbox, calendar or remote
+provider recovery is claimed. Destination holds apply to this effect-plan profile
+within one data-root ledger; ordinary command plans do not identify or guard
+their destinations. Use an appropriate qualified destination provider and host
+controls for real effects.
+
+Receipts store status, exit codes and, for an effect plan, bounded file-state
+metadata and hashes; they do not store stdout, stderr, file bytes or credentials. For
 ordinary commands output is discarded. `run --interactive` and
 `agent --execute` pass the terminal through. The timeout bounds the immediate
 child process. Forge assumes a trusted single-user workspace and relies on the
@@ -244,8 +326,9 @@ agent, browser, desktop automation or downloaded bundle has been qualified.
 
 See [Conductor](conductor/plan.md) for delivery status. Security issues should be
 reported privately through the owning repository. Never include credentials,
-personal files or raw agent transcripts in an issue. This module's code is under
-the MIT license; provider licenses remain those recorded in `providers.json`.
+personal files or raw agent transcripts in an issue. Project-owned Forge code
+is Apache-2.0; the original MIT licence and copyright notice remain in
+`LICENSE-MIT`, and providers retain the licences recorded in `providers.json`.
 
 ## R6: coding workspaces, ordered workflows and observed outcomes
 

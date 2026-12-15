@@ -6,8 +6,9 @@ reviewable report, case-centric XES and object-centric OCEL 2.0 JSON.
 
 ## Run
 
-The runtime uses Python's standard library. Python 3.13.5 was exercised for R5; the original checks used 3.12.14.
-Target interpreters must run the same checks before promotion.
+The runtime uses Python's standard library. Python 3.15.2 is the current
+development and test interpreter. Target interpreters must run the same checks
+before promotion.
 
 ```sh
 python motion.py analyse fixtures/synthetic.json --data-root /path/to/user-data --run-id example
@@ -19,8 +20,9 @@ python -m unittest discover -s tests -v
 `<root>/motion-sessions/<session>.sqlite3`. Existing run
 directories are never overwritten. Keep the data root outside source/app trees.
 The parent dispatcher passes the root explicitly. No installation, service,
-desktop hook, browser extension or mailbox connection is performed. Only the
-explicit `collect-activitywatch` command makes bounded loopback GET requests.
+desktop hook, browser extension or mailbox connection is performed. The explicit
+`collect-activitywatch` and `observe-activitywatch` commands make bounded loopback
+GET requests to a selected running server.
 
 Each completed run contains `events.json`, `report.json`, `events.ocel.json` and
 `events.xes`; stdout returns their SHA256 digests and output location. An interrupted
@@ -89,7 +91,11 @@ append-only; change earlier observations through reviewed corrections. Start a
 separate session for historical backfill. Existing corrections cannot disappear
 silently; an explicit reviewed replacement can restore original evidence. Cutoffs
 cannot regress. Full snapshots are bounded at 8 MiB and 10,000 events, with 100
-revisions per session. The health check reads hashes and predecessor links without
+revisions per session. Late-arriving observations can be appended in a separate
+`late_observations` array; the effective view merges them by timestamp without
+rewriting the original events. Late lifecycle or task-completion events are not
+accepted. Reviewed corrections remain revisioned and apply to either array. The
+health check reads hashes and predecessor links without
 repairing authoritative history. This detects internal inconsistency, not a malicious
 rewrite of the entire database or deletion of its last row; retain verified backups.
 No background capture or scheduler starts.
@@ -112,6 +118,38 @@ waiting evidence and descriptive variant-level task sums. Overlapping task sums 
 not wall-clock duration or person-time. Competing explanations are candidates for
 investigation, not causal evidence. The report hashes the reference. This is exact
 sequence comparison, not Petri-net conformance or causal identification.
+
+### Propose and review task candidates
+
+`propose-tasks` groups explicitly selected actor observations into temporal signal
+episodes. Idle, unknown and waiting intervals split groups. An optional maximum
+gap is reported as unobserved time; focus is not evidence of task identity or
+completion. The proposal and each candidate bind the exact current session revision
+and source event IDs. No title, case or task label is inferred.
+
+```sh
+python motion.py propose-tasks study --expect-revision CURRENT_SHA256 --actor local-user \
+  --max-gap-seconds 0 --data-root /private/aegis-data
+python motion.py review-tasks /private/review.json --session study --expect-revision CURRENT_SHA256 \
+  --actor local-user --max-gap-seconds 0 --data-root /private/aegis-data
+```
+
+The review is caller-attested, not identity-authenticated. It binds the returned
+`proposal_sha256` and supplies a reviewer and one or more decisions. For example,
+an accepted decision has `candidate_id`, `decision: "accept"`, explicit `case`,
+`task`, `label` and `reason`; a rejected decision has `candidate_id`,
+`decision: "reject"` and `reason`. Its top-level `schema_version` is
+`aegis-motion-task-review/1`, with `proposal_sha256`, `reviewer` and `decisions`.
+Unreviewed candidates remain pending. A changed session revision refuses the
+review. The result is a separate interpretation, does not modify the recording,
+and leaves completion unassessed; record any separately confirmed lifecycle via
+the normal manual workflow.
+
+An exploratory public-label boundary check is available through
+`tests/evaluate_awt.py`; it requires the pinned source dataset outside Git. It
+uses only relative, positive-duration focus intervals as input and compares their
+boundaries with author-supplied labels. The source's minute precision and one-person,
+self-labelled scope limit the result. See [verification](conductor/verification.md).
 
 ## Existing providers
 
@@ -150,6 +188,37 @@ only positive observations, not raw titles, applications, URLs or host names.
 Returned intervals do not establish complete watcher coverage. The loopback
 protocol was exercised against a synthetic server, not native ActivityWatch.
 
+### Selected continuous observation
+
+An attended invocation can poll an already-running, explicitly selected loopback
+server into a revisioned session. It starts no watcher or background service.
+Choose a bounded UTC window and buckets in the same selection file used above:
+
+```sh
+python motion.py observe-activitywatch /private/window.json --session study \
+  --expect-revision none --actor local-user --provider-version OPERATOR_VERSION \
+  --poll-seconds 30 --max-polls 60 --lookback-seconds 60 --data-root /private/aegis-data
+```
+
+The foreground command stops at the selected end or poll limit. Each committed
+revision preserves its predecessor, selected source identity and minimised source
+intervals; repeated observations are deduplicated and late ones are appended.
+Moving lookbacks and increasing durations append only previously unrecorded parts
+of each source event. A changed state, shifted start, shrinking interval or new version of a
+reviewed correction stops for review; source omission is not treated as deletion.
+No window titles, app names, URLs or typed content are retained. Coverage remains
+unknown; silence is not evidence of idleness or completion.
+
+Resume with the same selection, actor, provider version, port and lookback, and
+the latest `--expect-revision`. An interrupted or failed call may have committed
+earlier polls: inspect `health-session` and reconcile the head before continuing.
+Data arriving before the selected lookback remains outside that poll, and coverage
+is not assumed.
+The existing 100-revision/session and 10,000-event bounds apply. Start a new
+explicit session when a bound is reached; no rotation or data deletion is automatic.
+This path has synthetic loopback acceptance only; actual ActivityWatch watcher,
+target-device policy and permitted recording scope still require qualification.
+
 ### Mailweft evidence conversion
 
 ```sh
@@ -185,8 +254,7 @@ The R7 receiving adapter calls the existing `r4pm ocel_type_stats --ocel INPUT O
 command (not a custom Rust process-mining engine). It reads the explicit JSON
 output file, not the mixed stdout diagnostics. The receiver checks declared types,
 unique IDs and event/object type-count conservation, permitting omitted declared
-zero-count types but not unknown types or inconsistent counts. No full typed
-attribute/relationship roundtrip or mining is claimed.
+zero-count types but not unknown types or inconsistent counts.
 
 ```sh
 python motion.py rust4pm-stats selected.ocel.json --executable /absolute/path/to/r4pm   --sha256 OPERATOR_VERIFIED_BINARY_SHA256 --data-root /private/aegis-data
@@ -206,14 +274,101 @@ python tests/qualify_native.py --mailweft /absolute/path/to/mailweft   --mail-ha
 This tests the known-answer one-message conversion, role links, deterministic
 replay, rejection of altered source bytes, and native type counts of Mailweft
 and Motion exports. Keep the successful receipt and separately authenticated
-build provenance. Cargo/rustc were unavailable here; the gate was exercised
-only for explicit unavailable refusal. Native acceptance, full roundtrips,
-DFG, variants and conformance remain open.
+build provenance. The pinned sources passed this fictional native gate on one
+macOS machine; the result does not qualify another machine or real mailbox.
 
-[Dapane](https://github.com/edithatogo/dapane/tree/b6aa4fae15a2b87654f9eab779fda19d24772fb9)
-owns observed-use/censoring and valuation contracts. [Kairos](https://github.com/edithatogo/kairos/tree/5562bbfc2da9a0149c94de60ace847809ebc103a)
-owns simulation. Neither is required to run this module. No numerical costing,
-simulation scheduler or MIME parser is duplicated here.
+For selected completion traces, the optional `optional/rust4pm-bridge` is a
+small stdin/stdout adapter to the locked Rust4PM process_mining 0.7.1 crate.
+The separate r4pm statistics executable retains its own source pin.
+Build it with its committed Cargo lock, verify the resulting absolute executable
+and retain its SHA-256. The independent binary hash is required; a source pin
+does not authenticate a binary. A reviewed reference contains an explicit
+reviewer, case IDs and an ordinary weighted Petri net in Rust4PM JSON form; see
+`fixtures/synthetic-petri-reference.json` for fictional data. Record the
+reference file's exact SHA-256 and select the current session revision:
+
+```sh
+python motion.py rust4pm-conformance SESSION --expect-revision REVISION \
+  --reference /private/reviewed-reference.json --reference-sha256 REFERENCE_SHA256 \
+  --executable /absolute/path/to/aegis-motion-rust4pm-bridge --sha256 BINARY_SHA256 \
+  --data-root /private/aegis-data --run-id reviewed-alignment
+```
+
+Only explicit task completion labels are aligned. Missing, censored and tied
+cases are retained as not assessable. The receiver independently replays moves,
+checks trace order, enabled transitions, final marking and standard costs, and
+records source, reference and executable hashes. This verifies a returned path,
+not global optimality, the reference model's validity, case closure or causation.
+Review identity is caller-attested. Labels travel through stdin, not arguments.
+
+The bridge also accepts `roundtrip-xes xes xes.gz` (and the reverse) or
+`roundtrip-ocel` between JSON, XML and SQLite, reading stdin and writing stdout.
+It verifies the imported provider object against a second import and checks OCEL
+type declarations, identities and links. This is not a complete schema validator:
+content discarded during the provider's initial import is outside that check.
+The 0.7.1 bridge preserves the tested XML empty string and distinguishes SQLite
+true, false and absent attributes. Its fictional checks cover escaped Unicode,
+typed scalars, lifecycle, alternate final markings and qualified relationships.
+Explicit null strings and dangling links fail closed. All final markings share
+the 100,000-state search budget per trace. A provider search error leaves the
+case unassessed.
+
+```sh
+python tests/qualify_rust4pm_bridge.py --executable /absolute/path/to/aegis-motion-rust4pm-bridge \
+  --sha256 BINARY_SHA256
+```
+
+The subprocess is trusted code, not sandboxed; its timeout and output bound do
+not confine memory, child processes or external effects. Review and qualify the
+selected binary and reference before use. Full format coverage, authenticated
+provider build provenance and other target platforms remain open.
+
+**Deployment and real-data qualification remain open.** The selected lock now
+clears the three earlier RustSec vulnerabilities. The audit still flags
+unmaintained chrono. See the [verification record](conductor/verification.md)
+for versions and scope. No broader Rust4PM workspace audit is implied.
+
+[Dapane](https://github.com/edithatogo/dapane) owns quotation and valuation.
+`dapane-evaluate` consumes a caller-reviewed bundle containing an explicit
+Dapane 0.1 request, reviewer, session, exact source revision and one evidence
+binding per usage line. Each binding names a Motion task and its selected event
+IDs and states the basis for the separately supplied quantity. See the synthetic
+construction in `tests/test_costing.py`. The bundle's exact bytes and the
+selected Dapane executable must both match their supplied SHA-256s:
+
+```sh
+python motion.py dapane-evaluate SESSION --expect-revision REVISION \
+  --reference /private/reviewed-costing-bundle.json --reference-sha256 BUNDLE_SHA256 \
+  --executable /absolute/path/to/dapane --sha256 BINARY_SHA256 \
+  --data-root /private/aegis-data --run-id reviewed-costing
+```
+
+The adapter sends the request on stdin, checks source bindings, returned line and
+quotation identities and Dapane's output digest, and retains the complete report.
+Quantities, prices, source declarations and attribution remain caller-supplied;
+observed focus or elapsed time never becomes resource use automatically. Censored
+task status remains visible and coverage is unknown. Checking the digest is not
+independent valuation proof. The tested profile requires Dapane 0.1 and method
+`dapane-exact-v0.1.0`; other methods require separate qualification.
+
+[Kairos](https://github.com/edithatogo/kairos/tree/5562bbfc2da9a0149c94de60ace847809ebc103a)
+owns simulation. `kairos-handoff` creates a revision-bound file with selected
+source events, task status, caller-stated assumptions and exact scenario and seed
+file hashes. See `tests/test_simulation_handoff.py` for the selection shape.
+
+```sh
+python motion.py kairos-handoff SESSION --expect-revision REVISION \
+  --reference /private/reviewed-simulation-selection.json --reference-sha256 SELECTION_SHA256 \
+  --data-root /private/aegis-data --run-id simulation-handoff
+```
+
+This prepares evidence only; it does not validate or calibrate a scenario,
+execute Kairos or infer intervention effects. For an authorized execution, use
+Forge to bind the reviewed handoff, source revision, scenario, seed, executable
+and destination. The current Kairos CLI's qualified example is a fixed scheduler
+ordering smoke test and does not consume Motion's handoff as a process model.
+Neither provider is required to run Motion; no valuation engine or simulation
+scheduler is duplicated here.
 
 ## Formats and qualification
 

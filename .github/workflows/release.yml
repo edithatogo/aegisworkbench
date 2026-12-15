@@ -24,6 +24,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.15.2'
+      - name: Select repo-local Python
+        shell: bash
+        run: |
+          python -m venv .venv
+          "$GITHUB_WORKSPACE/.venv/bin/python" -I -B -c 'import sys; assert sys.version_info[:2] == (3, 15) and sys.version_info[:3] >= (3, 15, 2); print(sys.version)'
+          echo "AEGIS_BUILD_PYTHON=$GITHUB_WORKSPACE/.venv/bin/python" >> "$GITHUB_ENV"
       - name: Build and verify source artefacts
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
@@ -40,15 +46,15 @@ jobs:
           fi
           export ARCHIVE="aegisarchive-$version.tar.gz"
           export WORKBENCH="aegisworkbench-$version.tar.gz"
-          python -I -B scripts/build_bundle.py --destination "$RUNNER_TEMP/workbench-$version" --archive "$RUNNER_TEMP/$WORKBENCH"
-          python -I -B "$RUNNER_TEMP/workbench-$version/workbench.py" verify
+          "$AEGIS_BUILD_PYTHON" -I -B scripts/build_bundle.py --destination "$RUNNER_TEMP/workbench-$version" --archive "$RUNNER_TEMP/$WORKBENCH"
+          "$AEGIS_BUILD_PYTHON" -I -B "$RUNNER_TEMP/workbench-$version/workbench.py" verify
           mkdir release
           mv "$RUNNER_TEMP/$WORKBENCH" release/
           git archive --format=tar.gz --mtime="$(git show -s --format=%cI HEAD)" --prefix="aegisarchive-$version/" -o "release/$ARCHIVE" HEAD:modules/aegisarchive
           cd release
           tar -tzf "$ARCHIVE" > archive-members.txt
           grep -Fx "aegisarchive-$version/README.md" archive-members.txt
-          python - <<'PY'
+          "$AEGIS_BUILD_PYTHON" -I -B - <<'PY'
           import hashlib
           import json
           import os
@@ -61,16 +67,16 @@ jobs:
               "predicateType": "https://slsa.dev/provenance/v1",
               "predicate": {
                   "buildDefinition": {
-                      "buildType": "https://github.com/edithatogo/aegisarchive/.github/workflows/release.yml",
+                      "buildType": "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/.github/workflows/release.yml",
                       "externalParameters": {"revision": os.environ["GITHUB_SHA"]},
                   },
                   "runDetails": {"builder": {"id": "https://github.com/" + os.environ["GITHUB_REPOSITORY"] +
                                                        "/actions/runs/" + os.environ["GITHUB_RUN_ID"]}},
               },
           }
-          Path("SLSA-provenance.json").write_text(json.dumps(statement, indent=2) + "\n", encoding="utf-8")
+          Path("UNSIGNED-provenance.json").write_text(json.dumps(statement, indent=2) + "\n", encoding="utf-8")
           PY
-          sha256sum "$ARCHIVE" "$WORKBENCH" SLSA-provenance.json > SHA256SUMS
+          sha256sum "$ARCHIVE" "$WORKBENCH" UNSIGNED-provenance.json > SHA256SUMS
           sha256sum --check SHA256SUMS
       - name: Retain source artefacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -79,7 +85,7 @@ jobs:
           path: |
             release/*.tar.gz
             release/SHA256SUMS
-            release/SLSA-provenance.json
+            release/UNSIGNED-provenance.json
           if-no-files-found: error
           retention-days: 30
 
@@ -108,4 +114,4 @@ jobs:
           cd release
           sha256sum --check SHA256SUMS
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-            "aegisarchive-$RELEASE_TAG.tar.gz" "aegisworkbench-$RELEASE_TAG.tar.gz" SHA256SUMS SLSA-provenance.json
+            "aegisarchive-$RELEASE_TAG.tar.gz" "aegisworkbench-$RELEASE_TAG.tar.gz" SHA256SUMS UNSIGNED-provenance.json

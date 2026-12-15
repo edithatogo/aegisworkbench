@@ -4,6 +4,8 @@ import io
 import json
 from pathlib import Path
 import struct
+import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -70,6 +72,12 @@ class BrowserBundleTests(unittest.TestCase):
         inventory_hash = report["manifest_sha256"]
         target = self.destination.rename(self.root / "relocated bundle")
         self.assertTrue(bundle.verify(target, inventory_hash)["ok"])
+        self.assertEqual((target/'LICENSE').read_bytes(),(bundle.SOURCE/'LICENSE').read_bytes())
+        self.assertEqual((target/'LICENSE-MIT').read_bytes(),(bundle.SOURCE/'LICENSE-MIT').read_bytes())
+        self.assertEqual((target/'NOTICE').read_bytes(),(bundle.SOURCE/'NOTICE').read_bytes())
+        result = subprocess.run([sys.executable, '-I', '-B', str(target/'forge.py'), 'doctor'],
+                                capture_output=True, text=True, timeout=20, check=True)
+        self.assertIn('sandbox', json.loads(result.stdout))
         model = target / report["components"]["model"]
         model.write_bytes(b"GGUFchanged")
         (target / report["components"]["browser"]).unlink()

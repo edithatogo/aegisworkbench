@@ -21,6 +21,7 @@ from pathlib import Path
 import re
 import sqlite3
 import stat
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
@@ -98,6 +99,44 @@ def check_optional_interpreter(optional_python):
         raise ValueError('explicit_document_interpreter_required')
 
 
+def ics_provider(content, interpreter, operation, start=None, end=None):
+    """Run the isolated, explicitly selected offline calendar provider."""
+    if not interpreter or not Path(interpreter).is_absolute() or not Path(interpreter).is_file():
+        raise ValueError('ics_provider_not_selected')
+    if len(content) > 262144:
+        raise ValueError('ics_source_limit')
+    request = {'operation':operation, 'calendar':base64.b64encode(content).decode('ascii')}
+    if operation == 'expand':
+        request.update(start=start.isoformat(), end=end.isoformat())
+    worker = Path(__file__).parent / 'optional' / 'ical' / 'worker.py'
+    try:
+        process = subprocess.run([str(interpreter), '-I', '-B', str(worker)],
+            input=canonical(request), capture_output=True, text=True, timeout=15, check=False)
+        if len(process.stdout) > 524288:
+            raise ValueError('ics_provider_failed')
+        result = json.loads(process.stdout)
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        raise ValueError('ics_provider_failed') from error
+    if process.returncode or not isinstance(result, dict):
+        raise ValueError('ics_provider_failed')
+    return result
+
+
+def import_ics(collection, path, observed_at, *, ics_python):
+    """Store one bounded calendar revision only after provider validation."""
+    path = Path(path).absolute()
+    content = read_bytes(path, 262144)
+    if not ics_provider(content, ics_python, 'validate').get('ok'):
+        raise ValueError('invalid_ics_calendar')
+    uri = path.as_uri()
+    source = 'ics:' + digest(uri)
+    record = {'id':'calendar', 'kind':'calendar', 'uri':uri, 'title':path.name, 'text':'',
+              'metadata':{'event_type':'icsCalendar', 'content_sha256':digest(content),
+                          'ics_base64':base64.b64encode(content).decode('ascii')}}
+    return collection.ingest(new_batch(collection, source, [record], observed_at,
+                                       after=collection.cursor(source)))
+
+
 def extract_file(archive_root, extractor, content, mime, optional_python):
     if optional_python and mime in ('application/pdf',
                                     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -123,6 +162,9 @@ def search_hit(record, key, revision, score, basis):
     capture = record.get('metadata', {}).get('browser_capture')
     if isinstance(capture, dict):
         hit['browser_capture'] = capture
+    provenance = record.get('metadata', {}).get('provenance')
+    if isinstance(provenance, dict):
+        hit['provenance'] = provenance
     return hit
 
 
@@ -130,6 +172,7 @@ class Collection:
     def __init__(self, data_root, name, archive_root, *, read_only=False):
         if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}', name):
             raise ValueError('invalid_collection_name')
+        self.name = name
         self.archive_root = Path(archive_root).resolve()
         self.root = Path(data_root).expanduser().resolve()
         for source in (Path(__file__).resolve().parent, self.archive_root):
@@ -216,6 +259,15 @@ class Collection:
         if not isinstance(record.get('metadata', {}), dict):
             raise ValueError('invalid_record_metadata')
         metadata = record.get('metadata', {})
+        provenance = metadata.get('provenance')
+        if isinstance(provenance, dict) and 'dependencies' in provenance:
+            dependencies = provenance['dependencies']
+            if (not isinstance(dependencies, list) or len(dependencies) > 100
+                    or any(not isinstance(ref, dict) or set(ref) != {'id','revision'}
+                           or any(not isinstance(value, str) or not re.fullmatch('[0-9a-f]{64}', value)
+                                  for value in ref.values()) for ref in dependencies)
+                    or len({ref['id'] for ref in dependencies}) != len(dependencies)):
+                raise ValueError('invalid_provenance_dependencies')
         for key in ('sender', 'suffix', 'start', 'end', 'content_sha256'):
             if key in metadata and not isinstance(metadata[key], str):
                 raise ValueError('invalid_typed_metadata')
@@ -251,6 +303,14 @@ class Collection:
         if expected is not None and (not isinstance(expected, dict) or set(expected) != set(removed)
                 or any(not isinstance(v, str) or not re.fullmatch('[0-9a-f]{64}', v) for v in expected.values())):
             raise ValueError('invalid_expected_tombstone_revisions')
+        source_snapshot = batch.get('expected_source_snapshot')
+        if source_snapshot is not None and (not isinstance(source_snapshot, str)
+                or not re.fullmatch('[0-9a-f]{64}', source_snapshot) or expected is None
+                or records):
+            raise ValueError('invalid_source_snapshot')
+        include_manifest = batch.get('include_source_manifest', False)
+        if type(include_manifest) is not bool:
+            raise ValueError('invalid_source_manifest_request')
         identifiers = [item['id'] for item in records] + removed
         if len(identifiers) != len(set(identifiers)):
             raise ValueError('duplicate_or_conflicting_record')
@@ -274,6 +334,11 @@ class Collection:
                 return {**json.loads(previous[1]), 'replayed': True}
             if self.cursor(source) != before:
                 raise ValueError('checkpoint_conflict')
+            if source_snapshot is not None:
+                current = self.source_manifest(source)
+                if (current['snapshot_sha256'] != source_snapshot
+                        or {item['source_id'] for item in current['records']} != set(removed)):
+                    raise ValueError('source_snapshot_conflict')
             for source_id, revision in (expected or {}).items():
                 row = self.db.execute('SELECT revision,active FROM records WHERE id=?', (digest([source, source_id]),)).fetchone()
                 if row != (revision, 1):
@@ -292,6 +357,9 @@ class Collection:
                 self.db.execute('UPDATE records SET active=0 WHERE id=?', (identifier,))
                 self.db.execute('DELETE FROM vectors WHERE id=?', (identifier,))
                 self.db.execute('DELETE FROM missing_files WHERE id=?', (identifier,))
+            invalidated = self._invalidate_stale_dependencies({digest([source,r['id']]) for r in records})
+            if invalidated:
+                receipt['dependent_withdrawals'] = invalidated
             count = self.db.execute('SELECT count(*) FROM records WHERE active=1').fetchone()[0]
             if count > MAX_COLLECTION_RECORDS:
                 raise ValueError('collection_limit_split_into_explicit_collections')
@@ -303,8 +371,44 @@ class Collection:
                     self.db.execute('INSERT INTO missing_files VALUES(?,?,?)', (source, key, observed))
             self.db.execute('INSERT INTO checkpoints VALUES(?,?) ON CONFLICT(source) DO UPDATE SET cursor=excluded.cursor',
                             (source, after))
+            if include_manifest:
+                receipt['source_manifest'] = self.source_manifest(source)
             self.db.execute('INSERT INTO batches VALUES(?,?,?)', (batch_id, digest(batch), canonical(receipt)))
         return receipt
+
+    def _invalidate_stale_dependencies(self, written):
+        """Remove derived eligibility in the same transaction; retain all versions."""
+        current = dict(self.db.execute('SELECT id,revision FROM records WHERE active=1'))
+        reverse = defaultdict(set)
+        invalid = set()
+        rows = self.db.execute("SELECT id,json_extract(payload,'$.metadata.provenance.dependencies') "
+                               "FROM records WHERE active=1 AND json_type(payload,'$.metadata.provenance.dependencies') IS NOT NULL")
+        for key, raw in rows:
+            try:
+                refs = json.loads(raw)
+                if (not isinstance(refs, list) or len(refs) > 100 or any(not isinstance(ref, dict)
+                        or set(ref) != {'id','revision'} or any(not isinstance(v,str)
+                        or not re.fullmatch('[0-9a-f]{64}',v) for v in ref.values()) for ref in refs)):
+                    raise ValueError('invalid_provenance_dependencies')
+                for ref in refs:
+                    reverse[ref['id']].add(key)
+                    if current.get(ref['id']) != ref['revision']:
+                        invalid.add(key)
+            except (TypeError, ValueError, json.JSONDecodeError):
+                invalid.add(key)
+        queue = list(invalid)
+        for key in queue:
+            for dependent in reverse.get(key, ()):
+                if dependent not in invalid:
+                    invalid.add(dependent)
+                    queue.append(dependent)
+        if invalid.intersection(written):
+            raise ValueError('provenance_dependency_not_current')
+        for key in sorted(invalid):
+            self.db.execute('UPDATE records SET active=0 WHERE id=?', (key,))
+            self.db.execute('DELETE FROM vectors WHERE id=?', (key,))
+            self.db.execute('DELETE FROM missing_files WHERE id=?', (key,))
+        return len(invalid)
 
     def withdraw(self, record_id, expected_revision, observed_at):
         """Withdraw a reviewed local revision from retrieval, not its historical bytes."""
@@ -323,6 +427,42 @@ class Collection:
         batch['batch_id'] = digest(batch)
         return {**self.ingest(batch), 'withdrawn_record_id': record_id,
                 'expected_revision': expected_revision, 'historical_bytes_retained': True}
+
+    def source_manifest(self, source):
+        if not isinstance(source, str) or not source or len(source) > 4096:
+            raise ValueError('invalid_source_identity')
+        rows = self.db.execute('SELECT source_id,id,revision FROM records WHERE source=? AND active=1 ORDER BY id', (source,))
+        records = [{'source_id':sid, 'id':key, 'revision':revision} for sid,key,revision in rows]
+        value = {'schema_version':1, 'collection':self.name, 'source':source, 'records':records}
+        return {**value, 'snapshot_sha256':digest(value)}
+
+    def withdraw_source(self, manifest, expected_snapshot, observed_at):
+        if (not isinstance(manifest, dict) or set(manifest) != {'schema_version','collection','source','records','snapshot_sha256'}
+                or type(manifest['schema_version']) is not int or manifest['schema_version'] != 1
+                or manifest['collection'] != self.name or not isinstance(manifest['source'], str)
+                or not manifest['source'] or len(manifest['source']) > 4096
+                or not isinstance(manifest['records'], list) or not 1 <= len(manifest['records']) <= MAX_RECORDS):
+            raise ValueError('invalid_source_manifest')
+        value = {key:manifest[key] for key in ('schema_version','collection','source','records')}
+        if (not isinstance(expected_snapshot, str) or not re.fullmatch('[0-9a-f]{64}', expected_snapshot)
+                or digest(value) != expected_snapshot or manifest['snapshot_sha256'] != expected_snapshot):
+            raise ValueError('source_manifest_digest_mismatch')
+        source = manifest['source']
+        expected = {}
+        for item in manifest['records']:
+            if (not isinstance(item, dict) or set(item) != {'source_id','id','revision'}
+                    or not isinstance(item['source_id'], str) or not item['source_id'] or len(item['source_id']) > 4096
+                    or item['id'] != digest([source,item['source_id']])
+                    or not isinstance(item['revision'], str) or not re.fullmatch('[0-9a-f]{64}',item['revision'])
+                    or item['source_id'] in expected):
+                raise ValueError('invalid_source_manifest')
+            expected[item['source_id']] = item['revision']
+        batch = new_batch(self, source, [], observed_at, after=self.cursor(source), removed=sorted(expected))
+        batch['expected_tombstone_revisions'] = expected
+        batch['expected_source_snapshot'] = expected_snapshot
+        batch['batch_id'] = digest(batch)
+        return {**self.ingest(batch), 'source_snapshot_sha256':expected_snapshot,
+                'historical_bytes_retained':True}
 
     def active(self, *, metadata_only=False):
         payload = "json_remove(payload,'$.text')" if metadata_only else 'payload'
@@ -595,19 +735,54 @@ class Collection:
         return {'proposals': proposals, 'applied': 0, 'coverage': 'current_collection_only',
                 'truncated': truncated, 'limit': 100}
 
-    def calendar_window(self, start, end, buffer_minutes=0):
+    def calendar_window(self, start, end, buffer_minutes=0, *, ics_python=None):
         lo, hi = (datetime.fromisoformat(timestamp(value)) for value in (start,end))
         if not lo < hi or hi-lo > timedelta(days=366) or type(buffer_minutes) is not int or not 0 <= buffer_minutes <= 120:
             raise ValueError('invalid_calendar_window')
         intervals, padded, unknown, evidence = [], [], [], []
         snapshot = []
         ignored = 0
+        intersecting = 0
         pad=timedelta(minutes=buffer_minutes)
         for key, record in self.active(metadata_only=True).items():
             if record['kind'] != 'calendar': continue
             citation = {'id':key,'revision':record['revision'],'uri':record['uri']}
             snapshot.append([key,record['revision']])
             meta = record.get('metadata',{})
+            if meta.get('event_type') == 'icsCalendar':
+                if not ics_python:
+                    unknown.append({**citation,'reason':'ics_provider_not_selected'})
+                    continue
+                try:
+                    content = base64.b64decode(meta['ics_base64'], validate=True)
+                    if digest(content) != meta['content_sha256']:
+                        raise ValueError('ics_source_digest_mismatch')
+                    expanded = ics_provider(content, ics_python, 'expand', lo-pad, hi+pad)
+                    if not expanded.get('ok'):
+                        reason = expanded.get('reason')
+                        if reason not in ('ics_occurrence_limit', 'ics_floating_or_all_day', 'ics_invalid_interval',
+                                          'ics_unsupported_component', 'ics_ambiguous_calendar_midnight'):
+                            reason = 'ics_provider_failed'
+                        unknown.append({**citation,'reason':reason})
+                        continue
+                    pairs = [(datetime.fromisoformat(timestamp(a)), datetime.fromisoformat(timestamp(b)))
+                             for a,b in expanded['intervals']]
+                    if len(pairs) > MAX_RECORDS or any(b <= a for a,b in pairs):
+                        raise ValueError('ics_provider_failed')
+                except (KeyError, TypeError, ValueError):
+                    unknown.append({**citation,'reason':'ics_provider_failed'})
+                    continue
+                intersects = False
+                for a,b in pairs:
+                    if a < hi and b > lo:
+                        intervals.append((max(a,lo),min(b,hi)))
+                    if a-pad < hi and b+pad > lo:
+                        padded.append((max(lo,a-pad),min(hi,b+pad)))
+                        intersecting += 1
+                        intersects = True
+                if intersects:
+                    evidence.append(citation)
+                continue
             if meta.get('cancelled') or meta.get('availability') == 'free':
                 ignored += 1
                 continue
@@ -626,6 +801,7 @@ class Collection:
             if a-pad < hi and b+pad > lo:
                 padded.append((max(lo,a-pad),min(hi,b+pad)))
                 evidence.append(citation)
+                intersecting += 1
         def merge(values):
             result=[]
             for a,b in sorted(values):
@@ -639,6 +815,10 @@ class Collection:
             if cursor<a: free.append((cursor,a))
             cursor=max(cursor,b)
         if cursor<hi: free.append((cursor,hi))
+        current = [[key,record['revision']] for key,record in self.active(metadata_only=True).items()
+                   if record['kind'] == 'calendar']
+        if sorted(current) != sorted(snapshot):
+            raise ValueError('records_changed_during_calendar_window')
         return {'scope':'observed_collection_not_provider_availability','busy_seconds':sum(int((b-a).total_seconds()) for a,b in busy),
                 'free_candidate_seconds':sum(int((b-a).total_seconds()) for a,b in free),
                 'free_candidates':[[a.isoformat(),b.isoformat()] for a,b in free], 'buffer_minutes':buffer_minutes,
@@ -650,7 +830,7 @@ class Collection:
                 'snapshot_sha256':digest(sorted(snapshot)),
                 'snapshot_basis':'active_calendar_record_ids_and_revisions_in_selected_collection',
                 'coverage':{'calendar_records':len(snapshot),'ignored_free_or_cancelled':ignored,
-                            'unknown_events':len(unknown),'intersecting_blocked_events':len(evidence)}}
+                            'unknown_events':len(unknown),'intersecting_blocked_events':intersecting}}
 
     def authoritative_health(self):
         check = self.db.execute('PRAGMA quick_check').fetchall()
@@ -1129,7 +1309,10 @@ def main(argv=None):
     commands.add_parser('capabilities')
     commands.add_parser('rebuild-index')
     withdraw = commands.add_parser('withdraw'); withdraw.add_argument('record_id'); withdraw.add_argument('--expect-revision',required=True); withdraw.add_argument('--observed-at',required=True)
-    window = commands.add_parser('calendar-window'); window.add_argument('start'); window.add_argument('end'); window.add_argument('--buffer-minutes',type=int,default=0)
+    manifest = commands.add_parser('source-manifest'); manifest.add_argument('source')
+    withdraw_source = commands.add_parser('withdraw-source'); withdraw_source.add_argument('manifest'); withdraw_source.add_argument('--expect-snapshot',required=True); withdraw_source.add_argument('--observed-at',required=True)
+    window = commands.add_parser('calendar-window'); window.add_argument('start'); window.add_argument('end'); window.add_argument('--buffer-minutes',type=int,default=0); window.add_argument('--ics-python')
+    ics = commands.add_parser('import-ics'); ics.add_argument('file'); ics.add_argument('--observed-at',required=True); ics.add_argument('--ics-python',required=True)
     for command in ('sync-graph','sync-google-calendar','sync-gmail'):
         provider = commands.add_parser(command); provider.add_argument('profile'); provider.add_argument('--observed-at',required=True)
 
@@ -1163,12 +1346,15 @@ def main(argv=None):
             if not existing.health()['ok']: raise ValueError('authoritative_database_requires_recovery')
         finally: existing.close()
     collection = Collection(args.data_root, args.collection, args.archive_root,
-                            read_only=args.command in ('health','search','propose','calendar-window','evaluate'))
+                            read_only=args.command in ('health','search','propose','calendar-window','evaluate','source-manifest'))
     try:
         if args.command == 'health': result = collection.health()
         elif args.command == 'rebuild-index': result = collection.rebuild_index()
-        elif args.command == 'calendar-window': result = collection.calendar_window(args.start,args.end,args.buffer_minutes)
+        elif args.command == 'calendar-window': result = collection.calendar_window(args.start,args.end,args.buffer_minutes,ics_python=args.ics_python)
+        elif args.command == 'import-ics': result = import_ics(collection,args.file,args.observed_at,ics_python=args.ics_python)
         elif args.command == 'withdraw': result = collection.withdraw(args.record_id,args.expect_revision,args.observed_at)
+        elif args.command == 'source-manifest': result = collection.source_manifest(args.source)
+        elif args.command == 'withdraw-source': result = collection.withdraw_source(json.loads(read_bytes(args.manifest,1024*1024)),args.expect_snapshot,args.observed_at)
         elif args.command == 'propose': result = collection.proposals()
         elif args.command == 'import-batch': result = collection.ingest(json.loads(read_bytes(args.file, 32 * 1024 * 1024)))
         elif args.command == 'import-graph-page': result = graph_page(collection, json.loads(read_bytes(args.file, 32 * 1024 * 1024)))

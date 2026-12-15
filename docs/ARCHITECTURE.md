@@ -64,6 +64,11 @@ detached Git workspace plans and offline uv preparation. One ordered digest
 binds each plan and its position. Changed bindings stop downstream steps; no
 scheduler, dynamic script synthesis, compensation engine or new execution ledger
 is added. Exact new worktree destination absence is checked again at execution.
+A local-file effect profile can additionally simulate an explicitly declared
+transition, record the selected destination's postcondition and bind a separately
+reviewed compensation to the original receipt and observed state. It does not
+confine the command, atomically control the filesystem or verify caller-attested
+ownership and process termination. Other destination providers remain separate.
 A terminal timed receipt may be exchanged as CloudEvents and projected into
 Motion as an automated attempt without human active time. Knowledge receives only
 selected status/timing summaries with the canonical receipt hash. Forge owns
@@ -84,3 +89,11 @@ interpreting the private database independently.
 | Corrupt source database | Health failure, no automatic deletion/reset | Verified backup or explicit source reimport |
 
 All repo agents use the same bounded loop: reproduce, select the owner, change one cause, run the relevant acceptance test, record the outcome and retain rollback. Project skills are code-reviewed repo assets. The scheduled workflow can report issues; it cannot grant itself new permission, merge its own changes or silently change user data.
+
+Explicitly selected Archive capture receipts, Knowledge and Motion health,
+Motion runs, Forge receipts and frozen benchmark reports can be projected into
+local, content-free telemetry summaries. Frozen comparisons bind exact file
+hashes and retain paired-case regressions. Bounded proposals bind those
+selected observations and the verified source revision for human review;
+they do not authorize or execute a repair. See
+[continuous improvement](CONTINUOUS_IMPROVEMENT.md) for the scope and limits.

@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.15.2'
+          python-version: '3.15.3'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.22.3'
@@ -39,6 +39,17 @@ jobs:
           printf 'TMPDIR=%s\n' "$fixture_temp" >> "$GITHUB_ENV"
       - name: Verify committed module trees and contracts
         run: python -I -B workbench.py verify
+      - name: Prepare the isolated iCalendar provider
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/aegis-ical"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            calendar_python="$RUNNER_TEMP/aegis-ical/Scripts/python.exe"
+          else
+            calendar_python="$RUNNER_TEMP/aegis-ical/bin/python"
+          fi
+          "$calendar_python" -m pip install --no-deps --only-binary=:all: --require-hashes -r modules/aegis-knowledge/optional/ical/requirements.lock
+          printf 'AEGIS_ICS_PYTHON=%s\n' "$calendar_python" >> "$GITHUB_ENV"
       - name: Knowledge acceptance
         run: python -B -m unittest discover -s modules/aegis-knowledge/tests -v
       - name: Motion acceptance

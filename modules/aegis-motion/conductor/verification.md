@@ -157,3 +157,207 @@ provider subprocesses are not sandboxed; temporary output files have bounded
 reads, not a disk-write cap. Metadata/producer digest verification is limited
 to shape; other source-selection and identity checks are explicit. No native
 mining engine added, no live mailbox or external provider connection.
+
+## Selected continuous observations and late arrivals — 9 December 2026
+
+On macOS arm64 with repository-local Python 3.15.2, the existing ten Motion tests
+passed before the change. Afterward `python -B -m unittest discover -s tests -v`
+passed 13 tests, including a real foreground CLI against a fictional loopback
+server, duplicate polls, late arrival, revision replay, retained corrections,
+changed-provider refusal and absence of synthetic private app/window fields.
+Open tasks remain right-censored; no complete watcher coverage, task identity or
+completion is inferred. These are synthetic transport checks, not real native
+ActivityWatch or Windows acceptance. All writable data stayed outside the source.
+
+The pinned Mailweft `a45d4a8cdbd9a52073cb3acac0ff015dcf420176` and Rust4PM
+`85179f2aa80ba0be2bc0855c6c21d771c58264c9` sources were separately built with
+Rust 1.100.1 and their existing Cargo locks on this Mac. The existing combined
+known-answer harness passed the fictional message conversion, deterministic replay,
+changed-byte rejection and the known Mailweft and Motion OCEL type counts. Binary
+SHA-256 values were `d0645cfe893ec2e27508cdebb3d9f281e01ded913cd61deb0db36c4bd53fd13c`
+for Mailweft and `e12a428382fc82f950de28df13397ff9227ec17e28b16500df641a2ef0246ded`
+for Rust4PM; the external receipt SHA-256 was
+`4c55e68958fea491cbcc6e8e5a98ffd661f3fe681a1289a3009e857df4a300e6`.
+This is one local synthetic native behavior check, not authenticated release
+provenance, general semantic conformance or another platform's qualification.
+
+## Reviewable task candidates and public boundary baseline — 9 December 2026
+
+Temporal candidates group only selected actor focus/active intervals from the
+current exact session revision. Explicit idle, waiting and unknown intervals
+split groups; unobserved gaps remain quantified. Candidate acceptance requires a
+caller-attested review bound to the proposal digest and source revision. It is a
+separate interpretation and never changes raw events or infers task completion.
+Fictional tests cover gap accounting, source scope, stale revisions, invalid and
+partial review, a real terminal route and preservation of source history.
+The complete Motion suite passed 19 tests on repository-local Python 3.15.2.
+
+An exploratory check used the author's public self-labelled [active-window dataset](https://github.com/project-pivot/labelled-awt-data)
+at revision `b7331f57bda976cc76b6b71396c2a7002317b7e6`, source SHA-256
+`1bd8b749766db363ff5638e345efda99cafb0faaebd22c4fafdcb65b67171d12`;
+the repository declares GPL-3.0. No source data or author labels are stored in
+this repository. `tests/evaluate_awt.py` used only positive-duration focus
+intervals, rebased each source day to synthetic UTC, and withheld app names,
+window titles, task labels and case labels from candidate generation. It compared
+default zero-gap episode boundaries with activity/case label changes within a
+one-minute tolerance on the last five eligible days, with no model fitting.
+
+Of 2,781 holdout rows, 763 had positive duration; 2,018 were zero-duration at the
+source's minute precision. Twenty-three same-minute label changes were ambiguous
+and excluded. There were 46 distinct eligible labelled boundaries, 116 proposed
+boundaries and 26 one-to-one matches: precision 0.2241 and recall 0.5652. This is
+one participant's self-labelled data, not independently annotated multi-person
+acceptance, semantic task-classification accuracy, productivity or completion.
+The machine-readable aggregate receipt at
+`~/.aegis-workbench/evaluations/motion-awt-20261209/awt-boundary-report.json`
+has SHA-256
+`3ab472ab9d885124677a702a579bb5c62ee2bbdc34cfc36a4285e4ab7a4507df`.
+
+## Rust4PM alignment and selected exchange roundtrips — 9 December 2026
+
+The optional bridge links the exact Rust4PM source revision
+`85179f2aa80ba0be2bc0855c6c21d771c58264c9`, with its own committed Cargo lock.
+`cargo build --locked -j 2` passed on macOS arm64, Rust 1.100.1. The resulting
+test executable SHA-256 was
+`199103978b672f0edadad7f8ac7382bbc563f17b6e77397b18bd5f57f30fcf69`.
+Source and dependency pins do not authenticate the executable or qualify another
+build. The explicit native known-answer harness produced receipt SHA-256
+`6d4e07af41a611624bdb8453d535d979501c5fa4ca903b63476e1b16b13caf1a`
+at `~/.aegis-workbench/evaluations/motion-rust4pm-20261209/synthetic-receipt.json`.
+
+On a fictional A-to-B Petri net, native alignment costs were 0 for A,B, 1 for A,
+and 2 for A,C; missing, open and tied cases remained not assessable. The real
+Motion CLI matched direct invocation. Synthetic negative tests reject changed
+hashes, stale revisions, substituted cases, incorrect ordering, invalid firing
+and altered costs. The receiver replays the returned path and marking, but does
+not independently prove minimum cost or reference-model validity.
+
+The same executable preserved a synthetic multi-case XES/XES.GZ projection with
+Unicode, timestamps, lifecycle and integer/float/boolean attributes, and typed
+OCEL JSON/XML with event-object and object-object qualified links. Dangling links
+were refused. A separate negative revealed that the Rust4PM XML path changes an
+empty string to null; the bridge refuses the changed roundtrip. The bridge checks
+the provider's imported object after export and reimport, so content already
+discarded by the initial import is not detected. These cases do not establish full
+XES/OCEL standards coverage, SQLite, authentication, Windows, or real-workflow
+acceptance. The complete Motion suite passed 22 tests on Python 3.15.2.
+
+## Optional costing and simulation handoff — 9 December 2026
+
+The exact selected local Dapane executable had SHA-256
+`2fceb8a536c402853c984e253640861e49ba39974820e7f37605287af73a6871`.
+Its caller-supplied fictional quantity of five minutes and quotation of AUD 2.00
+per minute produced AUD 10.00; the CLI matched direct invocation and a duplicate
+component was refused. The separately inspected Dapane checkout was at
+`2656ca475b521fc0559dd2fc1fba784e31cacc9e`; this does not authenticate the
+pre-existing binary's build. The aggregate receipt at
+`~/.aegis-workbench/evaluations/motion-optional-20261209/dapane-receipt.json`
+has SHA-256 `5e54285186ecd4df681e83b836df9e90e52c871693d6bd70fafbf4eebeacef3a`.
+Synthetic negative tests reject altered source selections, usage quantities,
+quotations, output digests and stale bindings. Output digest/identity checks are
+not independent verification of economic rates or numerical valuation.
+
+Kairos source revision `5562bbfc2da9a0149c94de60ace847809ebc103a` built with
+`cargo build --locked -p kairo-ecs-cli -j 2` on Rust 1.100.1; the workspace
+emitted manifest lint-inheritance warnings. Its selected executable SHA-256 was
+`304966692ce7c10ab97178573275c28757b7b58eaa088cfc5ec696d60a51e2bf`.
+The fixed fictional scheduler fixture, scenario, seed, executable, source ref and
+new output destination were bound in Forge plan
+`cf8c3ebc37b5f5549deaef752f18fa632a38966d5b8db564871d71a1b8825fb9`;
+the single recorded execution succeeded with event order `[1,2,4,3]`. The plan,
+receipt and summary are retained under
+`~/.aegis-workbench/evaluations/motion-optional-20261209/`; their SHA-256s are
+`c9705e2a895aabb88c0127568b8972c752724b97dffd2620c43b89dacc08fbb6`,
+`29eb014a0063311e74ac139a55837149645d72b810b323b33ec7feba92481a66`, and
+`177cb39f89ae83909f7c8a4a4d2bcaca7e8df1311b76c2f4ee859fbc5f46f7fa`.
+Source inspection shows the CLI replay uses fixed in-code scheduler events and
+does not consume a Motion process model. Its success is not a domain simulation,
+model validation, calibration or intervention result. A separate synthetic
+handoff preserves selected source events, assumptions, hashes and censoring.
+The complete Motion suite passed 27 tests on repository-local Python 3.15.2.
+
+## Sliding-lookback repair — 9 December 2026
+
+A focused synthetic loopback reproduction showed that moving the lookback window
+could append overlapping slices of one unchanged provider event on successive
+polls. The collector now subtracts previously recorded intervals for that source
+identity and appends only uncovered portions. The reproducer failed before the
+repair and passed afterward, including a source event whose endpoint is initially
+beyond the poll horizon. Existing late-arrival, correction and conflict tests also
+passed. Portable temporary-directory selection replaces two macOS-only test paths;
+this does not constitute Windows native acceptance. Older data is not recovered
+automatically outside the explicitly selected lookback. The complete Motion suite
+then passed 28 tests on repository-local Python 3.15.2.
+
+## OCEL SQLite experiment and dependency blocker — 9 December 2026
+
+The later bridge build enabled Rust4PM's SQLite feature and passed a fictional
+JSON → SQLite → JSON roundtrip for string, integer, float and time attributes,
+event/object identities and qualified relationships; an independent in-memory
+SQLite read confirmed two events, two objects, three event/object links and one
+object/object link. A tested boolean was dropped on that provider path. The
+bridge compares the normalized imported object after reimport and refuses the
+loss; XML empty-string loss and dangling links remain refused. This is limited
+profile evidence, not full OCEL conformance. The new selected binary SHA-256 was
+`d8541aa10ea45185547d10fc8dd35c0b74d677d1e7818b0e0954512d309dd3e2`;
+`~/.aegis-workbench/evaluations/motion-rust4pm-20261209/synthetic-sqlite-receipt.json`
+has SHA-256 `0b70a2656c95b8e66dea28d58f01865bf05990320d10c5c46ebf38c7a17cfd47`.
+
+`cargo audit --file Cargo.lock` failed with three vulnerabilities: quick-xml
+0.37.5 [RUSTSEC-2026-0194](https://rustsec.org/advisories/RUSTSEC-2026-0194)
+and [RUSTSEC-2026-0195](https://rustsec.org/advisories/RUSTSEC-2026-0195), and
+bundled libsqlite3-sys 0.36.0
+[RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459). It also
+reported chrono 0.4.45 unmaintained. The pinned Rust4PM source requires the
+quick-xml 0.37 line and rusqlite 0.38, which brings libsqlite3-sys 0.36; moving to
+the advisory's fixed versions needs a compatible provider update and renewed
+interoperability checks. No advisory was suppressed. The audit used advisory DB
+revision `35cac1c5054654c38bccc4e77818412dd03f1f3d` and lock SHA-256
+`dcdb4f9772de612546bfda2e4e6343b0fdebd3ce28d607a5c9177afc73d728e5`.
+The failed machine-readable receipt SHA-256 is
+`621bf2788d396a92fb568ab37f3eab81784dc1a04aa900203d299da28a60397b`
+at `~/.aegis-workbench/evaluations/motion-rust4pm-20261209/dependency-audit.json`.
+This is a release/promotion blocker, not an operational approval. The branch
+remains local; native provider inputs used here were fictional. After this
+experiment, the complete 28-test Motion suite passed in 6.597 seconds on
+repository-local Python 3.15.2; the native bridge harness also passed its
+fictional known answers while retaining the failed dependency audit.
+
+The subsequent isolated provider dependency candidate compiled and its scratch
+bridge audit reported no vulnerabilities, but the fictional OCEL XML gate failed
+with escaped Unicode text truncated. The provider's complete workspace audit
+also reported 36 vulnerabilities. These are distinct audit scopes, and no
+candidate was promoted. Exact candidate revision, receipts and the next bounded
+repair are in [the security repair proposal](rust4pm-security-repair-proposal.md).
+
+## 15 December 2026 — Motion bridge and scan qualification
+
+The earlier quick-xml and SQLite findings reproduced on the original lock.
+The optional alignment and exchange bridge now uses process_mining 0.7.1,
+quick-xml 0.42.0 and libsqlite3-sys 0.39.1. With RustSec advisory database
+`7cd1422bbafa6933e799b7fe817d744cbf946ead`, cargo-audit 0.23.0 reported zero
+vulnerabilities in the 132-package lock, SHA-256
+`9af56715bd88864fce1ca0e9135dfa552fb218a31b8dd38ee099390fcd89a27b`.
+RUSTSEC-2026-0543 for unmaintained chrono 0.4.46 remains visible. This
+supersedes the bridge findings in the [repair proposal](rust4pm-security-repair-proposal.md).
+The previous statistics CLI and full provider workspace retain separate limits.
+
+On macOS ARM64, Cargo and rustc 1.100.1 built the locked debug bridge offline
+from cached crates. Formatting passed. The Rust harness contains zero tests.
+The Python 3.15.3 native qualification script verified executable SHA-256
+`5f9af2d660b2e0e00836c8e3ad9173a2da13cecaa97b58150a926a70f73e3b1d`.
+It confirmed alignment costs 0, 1 and 2, alternate final markings, held cases,
+independent replay and matching CLI output. XES/GZip and selected OCEL cases
+preserved escaped Unicode, XML empty strings, SQLite true, false and missing
+attributes, identities and links. Null strings, missing links and unknown final
+places were refused. Private result SHA-256
+`3b04e4ccc937d7d4275619677391ba43c70913293f09a9df634c35f22eeabea9`.
+These fictional checks do not qualify deployment or other machines.
+
+OpenGrep timed out on the combined Motion file. Moving pure event functions
+into motion_events.py preserved the 39 function bodies and kept the reads,
+provider calls and outputs in motion.py. The first split failed an isolated
+Workbench import. Loading the sibling by path fixed that case. All 28 Motion
+tests and the new isolated owner regression passed. Revert the extraction
+and its import repair together if needed. Roll back the optional bridge and
+its lock together and reinstate the original security hold if it regresses.

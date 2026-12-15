@@ -461,3 +461,360 @@ retaining link labels. The README's 362-word selection scored 34.31 Flesch and
 the inventory's 594-word selection scored 43.90 and 10.34. These scores are
 advisory. Artifacts, selections, checks and logs are retained under
 `aegis-installed-console-20261208/` in the Git common directory.
+
+## Offline calendar and provenance — 9 December 2026
+
+At `fa04375`, the committed Knowledge tree `6db33a8d50b5da43f88873becc1ed5e421a1cf02` passed all 46 module tests using repo-local CPython 3.15.2 and a separate hash-locked iCalendar provider; all 32 Workbench synthetic tests passed on the same source revision. Workbench tree verification returned `ok: true`. A later 47-test module run at `c204c52` included a fictional event beginning before the selected window. The tests cover DST, exclusions, moved and cancelled events, unknown coverage, revision changes, atomic source withdrawal, collection isolation and transitive removal from search/graph. The provider was also installed into a clean environment from cached hash-locked wheels using `uv` offline mode; this does not establish OS-level network isolation.
+
+These results are local and synthetic. The shared console does not select a calendar-provider executable; native Windows browser/device, hosted platform and live provider qualification remain separate. Historical source bytes and already exported files are not erased. Roll back the increment by reverting its implementation commit and this evidence record together.
+
+The subsequent declared-timezone all-day increment at `83fd8dd` passed all 49 Knowledge tests and all 32 Workbench synthetic tests on local CPython 3.15.2; Workbench integrity returned `ok: true` for Knowledge tree `e1f1b69a2a58440c89184b6088a1b8dff5dd372c`. Its fictional checks include a 23-hour daylight-saving day, an excluded all-day recurrence and refusal to guess a nonexistent midnight. These results do not establish hosted or target-device qualification.
+
+## Local intelligence and SciFact evaluation — 9 December 2026
+
+The implementation and the benchmark ran at source revision `94755251d72730feff7fba7bf6c52dfb837e1ff9`. It adds scoped reranking, extractive source offsets and digests, projections of explicit reviewed identity links, and an opt-in CPU/Metal resource plan. Default retrieval remains unchanged. CPU and Metal embedding indexes have different fingerprints; a stale or withdrawn record refuses the affected output. No record merge or model promotion occurs.
+
+The evaluation used a deterministically selected 2,000 of 5,183 BEIR SciFact documents, chosen by SHA-256 of document ID independently of relevance labels. The BEIR test split supplied 131 queries with at least one cited paper in that sample; 78 of those had an original SciFact dev annotation identifying evidence in a sampled paper. Of 136 sampled cited query-document pairs, 81 had an annotated supporting or contradicting rationale and 55 had no annotated rationale in that cited paper. A missing annotation in the sample is not a global no-answer label. Inputs were truncated to 240 title and 800 abstract characters before ingestion; the evaluated corpus is not a standard full-corpus BEIR result or a representative private-workload test. The model's prior exposure to this public corpus is unknown.
+
+| Retrieval method | Evidence recall@10 | Evidence MRR@10 | Evidence nDCG@10 |
+| --- | ---: | ---: | ---: |
+| Lexical | 0.9295 | 0.7445 | 0.7881 |
+| Lexical plus embeddings | 0.9487 | 0.8263 | 0.8559 |
+| Hybrid followed by reranking | 0.9615 | 0.7725 | 0.8182 |
+
+The denominator is the 78 queries with annotated evidence in the sample; both support and contradiction count as evidence and no stance is predicted. The reranker lowered evidence reciprocal rank on 18 of these 78 queries and recall on one compared with hybrid search. It is not promoted. Top reranked extracts had exact source offsets on all 131 queries, but only 53 top documents had an annotated rationale and only 14 top extracts matched a complete single-sentence rationale. A multi-sentence rationale cannot be satisfied by one extract; these figures do not establish factual correctness. On the 81 annotated cited pairs, an oracle given the cited document found a complete single-sentence rationale in 17 with truncated input and 33 with up to 12,000 characters. Full annotated rationales were present in the truncated input for 28 of 81 pairs. Summary quality and no-answer calibration remain open.
+
+The run used Python 3.15.2 on a macOS arm64 M1 Max with 32 GiB physical memory, a locally verified `llama-server` 1.1.1 build 12977 and two threads per model. Embedding and reranking explicitly selected Metal. Observed median query times were 0.027 s lexical, 1.472 s hybrid and 1.954 s hybrid plus reranking, excluding provider startup. The Mac was heavily loaded and the first two checkpoint cases ran while tests were active; these are descriptive observations, not controlled capacity measurements. The resumed invocation reused all 2,000 vectors; its reported embedding time is reuse time, not original build time. A four-passage request limit repaired an earlier 20-passage CPU timeout. An explicit two-case stop and digest-bound resume verified the checkpoint path.
+
+The bundle manifest SHA-256 was `06fe2be84bcb97b3d0ea5be93b125c4796f6dd1d542163eda671002bb59a1059`; the embedding weights were `f046db1dc724cf4f6f0a0c5917e922823b73eb1d27b8f9a9c2797f7866974804`, the experimental third-party [BGE reranker conversion](https://huggingface.co/xinming0111/bge-reranker-base-Q8_0-GGUF) was `4bf3f9269c55954a5ad4d9e0e7fb05b448cb1053818170f497242ff760fd46bb`, and `llama-server` was `8a781366f9865ae46639b68dcaeffbb9e54ec6c752b7a02fee3eb82fba2fc025`. The runtime still depends on Homebrew and system libraries outside that bundle inventory. A verified manifest is not publisher authentication or an OS sandbox; this is not portable-package or target-device qualification.
+
+The [aggregate receipt](evaluations/2026-12-09-scifact-summary.json) has SHA-256 `4764300612986d82b8fcf7aa0c84b7ef20935b91fc46254dcce9f05203267040`. The full per-case report and checkpoint are retained outside Git under `~/.aegis-workbench/evaluations/local-intelligence-20261209/`, with SHA-256 values `48ac18742e042470a202ea0f171ef3ff5cec6b7616286cb4395458d3e1881b42` and `86988f0d67462c37728d5369ab026a45aef06b17080af3e0bf9b4ca89f3f7314`. A separate calculation recomputed every case's recall, MRR and nDCG from predicted IDs and original labels, checked the summary aggregates, and confirmed the source and journal hashes. The [BEIR dataset card](https://huggingface.co/datasets/BeIR/scifact) declares CC-BY-SA-4.0, while the [original SciFact licence](https://github.com/allenai/scifact/blob/master/LICENSE.md) lists CC-BY-4.0 for claims and annotations and ODC-By-1.0 for abstracts; preserve the applicable source terms rather than treating those declarations as identical.
+
+Verification: 49 Archive portable model/provisioning tests and 19 station-hardening tests passed on the implemented source; Python compile, command-help, profile and leak checks passed. The complete 40-test Workbench suite passed on `db119fe` before the explicit embedding-device change. On `9475525`, the seven local-intelligence contracts, two benchmark contracts, five shared-model tests, ten evidence/console tests and the selected Knowledge–Motion–Forge synthetic journey passed. Actual terminal smoke checks exercised the reviewed identity group, exact citation fields, Metal model reranking and Metal-backed grounded retrieval. Hosted checks, Windows, portable dependency closure, calibrated abstention and wider-domain accuracy remain unverified.
+
+## Motion process intelligence continuation — 9 December 2026
+
+On clean implementation revision `dff1fb650fcee56a382c2f157c1c63e47c968d43`,
+repository-local CPython 3.15.2 on macOS arm64 passed the complete 28-test Motion
+suite and the selected Knowledge–Motion–Forge exactly-once synthetic journey.
+The latter took 7.747 seconds. No personal observation was collected. Exact
+provider binaries, source pins, fictional native receipts, the public one-person
+boundary baseline and the remaining standards and target-device limits are in
+`modules/aegis-motion/conductor/verification.md`. A subsequent Rust4PM SQLite
+interchange experiment and its security audit are recorded there separately.
+On the later clean implementation revision `50df075474ca6f1a1a10e254f03b6143ac6146c1`,
+the same selected cross-module journey passed in 6.647 seconds. A subsequent
+provider-repair proposal records failed compatibility and audit results; it
+does not change the Motion implementation.
+
+## Forge reviewed automation continuation — 9 December 2026
+
+The local implementation at `d16f666e5061d80f7044c188a223f3734148a5de`
+passed all 31 Forge tests, the selected existing cross-module synthetic journey,
+the new file-effect receipt exchange through Motion and Knowledge, and the
+Forge review-queue check using repo-local CPython 3.15.2. Clean-tree Workbench
+integrity returned `ok: true`. Two narrow macOS file-write sandbox probes passed;
+one used an explicitly reviewed recovery after a recorded Codex CLI argument
+failure. Source-bound receipts, limits and rollback are recorded in
+`modules/aegis-forge/conductor/verification.md`.
+
+The profile covers one local regular-file destination and cannot constrain or
+fully observe the command. Actual browser, desktop and managed Windows
+qualification and broader sandbox policy remain open. This local branch has
+not been integrated and inherits Motion's Rust4PM security blocker.
+
+## Continuous improvement — 9 December 2026
+
+Implementation revision `5c52be9539e0cb263e7b668b2f3e06f8d7ed9be5` adds
+explicit, local telemetry summaries from selected Archive capture receipts,
+Knowledge/Motion maintenance health, Motion runs, Forge receipts and benchmark
+reports. It reuses owner validation and omits source text, paths, URLs, labels
+and collection names from the telemetry projection. The result is not signed;
+hashes identify selected bytes and do not establish authority or currency.
+Collection is on demand, with no transport or background service.
+
+Frozen comparison requires the exact bytes of the selected baseline and
+candidate, checks matching scope/cohort and recomputes paired-case metrics.
+A hold exits nonzero. Repair proposals bind evidence and the verified source
+revision, offer one bounded review at a time, and grant no execution or
+promotion authority. The existing Forge queue now asks Forge to validate
+recovery evidence and destination holds before displaying a plan as ready.
+
+Two failures were reproduced with fictional inputs before their fixes: the
+old retrieval comparator reported `no_relevance_regression: true` when equal
+averages concealed a worsened case; the review queue reported
+`ready_for_review` despite an unresolved failed destination. The new focused
+tests exercise both, as well as hash mismatch, changed cohort, duplicate JSON
+keys, tampered telemetry, provider receipt validation, privacy redaction and
+unchanged Knowledge/Forge databases. On repo-local CPython 3.15.2, the complete
+Workbench suite passed **54 tests** in 107.570 seconds on the committed source.
+Workbench integrity also returned `ok: true`; the normal commit hooks passed.
+All data used in the end-to-end check was fictional.
+
+The `project-scifact` adapter then projected the already recorded, hash-bound
+public SciFact run into two R8 reports. It did not rerun the models. Among the
+78 cases with an annotated evidence document in the sampled corpus, hybrid
+mean evidence MRR@10 was 0.82628 and the reranked mean was 0.77250. Eighteen
+cases regressed in MRR and one in recall; their union was 18. The frozen
+comparison held the candidate with the default zero-case-regression budget,
+and a review-only proposal was produced. Independent row-by-row comparison
+against the original report matched all projected scores and timings. This
+sample is not a full-corpus, stance, answer-correctness or private-workload
+evaluation; the previously documented model and input limitations still apply.
+
+Private evidence is under
+`~/.aegis-workbench/evaluations/continuous-improvement-20261209.tUWiHW/`.
+The original public benchmark report SHA-256 is
+`48ac18742e042470a202ea0f171ef3ff5cec6b7616286cb4395458d3e1881b42`;
+the hybrid and reranked projections are respectively
+`e2b0dc458ec7d27a7e378c3c7933db602cb961702437a1c19e2248780b0267df` and
+`f6d035758826a7504414f804d231c80c839cd8a3d4a7c30f5e0fe6461beeacb4`.
+The frozen comparison, proposal and independent projection audit hashes are
+`bb2ae29157b649af554d28381142106016d57f181b8272aee0ff219ff9629efd`,
+`8799419ee8fce51ecdad53f0c3454ad3f1bdb02cdf5e0e935b883670523313b0` and
+`449686a95413d2262414a98ebc7d502d01b752d33a84c91db3177db4b1883254`.
+
+### Current guide catalogue and editorial checks
+
+The authored, not issued, [continuous-improvement guide](../docs/CONTINUOUS_IMPROVEMENT.md)
+is the edition in source commit `5c52be9`, authored and catalogued 9 December
+2026. Its SHA-256 is
+`35ff1454d29318325ab83752734e401b088752eda6802ae4e0c5f0eb4e215597`.
+The guide contains no scholarly reference list or citation callouts; CiteWeft
+was unavailable, so scholarly citation extraction is inapplicable to this
+technical command guide and was checked manually. SourceRight 0.1.20 produced
+90 unsupported line-fragment claims and three quote-without-citation flags;
+its Markdown/code extraction is not source verification. The material command
+and safety claims were manually mapped to the committed implementation and
+tests in `guide-source-map-v2.json` (SHA-256
+`5d1ccf8a0cb83a7d98a8221c6e33a1b1a2acd73b00d2871508b9a845f552a6b0`).
+The raw SourceRight result hash is
+`9ed5f21b6e0477c3e179e90b4a424263b40c2a3d8e72b2b2d626852a9fda279a`.
+Repo-local Textstat 0.7.13 assessed the prose excluding headings and code with
+`en_AU` selected and Pyphen's `en` fallback: Flesch reading ease 41.14 and
+Flesch–Kincaid grade 10.97. These scores are advisory; technical terms were
+retained. The hash-bound Textstat receipt is
+`7f31c1a28a50a4f1b1bcd47ae5768ca87f0077b74cb8e8090f324ab274229e1a`.
+The maintained AuthenText skill was not available, so that editorial check
+remains open; no fully reviewed-document claim is made.
+
+The implementation is local and unpromoted. Real operational telemetry,
+representative held-out quality, hosted and target-device qualification, and
+the inherited Rust4PM/Archive security gates remain open. Roll back by
+reverting the implementation and its Conductor record together; preserve
+selected evidence and Forge receipts rather than resetting source state.
+
+## Workbench distribution candidate — 9 December 2026
+
+The tested source revision is `c0244f1e7c9ed80e61ec95db0d91399bfc47ae48`.
+The builders export that clean committed tree, record the module tree IDs and
+Python/zlib build identity, and create source or platform-specific portable
+candidates without asserting a release version or signature. The original
+source-only export could not start after relocation without a separately
+supplied interpreter. Portable candidates now include pinned Python 3.15.2,
+project/module notices and 21 pinned Python/third-party licence texts. Runtime
+inputs and licence texts were acquired into the private evidence directory
+under reviewed Forge plans and matched their pinned hashes. The Linux runtime
+omits only the recorded optional terminfo database to avoid its case-colliding
+paths; confined runtime file links are materialized. The package inventory is
+an integrity comparison, not publisher authentication.
+
+Two builds of each candidate on macOS ARM64 with Python 3.15.2 and zlib 1.2.12
+were byte-identical within that build environment. Their SHA-256 values are:
+
+| Candidate | Archive SHA-256 | Manifest SHA-256 |
+| --- | --- | --- |
+| Source | `ab556199c2673b5c9485314d011ee514a0aa26ebb09a7bcad8299f85dc53c3d1` | `b37cc9ddb6abfbcfc7e555808c55919ba80b9ea9242a7a50d2670dbb57b57358` |
+| macOS ARM64 | `86a097e46acf99b701cc72b82b00672825a8a0f3614acfab8ab0d63ef416e4ba` | `dbd3cc0648345364a8bcc118b019b084378a6013c67fe2d50ab3335e8dc5b8ea` |
+| Linux ARM64 | `b8ffa604dbf683f2ec9df22738f2f7dd78f24f96da17e6241ffc3fd9fe10025e` | `34644917f6501f11fb3a208e1655feb6f640685d40e92fe9192d51290a8807f2` |
+| Windows AMD64 | `bf832ef88023145053c34528e510000433adc9c0bb252a22ab63501ec9ddc876` | `8b97c65b06a8ac54261864e404aee3d8a3435eea993ad042f1739010f21f0ac8` |
+
+The pinned macOS, Linux and Windows runtime archives respectively have SHA-256
+`ca5a25ce351817d7c6fcc7c2f2c327ec28c540f728d2a5c8b4e380ed92c68936`,
+`f0d81c7a7490c51676e44462c9630ceb9bed6298af6cfcdb0c05c1c798c971e6` and
+`d012f3aa29cf07436dae8aea1fec0fd195c2612a0b059b1f915ae0afb9ad1f62`.
+
+The macOS ARM64 candidate passed relocation on the host. The Linux ARM64
+candidate passed in a non-root Apple Container 1.7.1 Ubuntu 24.04 environment
+using the pinned image index `168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391`
+and ARM64 image `0441d7a15b4d567b3e581c598cea45bd2f38cb2834c3b706550c8bebf075064f`.
+Both checks verified exact archive and manifest hashes, relocated to a path with
+spaces, ran the bundled interpreter and SQLite FTS5, checked Archive help,
+fictional Knowledge and Motion operations, and a reviewed Forge effect and
+non-replay. They verified the inventory again afterward. Their receipt hashes
+are respectively `39a253d1b3889442755a3422327d1cf81b30cb7d1ebfed535646ac84d01d344e`
+and `613c603b97bf731656eeea189f49243b08a4610b222c92b5987d0826349d7a6a`.
+These are synthetic core checks; network isolation, optional providers,
+managed-device policy and user acceptance were not established.
+
+The first macOS qualification of an earlier candidate stopped because its
+test incorrectly expected a `complete` field in the Knowledge ingest receipt.
+The test was corrected to check the real record count, checkpoint, external
+effects and search result. The revised qualifier retains failure scratch for
+reconciliation and includes its fictional Forge plan and receipt in a
+successful result. Eight focused packaging tests pass. The root synthetic suite
+passed 62 tests on repo-local Python 3.15.2 with `TMPDIR=/private/tmp`; its first
+run with macOS's symlinked default temporary path produced 12 failures and
+seven errors, including path-refusal failures. The retained passing log has
+SHA-256 `1eb1fbb957f038ba152e5e7bbe15ba941bfe833b4d6a77c147e684d40c6f1fbb`.
+`actionlint` passed both changed workflows. The prepared hosted workflow has
+not run for this revision.
+
+Windows assembly and repeatability were verified on macOS, but the Windows
+candidate has not run on Windows: the selected PleiadesWIN Tailscale peer was
+offline and its saved SSH route timed out. Its launcher, embedded Python,
+relocation and managed-device behavior remain unqualified. Other declared
+architecture pins have not been executed by this track. Windows embedded
+runtime component and redistributable rights, the inherited Rust4PM and Archive
+security gates, accessibility and any release publication remain open. The
+release workflow's provenance is explicitly unsigned. No push or publication
+was performed.
+
+The authored [distribution guide](../docs/DISTRIBUTION.md) is the edition at
+the tested source revision, authored and catalogued 9 December 2026, SHA-256
+`2e1c0c6c9581cc79ebc5ee8563a25ef1e7043edf2622a36c50000a6b0b31388a`.
+It has no scholarly reference list or citation callouts, as manually checked;
+CiteWeft was unavailable. SourceRight 0.1.20 produced 85 unsupported
+line-fragment claims and four quote-without-citation flags, not source
+verification. Material claims were manually mapped to exact source and local
+receipts in `distribution-source-map.json`, SHA-256
+`12f5adabddff81b0bbda75322f7dd34dfc2e0b98eddd123dba4b97c384a9d4f7`;
+the raw SourceRight output hash is
+`3cef7f485c3a0177459d71e8687384495327d94db58504677658c17d59013d4f`.
+Repo-local Textstat 0.7.13 on the prose excluding headings and code, with
+`en_AU` and Pyphen's `en` fallback, gave Flesch reading ease 37.32 and
+Flesch–Kincaid grade 11.66. These are advisory; the receipt hash is
+`5d9eeb84fdf1ed350f7363589c2d4e21132dcef017aa3c126dea6f8441efd458`.
+The maintained AuthenText skill was unavailable, so that editorial check is
+open and this is not a fully reviewed-document claim.
+
+Private candidate artifacts and receipts are under
+`~/.aegis-workbench/evaluations/workbench-distribution-20261209.mF6rSb/`.
+Roll back the distribution commits and their Conductor record together; retain
+the evidence and reviewed receipts. The track remains open for Windows and the
+listed release gates.
+
+## Windows portable runtime — 15 December 2026
+
+The Windows AMD64 ZIP from `c0244f1e7c9ed80e61ec95db0d91399bfc47ae48`
+passed the synthetic portable runtime check on Windows 11 Pro build 26200.
+The application, launcher, Python 3.15.2 runtime and archive remained unchanged.
+The external qualifier was from `867bddbb6354e887f8eb78a1c31dbebcada085ff`.
+The archive and manifest hashes match the 9 December table. The Windows receipt
+has SHA-256 `609ef97640c7ea6bbd11c6a4823de309dd685b975b152dbd826008d97ad95da7`.
+Independent readback checked all 972 files and matched the source and module
+revisions to both earlier ARM64 receipts.
+
+The previous NAS Docker store contained the stopped Windows container and all
+eight image layer references. A temporary container reused the saved image
+filesystem and verified QEMU binaries. KVM ran a disposable overlay over the
+read-only guest disk with copied firmware variables, no guest network adapter,
+Docker networking disabled and no published ports. A Basic User process
+reported no administrator privileges. The Python monitor recorded serial
+output and verified the received bytes. Use host observations for the test
+timeline because the guest clock was about eight hours ahead of host UTC.
+
+The bundled qualifier escaped the quoted batch command twice, and inventory
+verification exited 1 before any Forge effect. The same inventory passed
+when cmd.exe received one command line. The corrected runner verified
+relocation to a path containing spaces, SQLite FTS5, launcher diagnostics,
+Archive help, Knowledge import and search, Motion analysis, a single fictional
+Forge file creation, duplicate refusal and the unchanged final inventory.
+All 11 packaging tests passed on Windows. On repo-local macOS Python 3.15.3,
+64 of 65 root tests passed, including cross-module acceptance. The one
+Windows-only batch test ran on Windows.
+
+The first revised handoff reached a 264-character temporary path and stopped
+before the Forge step. The final handoff shortens the temporary directory
+name and checks its length. Use a private writable TEMP path of at most 55
+characters. In a fresh folder, extract
+`AegisWorkbench-Windows-qualification-c0244f1-867bddb-r2.zip` and run
+`run-windows.cmd` from a non-elevated Command Prompt. This supersedes the
+earlier handoffs. The qualifier inside the unchanged candidate still has the
+quoting defect. The external qualifier passed with PowerShell execution
+policy left at `Restricted`.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Final handoff ZIP | `6ec233c1563f2a444858e2ea43e5333201106eb8b71c3e7431e76ac5bb277ece` |
+| Windows handoff receipt | `4f53c47d21ebc0c57aa533314b032905745c34f614d8e464582913b86120cf78` |
+| Independent verification | `12aff210df4c314b6fb558b3872e4ccd13f5cc45baefe35641893883c6a3bdf1` |
+
+Each successful run used a distinct Forge plan and temporary destination.
+The guest shut down normally with exit code 0. Readback confirmed removal
+of the temporary container, imported image and test directory. The original
+container remained stopped. Its image configuration digest and the sizes,
+inodes and modification and change times of all seven storage files matched
+the initial observations. The disk check covered metadata only.
+
+The private receipts are in `nas-win11-20261215/` under the 9 December
+evidence directory. Roll back the runner repair at `867bddb` and its
+Conductor update together, retaining the receipts. This completes synthetic
+core relocation on Windows AMD64, macOS ARM64 and Linux ARM64. Windows
+Server, managed desktops, optional models and browser workflows remain
+unqualified here. Hosted checks and release review remain open. No upload
+or publication took place.
+
+## 15 December 2026 — Archive security review and integration
+
+[PR 145](https://github.com/edithatogo/aegisworkbench/pull/145) at
+`c7862a7d844990725f07ae89b9887c8fc4e8fbea` preserves the previous application
+code. A strict OpenGrep 2.0.0 reproduction on 108 files found 11 terminal,
+offline model, loopback and synthetic browser flows. The previous review
+predated the source. [Receipt 453](https://github.com/edithatogo/repository-standards/pull/453)
+and [pin 454](https://github.com/edithatogo/repository-standards/pull/454)
+bound the reviewed coordinates to the exact source, rules and targets. Both
+passed 21 hosted checks. Keep the second pin after a linear-history squash
+so the selected policy is a permanent ancestor. Changes beyond the caller
+pin need a new exact review. A zero-blocker receipt is specific to one tree.
+
+The combined checkout joins the Archive branch and distribution tip
+`21a4e83219a704cd7949ded3ec9003b5e3189b23`, which includes Knowledge,
+local intelligence, Motion, Forge and continuous improvement. The integration
+retains both sets of verification records and Archive lessons. The first
+calendar run exposed an exact patch mismatch. The selected worker and its
+acceptance job now use Python 3.15.3. The Windows package qualification above
+applies to its recorded revision only.
+
+At `9100f0656e44b716eb606e987b25672797e7f11b` the four committed module
+trees verified and 65 Workbench tests passed on macOS ARM64 with one
+Windows-only skip. The local module checks covered 49 Knowledge, 28 Motion
+and 31 Forge tests. Archive's 405 Python cases included 15 skips. All 19
+station and 128 JavaScript checks passed. The two read-only reviewers
+approved the scoped changes after the permanent policy pin, rejection of
+unexpected package data and a fresh-process Motion import test. See the PRs
+for final hosted results and merge identities. The optional bridge audit and
+native limits are in [Motion verification](../modules/aegis-motion/conductor/verification.md).
+
+Retain the exact reviewed revision for rollback. Reverting a combined merge
+requires matching the earlier workflow pin and source as a pair. The checks
+do not authorize a release, model promotion, real-data execution or new
+target-device claims.
+
+### Receiving checks on 15 December
+
+Archive PR 145 merged at `7d9c3c2a639595935a572cfb367fefa4a48db542`.
+The received tree matched the tested revision. Of 38 checks, 35 succeeded
+and three were skipped by workflow conditions. The [offline job](https://github.com/edithatogo/aegisworkbench/actions/runs/49409806190/job/152081683795)
+reported 11 reviewed and zero blocking findings.
+
+[PR 146](https://github.com/edithatogo/aegisworkbench/pull/146) exposed two
+Windows Forge failures at `31f6cd8`. The bundle now copies both licences and
+the notice byte for byte. Windows path ctime in CPython 3.15 represents
+creation time, while fstat on an open handle also provides change time.
+Compare creation timestamps across the two views and verify change time
+on the open handle across the read. The regression reproduced the original
+failure and also rejects a changing handle. All 32 Forge tests passed on
+macOS. The hosted Windows check remains the native oracle.
+
+The neural job rejected the pre-integration adapter hashes. Both reviewed
+source pins now match the accumulated code. The independent model lock
+and benchmark expectations are unchanged. Use the final PR checks for
+the result at the reviewed source and workflow pin.
+
+Windows passed the complete module job at `d9ba194`, and the pinned neural
+benchmark and three portable jobs passed. The macOS first-run server timed
+out at 30 seconds on two hosted runs. A local test that refuses reverse DNS
+reproduced a lookup during HTTPServer binding. Workbench now uses the
+Archive station's numeric loopback binding pattern. The original deadline,
+token, Host, Origin and parity checks remain in force.

@@ -23,7 +23,7 @@
     "forge": {
       "path": "modules/aegis-forge",
       "entrypoint": "forge.py",
-      "role": "portable tool preparation, detached workspaces, reviewed provider and ordered command plans, timed receipt exchange and health"
+      "role": "portable tool preparation, reviewed command and workflow plans, local-file effect simulation and recovery, timed receipt exchange and health"
     }
   },
   "standards": {
@@ -57,6 +57,6 @@
     "graph": "scoped revision-bound evidence, extractive context, reviewed links and non-promoted URI candidates",
     "evaluation": "frozen-cohort classical baseline, per-case longitudinal guard, prospective intervention",
     "interface": "static dashboard and scoped loopback console (attended portal search, manual recording, review-only queue)",
-    "release": "deterministic source archive; hosted and native qualification held"
+    "release": "reproducible source and pinned-Python core candidates; hosted, native and publication qualification separate"
   }
 }

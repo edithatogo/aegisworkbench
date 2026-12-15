@@ -4,7 +4,7 @@
   "entrypoint": "motion.py",
   "runtime": {
     "kind": "python-stdlib",
-    "tested": "3.13.5"
+    "tested": "3.15.2 macOS arm64; older historical evidence retained in conductor"
   },
   "data_root": {
     "argument": "--data-root",
@@ -41,13 +41,13 @@
     },
     {
       "id": "mailweft-subprocess",
-      "status": "adapter_transport_verified_provider_unqualified",
-      "scope": "Synthetic receiving: selected raw byte/envelope snapshots; receipt source/time/rights/scope/identity/link consistency; pinned parser and schemas; no full semantic or native qualification; post-run stdout cap only"
+      "status": "native_macos_synthetic_known_answer_only",
+      "scope": "Pinned native binary exercised on fictional source and hash-bound envelope; no source authenticity, complete semantic or target-device qualification; post-run stdout cap only"
     },
     {
       "id": "rust4pm-native-analysis",
-      "status": "type_counts_adapter_synthetic_verified_native_held",
-      "scope": "Pinned ocel_type_stats CLI explicit JSON output; identity/type count conservation only; native toolchain absent; full roundtrip/mining unqualified"
+      "status": "native_macos_type_counts_known_answer_only",
+      "scope": "Pinned native ocel_type_stats CLI exercised on fictional Mailweft and Motion logs; identity/type count conservation only"
     },
     {
       "id": "descriptive-variants-handoffs-waiting",
@@ -74,7 +74,7 @@
     {
       "id": "revisioned-session-recording",
       "status": "implemented_synthetic_verified",
-      "scope": "explicit cumulative snapshots, expected revision, replay, append-only raw events, 100 revisions/session, read-only digest and predecessor health"
+      "scope": "explicit cumulative snapshots and separately appended late observations, expected revision, replay, reviewed corrections, 100 revisions/session and read-only integrity checks"
     },
     {
       "id": "reviewed-procedure-steps",
@@ -90,6 +90,36 @@
       "id": "activitywatch-loopback-window",
       "status": "adapter_transport_verified_provider_unqualified",
       "scope": "explicit selected loopback GET window, clipped positive intervals, no persisted application/window content; synthetic HTTP server, native provider unqualified"
+    },
+    {
+      "id": "selected-continuous-activitywatch",
+      "status": "synthetic_loopback_verified_native_watcher_unqualified",
+      "scope": "foreground bounded selected-window polling, revision-bound resume, minimised source data, append-only late observations and fail-closed changed-source handling; no background service or capture completeness claim"
+    },
+    {
+      "id": "reviewed-temporal-task-candidates",
+      "status": "synthetic_review_and_public_boundary_baseline_only",
+      "scope": "selected current revision and actor; focus/active signal episodes with explicit gaps and source IDs, caller-attested accept/reject, no semantic prediction, record mutation or inferred completion; independent multi-person task inference unqualified"
+    },
+    {
+      "id": "rust4pm-petri-conformance",
+      "status": "native_macos_fictional_known_answer_only",
+      "scope": "caller-attested ordinary Petri-net reference and selected current revision; checked alignment path and costs, censored or ambiguous cases held; chrono maintenance warning remains, with no claim of optimality proof, model validity, real workflow or other device acceptance"
+    },
+    {
+      "id": "rust4pm-exchange-roundtrips",
+      "status": "native_macos_fictional_known_answer_only",
+      "scope": "fictional multi-case XES/XES.GZ and selected OCEL JSON/XML/SQLite with qualified links; XML empty string and SQLite booleans preserved, null strings and dangling links refused; chrono maintenance warning remains; broader formats unqualified"
+    },
+    {
+      "id": "dapane-explicit-usage-costing",
+      "status": "native_macos_fictional_known_answer_only",
+      "scope": "selected session revision, caller-supplied usage, quotes and event bindings; checked provider output identity/digest; no inferred quantities or independently validated prices"
+    },
+    {
+      "id": "kairos-simulation-handoff",
+      "status": "synthetic_selection_handoff_only",
+      "scope": "selected source events, task censoring, explicit assumptions and hashed scenario/seed; no automatic execution, model mapping, calibration or simulation result"
     }
   ],
   "providers": [
@@ -108,7 +138,7 @@
       "version": "0.7.0",
       "license": "Apache-2.0",
       "binary_sha256": "operator-supplied-required",
-      "status": "source_inspected_native_not_executed"
+      "status": "native_macos_fictional_known_answer_passed_other_platforms_unqualified"
     },
     {
       "name": "Rust4PM",
@@ -116,7 +146,30 @@
       "source_commit": "85179f2aa80ba0be2bc0855c6c21d771c58264c9",
       "version": "0.6.0",
       "license": "MIT OR Apache-2.0",
-      "status": "type_counts_cli_source_inspected_synthetic_adapter_native_not_executed"
+      "status": "blocked_dependency_advisories_despite_macos_fictional_known_answers"
+    },
+    {
+      "name": "Rust4PM alignment and exchange bridge",
+      "source": "https://github.com/aarkue/rust4pm",
+      "source_commit": "450650ae612c0f1dd217db45b99249350c86d4b4",
+      "version": "0.7.1",
+      "license": "MIT OR Apache-2.0",
+      "binary_sha256": "operator-supplied-required",
+      "status": "macos_fictional_only_chrono_maintenance_warning"
+    },
+    {
+      "name": "Dapane",
+      "source": "https://github.com/edithatogo/dapane",
+      "license": "Apache-2.0",
+      "binary_sha256": "operator-supplied-required",
+      "status": "native_macos_fictional_contract_0_1_known_answer_only"
+    },
+    {
+      "name": "Kairos",
+      "source": "https://github.com/edithatogo/kairos",
+      "source_commit": "5562bbfc2da9a0149c94de60ace847809ebc103a",
+      "license": "Apache-2.0",
+      "status": "native_macos_fixed_scheduler_smoke_only_motion_model_integration_unqualified"
     }
   ]
 }

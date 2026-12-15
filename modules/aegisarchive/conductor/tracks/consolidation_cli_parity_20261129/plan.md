@@ -131,6 +131,9 @@
     - **Do not**: Treat local fixtures as hosted or device acceptance.
     - **Evidence**: At clean checkout `dff2474c3c4974e23256d9c63afe9a5c2b5ed2b1`, Archive passed 402 Python tests (12 capability skips), 19 station tests and 128 JS tests. All 32 root integration tests passed and Workbench tree verification returned `ok: true`. The later completion record changes documentation and Conductor evidence only. See root `conductor/verification.md` for log hashes, manual browser scope and document review.
 
-T2 is blocked on existing-owner implementation/qualification. The explicit user
-assignment owns T1's documentation slice; active backlog closeout remains with
-its current owner and is not edited here.
+The [receiving PR](https://github.com/edithatogo/aegisworkbench/pull/145)
+records the independent reviews, hosted checks and merge revision. The
+15 December policy refresh covers the tested source at `c7862a7`. T2 remains
+open for G3, including native Windows browser policy, actual removable-media
+and sync behavior and the remaining provider acceptance. Repository integration
+alone cannot close the device gate.

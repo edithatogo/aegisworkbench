@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-08T16:31:09.746095+00:00",
+  "beir_sha256": "536e14446a0ba56ed1398ab1055f39fe852686ecad24a6306c80c490fa8e0165",
+  "original_sha256": "11c621288d41ac144d29b13b0f8503b3820b7d6e8b1f6ff24dff335c196d76be",
+  "model_fingerprint": "375f76b13a79ed41cf1a8f5036717e7105633b39a63d27f1d8bb68dd78df2da0",
+  "manifest_sha256": "06fe2be84bcb97b3d0ea5be93b125c4796f6dd1d542163eda671002bb59a1059",
+  "source_commit": "94755251d72730feff7fba7bf6c52dfb837e1ff9",
+  "journal_sha256": "86988f0d67462c37728d5369ab026a45aef06b17080af3e0bf9b4ca89f3f7314",
+  "asset_sha256": {
+    "llama_server": "8a781366f9865ae46639b68dcaeffbb9e54ec6c752b7a02fee3eb82fba2fc025",
+    "bge": "f046db1dc724cf4f6f0a0c5917e922823b73eb1d27b8f9a9c2797f7866974804",
+    "reranker": "4bf3f9269c55954a5ad4d9e0e7fb05b448cb1053818170f497242ff760fd46bb"
+  },
+  "runtime": {
+    "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "python": "3.15.2",
+    "threads_per_model": 2,
+    "embedding_device": "metal",
+    "reranker_device": "metal",
+    "embedding_result": {
+      "embedded": 0,
+      "reused": 2000,
+      "model_sha256": "375f76b13a79ed41cf1a8f5036717e7105633b39a63d27f1d8bb68dd78df2da0",
+      "network": false,
+      "basis": "local_encoder_requested_not_os_egress_proof"
+    },
+    "embedding_seconds_this_invocation": 0.4306638340349309
+  },
+  "selection": {
+    "corpus_sample": 2000,
+    "corpus_ids_sha256": "85ee415648ead3e80a4bc7f58e36b254fb6f65f5c22c9491b60b9b641eb9e4ec",
+    "citation_query_ids_sha256": "2d2fca340c3c4c2f8ce9b6b324968bd98f8a0f7290d8d925c340b3b6b9ee5c85",
+    "evaluated_queries": 131,
+    "candidate_limit": 20,
+    "result_limit": 10,
+    "input": "title first 240 and abstract first 800 characters; oracle also checks up to 12000 abstract characters"
+  },
+  "aggregate": {
+    "queries": 131,
+    "all_sampled_citation_queries": 131,
+    "queries_with_annotated_evidence_in_sample": 78,
+    "citation_pairs": 136,
+    "citation_pairs_with_annotated_evidence": 81,
+    "citation_pairs_without_annotated_evidence": 55,
+    "lexical": {
+      "citation": {
+        "recall_at_10": 0.767175572519084,
+        "mrr_at_10": 0.5874227553616866,
+        "ndcg_at_10": 0.6277924293448296
+      },
+      "evidence": {
+        "recall_at_10": 0.9294871794871795,
+        "mrr_at_10": 0.744459706959707,
+        "ndcg_at_10": 0.7881388933103032
+      }
+    },
+    "hybrid": {
+      "citation": {
+        "recall_at_10": 0.8549618320610687,
+        "mrr_at_10": 0.688676844783715,
+        "ndcg_at_10": 0.7267369989563585
+      },
+      "evidence": {
+        "recall_at_10": 0.9487179487179487,
+        "mrr_at_10": 0.8262820512820512,
+        "ndcg_at_10": 0.8559355694470456
+      }
+    },
+    "reranked": {
+      "citation": {
+        "recall_at_10": 0.8587786259541985,
+        "mrr_at_10": 0.6395734884284503,
+        "ndcg_at_10": 0.6904717147764772
+      },
+      "evidence": {
+        "recall_at_10": 0.9615384615384616,
+        "mrr_at_10": 0.772502035002035,
+        "ndcg_at_10": 0.8182044246640666
+      }
+    },
+    "reranked_top_summary": {
+      "document_with_rationale": 53,
+      "exact_labelled_sentence": 16,
+      "complete_single_sentence_rationale": 14,
+      "exact_offsets": 131
+    },
+    "oracle": {
+      "truncated": {
+        "exact_offsets": 81,
+        "rationale_available": 28,
+        "exact_labelled_sentence": 19,
+        "complete_single_sentence_rationale": 17
+      },
+      "full": {
+        "exact_offsets": 81,
+        "rationale_available": 81,
+        "exact_labelled_sentence": 34,
+        "complete_single_sentence_rationale": 33
+      }
+    },
+    "reranked_cases_with_lower_evidence_recall_than_hybrid": 1,
+    "seconds": {
+      "lexical": {
+        "median": 0.02676949999295175,
+        "p95": 0.05975195800419897
+      },
+      "hybrid": {
+        "median": 1.471862250007689,
+        "p95": 1.9085473750019446
+      },
+      "reranked_total": {
+        "median": 1.9539899999508634,
+        "p95": 2.465883249999024
+      }
+    }
+  },
+  "limitations": [
+    "sampled corpus is not standard full-corpus BEIR or representative of private workloads",
+    "BEIR positives here are cited documents; original annotations distinguish evidence from cited no-evidence pairs",
+    "evidence labels include SUPPORT and CONTRADICT; the system does not identify stance",
+    "oracle passages use supplied cited documents, not retrieved documents",
+    "one matching sentence is not a complete multi-sentence rationale",
+    "queries without an evidence document in the sample are excluded from evidence retrieval metrics, not labelled no-answer",
+    "BEIR dataset card declares CC-BY-SA-4.0; original claims are CC-BY-4.0 and abstracts ODC-By-1.0",
+    "no calibrated abstention threshold, model promotion, native package or target-device qualification"
+  ],
+  "detailed_report_sha256": "48ac18742e042470a202ea0f171ef3ff5cec6b7616286cb4395458d3e1881b42",
+  "independently_recomputed_regressions": {
+    "citation": {
+      "recall_at_10": 4,
+      "mrr_at_10": 33,
+      "ndcg_at_10": 33
+    },
+    "evidence": {
+      "recall_at_10": 1,
+      "mrr_at_10": 18,
+      "ndcg_at_10": 18
+    }
+  },
+  "dataset_sources": {
+    "beir": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip",
+    "beir_card": "https://huggingface.co/datasets/BeIR/scifact",
+    "original": "https://scifact.s3-us-west-2.amazonaws.com/release/latest/data.tar.gz",
+    "original_licence": "https://github.com/allenai/scifact/blob/master/LICENSE.md"
+  }
+}

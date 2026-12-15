@@ -55,6 +55,15 @@ class MemoryTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.memory.relate("a", "b", "c", "missing")
 
+    def test_term_frequency_optimization_preserves_bm25_order(self):
+        # Deliberately vary document length, repeated terms and corpus frequency.
+        for identifier, text in [('a','water water forest'), ('b','water forest forest'),
+                                 ('c','forest forest forest'), ('d','unrelated')]:
+            self.memory.put(identifier,text)
+        self.assertEqual([hit['id'] for hit in self.memory.search('water forest')],['a','b','c'])
+        self.assertEqual([hit['id'] for hit in self.memory.search('forest')],['c','b','a'])
+        self.assertEqual([hit['id'] for hit in self.memory.search('water')],['a','b'])
+
 
 class ToolTests(unittest.TestCase):
     def test_llama_reads_generated_content_from_the_native_output_file(self):

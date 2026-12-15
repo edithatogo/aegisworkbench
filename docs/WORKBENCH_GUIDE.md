@@ -78,7 +78,11 @@ python -I -B workbench.py --data-root /private/aegis-data search "review" --coll
 python -I -B workbench.py --data-root /private/aegis-data search "reference" --archive-catalogue /private/aegis-data/aegisarchive/catalogue.sqlite
 ```
 
-Motion's normal command emits a completion receipt to stdout; keep that selected JSON outside application source. `index-evidence --motion-receipt` checks all four original run file hashes and imports only observational summaries into an explicitly selected Knowledge collection. Forge's `--forge-plan-id` reads the selected operation's actual receipt from its local read-only ledger; no command, prompt or stdout is imported or executed. When present, a reviewed Motion sequence comparison contributes only aggregate counts and source/reference hashes. These are operator-selected local evidence snapshots, not signed attestations. Motion snapshots remain historical evidence; withdraw them explicitly if needed. No source changes are inferred or performed.
+Motion's normal command emits a completion receipt to stdout; keep that selected JSON outside application source. `index-evidence --motion-receipt` checks all four original run file hashes and imports only observational summaries into an explicitly selected Knowledge collection. Forge's `--forge-plan-id` reads the selected operation's actual receipt from its local read-only ledger; no command, prompt or stdout is imported or executed. When present, a reviewed Motion sequence comparison contributes only aggregate counts and source/reference hashes. These are operator-selected local evidence snapshots, not signed attestations. The response includes the exact Knowledge source manifest; retain it privately to withdraw that complete imported source with Knowledge's `withdraw-source` command. No producer source is changed.
+
+For an output that actually depends on a selected Knowledge record, pass `--knowledge-ref RECORD_ID:REVISION` to `index-evidence` or `index-repository`; repeat it for additional inputs in the same collection. The import refuses stale or out-of-scope references. A later revision or withdrawal of an input makes its dependent imported outputs ineligible transactionally, including transitive dependants. Historical versions and previously exported files remain; no external deletion is implied.
+
+Imported local ICS files are expanded through Knowledge's explicitly selected, hash-locked provider via `run knowledge -- ... calendar-window ... --ics-python PATH`. The shared console does not select an executable; without the provider selection it reports those sources as unknown. See the [Knowledge guide](../modules/aegis-knowledge/README.md#offline-icalendar) for setup and limits.
 
 ```sh
 python -I -B workbench.py --data-root /private/aegis-data index-evidence --collection demo --observed-at 2026-01-01T00:00:00Z --motion-receipt /private/run-receipt.json
@@ -108,7 +112,10 @@ The exporter reads committed Git content, includes the four committed module tre
 
 Keep writable data outside the exported application. Relocate the application and data deliberately; opaque provider checkpoints belong to the same account/scope, and Forge plans bind a specific workspace. See [standards and providers](../docs/STANDARDS_AND_PROVIDERS.md) for reuse decisions, external specifications and qualification limits.
 
-License: Apache-2.0 for this parent. Child repositories and third-party providers retain their own licenses; Forge is MIT. The private archived CareOps Process repository is not included or copied.
+Project-owned code is Apache-2.0. Forge retains its historical MIT licence and
+copyright notice; third-party components retain their own terms. The private
+archived CareOps Process repository is not included or copied. See the
+[distribution guide](DISTRIBUTION.md) for source and portable candidates.
 
 ## R7 shared capabilities
 

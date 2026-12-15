@@ -41,7 +41,7 @@ python -I -B workbench.py verify
 python -I -B workbench.py doctor
 ```
 
-Use the qualified interpreter for `python`. See the [operating guide](docs/WORKBENCH_GUIDE.md) for portable setup and platform-specific requirements. Source distributions do not include the runtime; check [Releases](https://github.com/edithatogo/aegisworkbench/releases) for separately qualified packages when available.
+Use the qualified interpreter for `python`. See the [operating guide](docs/WORKBENCH_GUIDE.md) and [distribution guide](docs/DISTRIBUTION.md) for source exports, portable core candidates and platform-specific requirements. Source distributions do not include the runtime; check [Releases](https://github.com/edithatogo/aegisworkbench/releases) for separately qualified packages when available.
 
 ## Usage
 

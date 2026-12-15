@@ -6,8 +6,11 @@ import io
 import gzip
 import json
 from pathlib import Path
+import platform
 import subprocess
+import sys
 import tarfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('workbench', ROOT / 'workbench.py')
@@ -49,28 +52,50 @@ def deterministic_archive(source, target):
                 with path.open('rb') as stream:archive.addfile(entry,stream)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--destination', required=True, type=Path)
-    parser.add_argument('--archive',type=Path)
-    args = parser.parse_args()
-    destination = args.destination.absolute()
-    if destination.exists() or destination.is_symlink() or destination.resolve().is_relative_to(ROOT):
+def build_source(destination, archive=None):
+    if sys.version_info[:2] != (3,15) or sys.version_info[:3] < (3,15,2):
+        raise ValueError('python_3_15_2_required')
+    destination = Path(destination).absolute()
+    if (destination.exists() or destination.is_symlink() or destination.resolve().is_relative_to(ROOT)
+            or any(part.is_symlink() for part in destination.parents)):
         raise ValueError('choose_new_destination_outside_source')
+    if archive is not None:
+        target=Path(archive).absolute()
+        if (target.exists() or target.is_symlink() or target.resolve().is_relative_to(destination) or
+                target.resolve().is_relative_to(ROOT) or any(part.is_symlink() for part in target.parents)):
+            raise ValueError('choose_new_archive_outside_source')
     verification = workbench.verify()
     if not verification['ok'] or workbench.git('status', '--porcelain', '--untracked-files=no'):
         raise ValueError('source_must_match_clean_committed_tree')
     export(ROOT, destination)
-    manifest = {'schema_version': 1, 'revisions': {'workbench': workbench.git('rev-parse', 'HEAD'), **verification['revisions']},
+    revision = workbench.git('rev-parse', 'HEAD')
+    metadata = {'schema_version': 1, 'product': 'Aegis Workbench', 'version': None,
+                'release_state': 'not_asserted_by_builder', 'source_revision': revision,
+                'module_revisions': verification['revisions'],
+                'project_license': 'Apache-2.0', 'runtime_included': False,
+                'build_python': platform.python_version(), 'build_zlib': zlib.ZLIB_RUNTIME_VERSION,
+                'publisher_signature': 'not_supplied', 'platform_qualification': 'not_established_by_export'}
+    with (destination / 'release-metadata.json').open('x', encoding='utf-8') as output:
+        output.write(json.dumps(metadata, indent=2) + '\n')
+    manifest = {'schema_version': 1, 'revisions': {'workbench': revision, **verification['revisions']},
                 'revision_kind': 'git_tree', 'workbench_revision_kind': 'git_commit', 'runtime_included': False, 'files': {}}
     for path in sorted(destination.rglob('*')):
         if path.is_file():
             manifest['files'][path.relative_to(destination).as_posix()] = {'sha256': workbench.sha256(path), 'bytes': path.stat().st_size}
     (destination / 'release-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     result={'destination': str(destination), 'files': len(manifest['files']), 'runtime_included': False}
-    if args.archive:
-        deterministic_archive(destination,args.archive)
-        result['archive_sha256']=workbench.sha256(args.archive)
+    if archive:
+        deterministic_archive(destination,archive)
+        result['archive_sha256']=workbench.sha256(Path(archive))
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--destination', required=True, type=Path)
+    parser.add_argument('--archive',type=Path)
+    args = parser.parse_args()
+    result=build_source(args.destination,args.archive)
     print(json.dumps(result))
 
 

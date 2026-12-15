@@ -14,6 +14,9 @@ This optional command uses Archive's existing native generation adapter for six 
 
 `regression-guard BASELINE.json CANDIDATE.json` compares the same frozen dataset, split, task and case IDs, recomputes per-case scores and median latency, and holds case regressions (including recall) or latency budget breaches. `evaluation-history REPORT1.json REPORT2.json ...` checks the frozen baseline and predecessor in explicit supplied order. Save individual objects from the evaluator's `reports` array. Eligibility means human review only, never autonomous promotion or modification. Resolve ambiguous effects through Forge; restore a qualified pin only through reviewed maintenance.
 
+For exact-file-bound comparisons and selected telemetry or review-only repair
+proposals, see [continuous improvement](CONTINUOUS_IMPROVEMENT.md).
+
 ## Scoped graph context
 
 `python -I -B workbench.py --data-root /private/aegis-data grounded 'water' --collection selected`

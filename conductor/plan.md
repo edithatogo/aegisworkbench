@@ -68,7 +68,7 @@ User request: complete Knowledge, then identify and implement shared capabilitie
 - [x] Parent: receipt-bound Motion summaries and selected Forge outcome import via existing Knowledge tranche schema. No workflow execution or personal-source modification.
 - [x] Parent: read-only derived-index health and explicitly requested FTS rebuild; verification before repair and authoritative rows conserved.
 - [ ] Live consent/client setup, actual Graph/Gmail/Google Calendar acceptance and explicit resync/reconciliation.
-- [ ] Offline iCalendar recurrence and exception expansion through qualified provider packages (not available locally).
+- [x] Bounded offline iCalendar recurrence and exception expansion through a locally hash-locked optional provider; hosted and target-device qualification remain separate.
 - [ ] Exact Archive document parser wheelhouse, real local embedding/reranking/generation, and retrieval evaluation on held-out representative corpora.
 - [ ] Reviewed file/mail/calendar writes with provider-specific compensation; UI/browser automation and native Windows acceptance remain outside this local tranche.
 - [ ] Hosted publication / CI remain open.
@@ -209,3 +209,71 @@ The existing eight-workflow browser harness retains every assertion and its blan
 Supplemental local checks on Node v24.22.3 exercise the exact merged UI with a synthetic DOM and API: absent, link-only and query-enabled portal startup, fragment removal, loopback token use and encoded attended navigation pass. JavaScript syntax and Python 3.12.14 AST parsing pass. Original unified-interface assertions, inherited portal assertions and the #126 source bytes are retained. This is not a full checkout, declared Python 3.15.2, rendered browser, three-platform or assistive-technology qualification. Require exact combined-head functional/security checks and independent review, including the global offline source review, before receiving. Preserve earlier qualification receipts as historical evidence only.
 
 The first combined candidate `7c3e519045dda95a3e92ba99c518bba4f026675a` passed all nine browser workflows, including blocked portal navigation, on Linux, macOS and Windows in [run 46442276225](https://github.com/edithatogo/aegisworkbench/actions/runs/46442276225). Its [module run 46442276121](https://github.com/edithatogo/aegisworkbench/actions/runs/46442276121) exposed the retained first-run oracle's product-name mismatch: the new UI used `Aegis Workbench`, while receiving main and the test use `AegisWorkbench`. Restore the canonical visible title and heading; keep the existing first-run assertion unchanged. The local HTML assertion and parsed title/heading pass after correction. Requalify the corrected exact head; the prior browser run is historical evidence, not its qualification.
+
+## Local intelligence and independent evaluation — 9 December 2026
+
+- [x] Add explicit local GGUF reranking with bounded requests, selected current-source revisions and no implicit score threshold. Keep hybrid retrieval as the existing default.
+- [x] Add extractive, revision-bound summary citations with source fields, offsets and digests; project only explicit reviewed `same_entity` links without merging records.
+- [x] Add a resource-budget planner, verify selected locked model bytes, and provide explicit CPU/Metal devices with separate embedding-index identities.
+- [x] Evaluate actual local models against a fixed public SciFact subset, including original annotated evidence sentences, per-case regressions and the earlier timeout. See [verification](verification.md) and the [aggregate receipt](evaluations/2026-12-09-scifact-summary.json).
+- [ ] Qualify evidence-linked answer quality, support-versus-contradiction interpretation and calibrated abstention on independently reviewed data beyond the sampled scientific corpus. The measured extractive selector is not a verified answer generator.
+- [ ] Evaluate additional domains and longer source inputs; the sampled evaluation truncated abstracts before indexing, and pretrained-model exposure to the public benchmark is unknown.
+- [ ] Qualify complete portable runtimes, accelerator resource use and the actual supported Windows and other target devices. The local Mac run does not establish those capabilities.
+- [ ] Integrate this local branch and its unmerged Knowledge ancestry through the repository's receiving checks; no model, runtime or code has been published by this work.
+
+## Motion process intelligence continuation — 9 December 2026
+
+The local Motion lane now contains bounded selected ActivityWatch polling, late
+observation reconciliation, caller-reviewed temporal candidates, a Rust4PM Petri-net
+alignment and selected XES/OCEL prototype, Dapane explicit-use valuation and a Kairos
+evidence handoff. Exact implementation and qualification details are in
+`modules/aegis-motion/conductor/verification.md`. The work is local to
+`codex/process-intelligence-20261209`, based on the preceding local Knowledge and
+intelligence changes; it has not been integrated or promoted.
+
+Native ActivityWatch and target-device acceptance, independently reviewed
+multi-person semantic task inference, full interchange coverage and a Kairos
+Motion-model adapter remain open. Rust4PM dependency advisories block promotion;
+lossy OCEL XML empty-string and SQLite boolean cases are refused. An isolated
+dependency-update candidate failed the OCEL escaped-text interoperability test;
+the bounded follow-up is in `modules/aegis-motion/conductor/rust4pm-security-repair-proposal.md`.
+Dapane's synthetic result does not validate real usage or prices, and
+Kairos's fixed scheduler smoke is not a domain simulation or causal evidence.
+
+## Forge reviewed automation continuation — 9 December 2026
+
+The local Forge lane adds a declared local-file simulation, destination
+postcondition receipts, same-ledger holds and separately reviewed recovery or
+compensation. Synthetic verification and narrow local macOS sandbox results are
+in `modules/aegis-forge/conductor/verification.md`. Generic commands, other
+destinations, process-tree containment, native browser and desktop providers,
+and the managed Windows target remain outside this acceptance. The branch is
+not integrated and retains the inherited Rust4PM security blocker.
+
+## Continuous improvement continuation — 9 December 2026
+
+Owner: `codex/continuous-improvement-20261209`, based on the local reviewed
+automation branch and its unmerged ancestry. Work in progress: opt-in shared
+telemetry, exact-byte frozen benchmark comparisons with paired-case guards,
+and evidence-bound, one-repair-at-a-time proposals. Preserve the existing
+read-only defaults and Forge review boundary; no autonomous repair or promotion.
+
+- [x] Reproduce and repair the retrieval comparator's masked per-case regression.
+- [x] Add selected, content-free telemetry from existing owner evidence and
+  produce bounded proposals without executing them.
+- [x] Test unchanged-data, stale-evidence, hold and cross-module contracts;
+  record source revision, rollback and remaining platform limits.
+- [ ] Qualify real operating workloads, native targets and the inherited
+  provider/security gates before promoting this local branch. The new guide's
+  AuthenText editorial check is also open because the maintained skill is not
+  available in this environment.
+
+## 15 December 2026 — Integration of Archive and the six Workbench branches
+
+The [Archive receiving PR](https://github.com/edithatogo/aegisworkbench/pull/145)
+and the combined branch supersede the earlier local-only checkpoints above.
+The [verification record](verification.md) identifies the tested code, security
+review and qualification limits. Keep the receiving checks on each exact
+revision. Track release and native G3 evidence separately. The optional Rust4PM
+alignment bridge now uses the locked 0.7.1 crate. Its maintenance warning
+and the older statistics provider's security review remain open.

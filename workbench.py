@@ -277,24 +277,42 @@ def verified_motion(data, motion_receipt):
     return run,receipt,report,json.loads(files["events.json"]),hashlib.sha256(raw).hexdigest()
 
 
-def index_evidence(data, collection, observed_at, motion_receipt=None, forge_plan_id=None):
+def knowledge_dependencies(values):
+    if not isinstance(values, (list,tuple)) or len(values) > 100:
+        raise ValueError('invalid_knowledge_dependencies')
+    result=[]
+    for value in values:
+        if not isinstance(value,str) or not re.fullmatch(r'[0-9a-f]{64}:[0-9a-f]{64}',value):
+            raise ValueError('invalid_knowledge_dependency')
+        identifier, revision = value.split(':')
+        result.append({'id':identifier,'revision':revision})
+    if len({item['id'] for item in result}) != len(result):
+        raise ValueError('duplicate_knowledge_dependency')
+    return result
+
+
+def index_evidence(data, collection, observed_at, motion_receipt=None, forge_plan_id=None, knowledge_refs=()):
     if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}',collection): raise ValueError('invalid_collection_name')
+    dependencies=knowledge_dependencies(knowledge_refs)
     records=[]
     if motion_receipt:
-        run,receipt,report,_,_=verified_motion(data,motion_receipt)
+        run,receipt,report,_,receipt_hash=verified_motion(data,motion_receipt)
         # Copy only selected observational summaries, not raw actor logs or source material.
         source='motion:'+run.name+':'+receipt['sha256']['report.json']
+        provenance={'producer':'aegis-motion','source_revision':receipt['sha256']['report.json'],
+                    'receipt_sha256':receipt_hash,'basis':'operator_selected_local_hashes_not_signed'}
+        if dependencies: provenance['dependencies']=dependencies
         for task in report['tasks']:
             metrics={key:task[key] for key in ('elapsed_seconds','active_seconds','idle_seconds','waiting_seconds','unknown_seconds','paused_seconds')}
             key=hashlib.sha256(json.dumps([source,task['task']],sort_keys=True).encode()).hexdigest()
             records.append({'id':key,'kind':'note','uri':(run/'report.json').as_uri()+'#'+key,
                 'title':str(task['label'])[:4096], 'text':json.dumps({'task_label':task['label'],'status':task.get('status','complete'),
                     'metrics':metrics,'basis':'observational_not_causal'},sort_keys=True),
-                'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json'],'task_id':task['task'],'case_id':task['case']},
+                'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json'],'task_id':task['task'],'case_id':task['case'],'provenance':provenance},
                 'edges':[{'source':key,'relation':'part_of_run','target':source}]})
         records.append({'id':'summary','kind':'note','uri':(run/'report.json').as_uri(),'title':'Motion run '+run.name,
                         'text':json.dumps({'event_count':report['event_count'],'global_active_seconds':report['global_active_seconds'],'scope':report['scope']},sort_keys=True),
-                        'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json']},'edges':[{'source':source,'relation':'produced','target':source+':summary'}]})
+                        'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json'],'provenance':provenance},'edges':[{'source':source,'relation':'produced','target':source+':summary'}]})
         if 'reference_check' in report:
             check=report['reference_check']
             counts={key:check[key] for key in ('matched','deviated','not_assessable')}
@@ -302,7 +320,7 @@ def index_evidence(data, collection, observed_at, motion_receipt=None, forge_pla
                 raise ValueError('invalid_motion_reference_summary')
             records.append({'id':'sequence-comparison','kind':'note','uri':(run/'report.json').as_uri()+'#reference_check',
                             'title':'Motion reviewed sequence comparison','text':json.dumps({**counts,'basis':'explicit reviewed sequence comparison, observational not causal'},sort_keys=True),
-                            'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json'],'reference_sha256':check['reference_sha256']},
+                            'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json'],'reference_sha256':check['reference_sha256'],'provenance':provenance},
                             'edges':[{'source':'sequence-comparison','relation':'part_of_run','target':source}]})
     else:
         if not isinstance(forge_plan_id,str) or not re.fullmatch(r'[0-9a-f]{64}',forge_plan_id): raise ValueError('invalid_forge_plan_id')
@@ -312,15 +330,19 @@ def index_evidence(data, collection, observed_at, motion_receipt=None, forge_pla
             raise ValueError('forge_receipt_invalid')
         source='forge:'+forge_plan_id
         summary={key:receipt[key] for key in ('plan_id','status','returncode','execution_attempted','started_at','finished_at','elapsed_seconds') if key in receipt}
+        provenance={'producer':'aegis-forge','source_revision':event['id'],'receipt_sha256':event['id'],'basis':'operator_selected_local_hashes_not_signed'}
+        if dependencies: provenance['dependencies']=dependencies
         records=[{'id':forge_plan_id,'kind':'note','uri':'urn:aegis:forge:'+forge_plan_id,'title':'Forge operation '+receipt['status'],
-                  'text':json.dumps(summary,sort_keys=True),'metadata':{'producer':'aegis-forge','receipt_sha256':event['id'],'receipt_hash_basis':'canonical_receipt'},'edges':[]}]
+                  'text':json.dumps(summary,sort_keys=True),'metadata':{'producer':'aegis-forge','receipt_sha256':event['id'],'receipt_hash_basis':'canonical_receipt',
+                      'provenance':provenance},'edges':[]}]
     result=ingest_evidence(data,collection,observed_at,source,records)
     return {**result,'producer':'motion' if motion_receipt else 'forge','source_data_mutated':False,'receipt_authentication':'local_operator_selected_not_signed'}
 
 
 def ingest_evidence(data,collection,observed_at,source,records):
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}",collection):raise ValueError("invalid_collection_name")
-    batch={'schema_version':1,'source':source,'observed_at':observed_at,'cursor_before':None,'cursor_after':None,'records':records,'tombstones':[]}
+    batch={'schema_version':1,'source':source,'observed_at':observed_at,'cursor_before':None,'cursor_after':None,'records':records,'tombstones':[],
+           'include_source_manifest':True}
     batch['batch_id']=hashlib.sha256(json.dumps(batch,sort_keys=True,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode()).hexdigest()
     with tempfile.TemporaryDirectory(prefix='aegis-evidence-') as temporary:
         path=Path(temporary)/'tranche.json';path.write_text(json.dumps(batch,ensure_ascii=False),encoding='utf-8')
@@ -374,15 +396,68 @@ def models(bundle=None, expected=None):
               'model_downloads':0,'shared_consumers':['archive','knowledge','motion','forge']}
     if bundle is not None:
         path, fingerprint = verified_model_bundle(bundle, expected)
+        manifest=json.loads(path.read_text());assets=manifest['assets']
+        if len({a['id'] for a in assets})!=len(assets):raise ValueError('duplicate_model_assets')
         result.update(bundle_status='inventory_verified_not_native_qualified',model_sha256=fingerprint,
-                      available_asset_ids=sorted(a['id'] for a in json.loads(path.read_text())['assets']))
+                      available_asset_ids=sorted(a['id'] for a in assets),
+                      available_asset_sha256={a['id']:manifest['files']['runtime/'+a['id']+'/'+a['entrypoint']]['sha256'] for a in assets})
     elif expected is not None:
         raise ValueError('model_bundle_required')
     return result
 
 
-def open_embedder(manifest):
-    return archive_import('gguf_embeddings').GGUFEmbedder(manifest)
+def embedding_fingerprint(fingerprint, device):
+    if device not in ('cpu','metal'):raise ValueError('unsupported_model_device')
+    return fingerprint if device=='cpu' else canonical_hash({'model':fingerprint,'embedding_device':device})
+
+
+def open_embedder(manifest, *, threads=None, device='cpu'):
+    return archive_import('gguf_embeddings').GGUFEmbedder(manifest, threads=threads, device=device)
+
+
+def open_reranker(manifest, *, threads=None, device='cpu'):
+    return archive_import('gguf_embeddings').GGUFReranker(manifest, threads=threads, device=device)
+
+
+def physical_memory_gib():
+    """A capacity observation, not a claim about memory currently available."""
+    try:
+        return os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') / 1024**3
+    except (AttributeError, OSError, ValueError):
+        return None
+
+
+def model_plan(memory_budget_gib, threads, bundle=None, expected=None):
+    """Compare explicit budgets to the existing engineering estimates; do not start anything."""
+    if (type(memory_budget_gib) not in (int, float) or not math.isfinite(memory_budget_gib)
+            or memory_budget_gib <= 0 or type(threads) is not int or not 1 <= threads <= 64):
+        raise ValueError('invalid_model_resource_budget')
+    total = physical_memory_gib()
+    if total is not None and memory_budget_gib > total:
+        raise ValueError('model_budget_exceeds_observed_physical_memory')
+    inventory = models(bundle, expected)
+    assets = set(inventory.get('available_asset_ids', []))
+    asset_for = {'embeddings':'bge','transcription':'whisper_model', 'scout':'scout', 'general':'general', 'deep':'deep'}
+    choices = []
+    for model in inventory['locked_models']:
+        asset = asset_for.get(model['role'])
+        runtime = {'embeddings':'llama_server','transcription':'whisper'}.get(model['role'],'llama')
+        reasons = []
+        if total is None: reasons.append('physical_memory_unknown')
+        if model['recommended_ram_gib'] > memory_budget_gib: reasons.append('estimate_exceeds_budget')
+        if bundle is None: reasons.append('no_verified_bundle_selected')
+        elif asset not in assets: reasons.append('model_asset_not_in_verified_bundle')
+        elif runtime not in assets: reasons.append('model_runtime_not_in_verified_bundle')
+        else:
+            locked=[entry['sha256'] for entry in model['files'] if entry['path'].endswith(('.gguf','.bin'))]
+            if len(locked)!=1 or inventory['available_asset_sha256'][asset]!=locked[0]:
+                reasons.append('model_asset_does_not_match_lock')
+        choices.append({'role':model['role'],'repo':model['repo'],'asset_id':asset,'runtime_asset_id':runtime,
+                        'estimated_ram_gib':model['recommended_ram_gib'],'eligible_for_review':not reasons,'reasons':reasons})
+    return {'physical_memory_gib':total,'memory_budget_gib':memory_budget_gib,'threads':threads,
+            'models':choices,'basis':'single_model_engineering_estimates_not_free_memory_or_runtime_qualification',
+            'accelerator':'not_probed','unprofiled_reranker':'reranker' in assets,
+            'automatic_install_or_promotion':False,'external_effects':False}
 
 
 @contextmanager
@@ -411,19 +486,92 @@ def selected_collections(data, names, *, read_only=True):
 
 
 
-def model_embed(data, collections, bundle, expected):
+def model_embed(data, collections, bundle, expected, threads=None, device='cpu'):
     manifest, fingerprint = verified_model_bundle(bundle, expected)
-    with selected_collections(data,collections,read_only=False) as selected, open_embedder(manifest) as encoder:
-        # One managed model process per invocation. No shared cross-scope vector cache.
-        result = [{'collection':name, **c.embed(encoder=encoder, model=fingerprint)} for name,c in selected]
-    return {'collections':result,'model_sha256':fingerprint,'native_qualification':'not_established_by_invocation'}
+    fingerprint=embedding_fingerprint(fingerprint,device)
+    with selected_collections(data,collections,read_only=False) as selected:
+        options={}
+        if threads is not None:options['threads']=threads
+        if device!='cpu':options['device']=device
+        provider = open_embedder(manifest,**options)
+        with provider as encoder:
+            # One managed model process per invocation. No shared cross-scope vector cache.
+            result = [{'collection':name, **c.embed(encoder=encoder, model=fingerprint)} for name,c in selected]
+    return {'collections':result,'model_sha256':fingerprint,'embedding_device':device,'native_qualification':'not_established_by_invocation'}
 
 
-def model_search(data, query, collections, bundle, expected, limit=10):
+def model_search(data, query, collections, bundle, expected, limit=10, threads=None, device='cpu'):
     manifest, fingerprint = verified_model_bundle(bundle, expected)
-    with selected_collections(data,collections) as selected, open_embedder(manifest) as encoder:
-        scopes = [{'scope':'knowledge:'+name,**c.search(query,limit,encoder=encoder,model=fingerprint)} for name,c in selected]
-    return {'scopes':scopes,'model_sha256':fingerprint,'ranking':'per_scope_not_cross_corpus_calibrated','external_effects':False}
+    fingerprint=embedding_fingerprint(fingerprint,device)
+    with selected_collections(data,collections) as selected:
+        options={}
+        if threads is not None:options['threads']=threads
+        if device!='cpu':options['device']=device
+        provider = open_embedder(manifest,**options)
+        with provider as encoder:
+            scopes = [{'scope':'knowledge:'+name,**c.search(query,limit,encoder=encoder,model=fingerprint)} for name,c in selected]
+    return {'scopes':scopes,'model_sha256':fingerprint,'embedding_device':device,'ranking':'per_scope_not_cross_corpus_calibrated','external_effects':False}
+
+
+def rerank_candidates(collection, query, hits, reranker, *, limit=10, min_score=None):
+    """Reorder current search candidates only, retaining their Knowledge identities."""
+    if (not isinstance(query,str) or not query.strip() or len(query)>4096
+            or type(limit) is not int or not 1 <= limit <= 50 or not isinstance(hits,list) or len(hits)>50
+            or (min_score is not None and (type(min_score) not in (int,float) or not math.isfinite(min_score)))):
+        raise ValueError('invalid_rerank_request')
+    before = collection.active()
+    if len({h['id'] for h in hits}) != len(hits): raise ValueError('duplicate_rerank_candidate')
+    documents = []
+    for hit in hits:
+        record = before.get(hit['id'])
+        if record is None or record['revision'] != hit['revision']:
+            raise ValueError('rerank_candidate_not_current')
+        text = record['title'] + '\n' + record['text']
+        documents.append(text[:1600])
+    scores = reranker.rerank(query,documents) if documents else []
+    if (not isinstance(scores,list) or len(scores)!=len(hits)
+            or any(not isinstance(row,dict) or set(row)!={'index','score'} or type(row['index']) is not int
+                   or not 0<=row['index']<len(hits) or type(row['score']) not in (int,float)
+                   or not math.isfinite(row['score']) for row in scores)
+            or len({row['index'] for row in scores})!=len(hits)):
+        raise ValueError('invalid_reranker_response')
+    ordered = sorted(scores,key=lambda row:(-row['score'],row['index']))
+    ranked = []
+    for row in ordered:
+        if min_score is not None and row['score'] < min_score: continue
+        hit = hits[row['index']]
+        record = before[hit['id']]
+        ranked.append({**hit,'retrieval_score':hit['score'],'score':row['score'],
+                       'reranker_input_truncated':len(record['title']+'\n'+record['text'])>1600})
+    after = collection.active(metadata_only=True)
+    if {key:value['revision'] for key,value in before.items()} != {key:value['revision'] for key,value in after.items()}:
+        raise ValueError('records_changed_during_reranking')
+    return {'hits':ranked[:limit], 'candidate_count':len(hits), 'abstained':not ranked,
+            'threshold':min_score,'threshold_basis':'caller_supplied_uncalibrated' if min_score is not None else 'none_not_calibrated',
+            'scores':'model_logits_not_probabilities','external_effects':False}
+
+
+def model_rerank(data, query, collection, bundle, expected, limit=10, candidate_limit=20, threads=None, min_score=None, device='cpu', embedding_device='cpu'):
+    if type(candidate_limit) is not int or not 1 <= candidate_limit <= 50 or type(limit) is not int or not 1 <= limit <= candidate_limit:
+        raise ValueError('invalid_rerank_limits')
+    if device not in ('cpu','metal'):raise ValueError('unsupported_model_device')
+    manifest, fingerprint = verified_model_bundle(bundle, expected)
+    fingerprint=embedding_fingerprint(fingerprint,embedding_device)
+    with selected_collections(data,[collection]) as selected:
+        c=selected[0][1]
+        options={}
+        if threads is not None:options['threads']=threads
+        if embedding_device!='cpu':options['device']=embedding_device
+        provider=open_embedder(manifest,**options)
+        with provider as encoder:
+            hits=c.search(query,candidate_limit,graph=False,encoder=encoder,model=fingerprint)['hits']
+        options={}
+        if threads is not None:options['threads']=threads
+        if device!='cpu':options['device']=device
+        provider=open_reranker(manifest,**options)
+        with provider as reranker:
+            result=rerank_candidates(c,query,hits,reranker,limit=limit,min_score=min_score)
+    return {'scope':'knowledge:'+collection,'model_sha256':fingerprint,'embedding_device':embedding_device,'reranker_device':device,**result}
 
 
 def model_generate(bundle, expected, consumer, tier, prompt_file, allow_commandline_prompt):
@@ -458,6 +606,8 @@ def graph(data, collections, archive_catalogues=(), archive_query=None, links=No
                     elif meta.get('producer') == 'aegis-forge': kind = 'execution_receipt'
                     elif meta.get('producer') == 'aegis-workbench' and meta.get('entity_type') == 'repository': kind = 'repository'
                     nodes[identifier] = {'id':identifier,'revision':r['revision'],'scope':'knowledge:'+name,'type':kind,'uri':r['uri'],'title':r['title']}
+                    if isinstance(meta.get('provenance'),dict):
+                        nodes[identifier]['provenance'] = meta['provenance']
                     for alias in {key,r['id'],r['uri']}:
                         aliases.setdefault(alias,set()).add(identifier)
                 # A case identifier is scoped to its producing Motion report, not matched by label.
@@ -546,7 +696,8 @@ def benchmark(data, collection, cases_file, limit, bundle=None, expected=None):
             start=time.monotonic();hit=c.search(case['query'],limit,graph=False,encoder=encoder,model=fingerprint)
             elapsed=time.monotonic()-start
             ranks=[i for i,row in enumerate(hit['hits'],1) if row['uri'] in gold and row['basis']=='ranked']
-            results.append({'recall':len(ranks)/len(gold),'reciprocal_rank':1/ranks[0] if ranks else 0,'elapsed_seconds':elapsed})
+            results.append({'case_index':len(results)+1,'recall':len(ranks)/len(gold),
+                            'reciprocal_rank':1/ranks[0] if ranks else 0,'elapsed_seconds':elapsed})
         if corpus!=canonical_hash(sorted((k,v['revision']) for k,v in c.active(metadata_only=True).items())):
             raise ValueError('benchmark_corpus_changed')
     return {'schema_version':1,'collection':collection,'cases_sha256':hashlib.sha256(content).hexdigest(),'corpus_sha256':corpus,
@@ -559,25 +710,43 @@ def benchmark(data, collection, cases_file, limit, bundle=None, expected=None):
 
 def benchmark_compare(baseline_file, candidate_file):
     reports=[json.loads(checked_file(path,limit=1024*1024)) for path in (baseline_file,candidate_file)]
-    a,b=reports
+    return benchmark_compare_reports(*reports)
+
+
+def benchmark_compare_reports(a, b):
+    """Recompute aggregate and paired-case changes for one frozen retrieval scope."""
     keys=('schema_version','collection','cases_sha256','corpus_sha256','k','cases')
-    if any(a[k]!=b[k] for k in keys) or a['schema_version']!=1:
+    if (not isinstance(a,dict) or not isinstance(b,dict) or any(a[k]!=b[k] for k in keys) or
+            type(a['schema_version']) is not int or a['schema_version']!=1):
         raise ValueError('benchmark_comparison_scope_changed')
     def metrics(report):
         rows=report['per_case']
-        if type(report['cases']) is not int or not 1<=report['cases']<=100 or len(rows)!=report['cases']:
+        if (type(report['cases']) is not int or not 1<=report['cases']<=100 or not isinstance(rows,list) or
+                len(rows)!=report['cases'] or type(report['k']) is not int or not 1<=report['k']<=50 or
+                not isinstance(report['collection'],str) or not report['collection'] or
+                any(not isinstance(report[k],str) or not re.fullmatch(r'[0-9a-f]{64}',report[k])
+                    for k in ('cases_sha256','corpus_sha256'))):
             raise ValueError('invalid_benchmark_report')
-        for row in rows:
+        numbered=['case_index' in row for row in rows if isinstance(row,dict)]
+        if len(numbered)!=len(rows) or (any(numbered) and not all(numbered)):
+            raise ValueError('invalid_benchmark_rows')
+        for index,row in enumerate(rows,1):
+            if all(numbered) and (type(row['case_index']) is not int or row['case_index']!=index):
+                raise ValueError('benchmark_case_order_changed')
             if any(type(row[k]) not in (int,float) or not math.isfinite(row[k]) or not 0<=row[k]<=1 for k in ('recall','reciprocal_rank')) or type(row['elapsed_seconds']) not in (int,float) or not math.isfinite(row['elapsed_seconds']) or row['elapsed_seconds']<0:
                 raise ValueError('invalid_benchmark_metrics')
         derived=[statistics.mean(row['recall'] for row in rows),statistics.mean(row['reciprocal_rank'] for row in rows),statistics.median(row['elapsed_seconds'] for row in rows)]
         if derived!=[report[k] for k in ('recall_at_k','mrr_at_k','median_elapsed_seconds')]:
             raise ValueError('benchmark_summary_mismatch')
-        return derived
-    x,y=map(metrics,reports)
+        return derived,rows,all(numbered)
+    x,ar,an=metrics(a);y,br,bn=metrics(b)
+    regressed=sum(after['recall']<before['recall'] or after['reciprocal_rank']<before['reciprocal_rank']
+                  for before,after in zip(ar,br,strict=True))
     return {'schema_version':1,'baseline_sha256':canonical_hash(a),'candidate_sha256':canonical_hash(b),
             'recall_change':y[0]-x[0],'mrr_change':y[1]-x[1],'median_latency_change_seconds':y[2]-x[2],
-            'no_relevance_regression':y[0]>=x[0] and y[1]>=x[1], 'automatic_promotion':False,
+            'baseline_median_latency_seconds':x[2],'candidate_median_latency_seconds':y[2],
+            'regressed_cases':regressed,'case_identity':'explicit_ordinal' if an and bn else 'legacy_frozen_order',
+            'no_relevance_regression':y[0]>=x[0] and y[1]>=x[1] and regressed==0, 'automatic_promotion':False,
             'basis':'operator_supplied_reports_same_label_set_and_corpus; latency_is_observed_not_a_statistical_test'}
 
 
@@ -610,7 +779,7 @@ def module_owner(name):
     return module
 
 
-def index_repository(data, collection, workspace, observed_at, executable='git'):
+def index_repository(data, collection, workspace, observed_at, executable='git', knowledge_refs=()):
     path=Path(workspace).absolute()
     if not path.is_dir() or any(p.is_symlink() for p in (path,*path.parents)) or path.resolve().is_relative_to(ROOT):
         raise ValueError('explicit_external_repository_root_required')
@@ -619,9 +788,13 @@ def index_repository(data, collection, workspace, observed_at, executable='git')
     if not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})',head): raise ValueError('invalid_repository_revision')
     # Store exact selected checkout revision, not code, remote URLs, diff or file names.
     source='repository:'+canonical_hash(path.as_uri())
+    provenance={'producer':'aegis-workbench','source_revision':head,'basis':'operator_selected_local_hashes_not_signed'}
+    dependencies=knowledge_dependencies(knowledge_refs)
+    if dependencies: provenance['dependencies']=dependencies
     record={'id':'repository','kind':'note','uri':path.as_uri(),'title':'Repository '+path.name,
             'text':json.dumps({'head':head,'changed_entries':review['changed_entries'],'detached':review['detached']},sort_keys=True),
-            'metadata':{'producer':'aegis-workbench','entity_type':'repository','commit':head,'basis':'observed_checkout_snapshot'},'edges':[]}
+            'metadata':{'producer':'aegis-workbench','entity_type':'repository','commit':head,'basis':'observed_checkout_snapshot',
+                        'provenance':provenance},'edges':[]}
     return {**ingest_evidence(data,collection,observed_at,source,[record]),'repository_commit':head,'source_data_mutated':False}
 
 
@@ -701,15 +874,23 @@ def main(argv=None):
     search=commands.add_parser('search');search.add_argument('query');search.add_argument('--collection',action='append',default=[])
     search.add_argument('--archive-catalogue',action='append',default=[]);search.add_argument('--limit',type=int,default=10)
     evidence=commands.add_parser('index-evidence');evidence.add_argument('--collection',required=True);evidence.add_argument('--observed-at',required=True)
+    evidence.add_argument('--knowledge-ref',action='append',default=[])
     choice=evidence.add_mutually_exclusive_group(required=True);choice.add_argument('--motion-receipt');choice.add_argument('--forge-plan-id')
     run = commands.add_parser('run'); run.add_argument('module', choices=tuple(config()['modules']))
     run.add_argument('arguments', nargs=argparse.REMAINDER)
     model_inventory = commands.add_parser('models')
-    for command in ('model-embed','model-search','model-generate','benchmark'):
+    for command in ('model-embed','model-search','model-rerank','model-generate','benchmark'):
         item=commands.add_parser(command)
         if command in ('model-embed','model-search'):
             item.add_argument('--collection',action='append',required=True)
         if command=='model-search': item.add_argument('query');item.add_argument('--limit',type=int,default=10)
+        if command in ('model-embed','model-search','model-rerank'):item.add_argument('--threads',type=int)
+        if command in ('model-embed','model-search'):item.add_argument('--device',choices=('cpu','metal'),default='cpu')
+        if command=='model-rerank':
+            item.add_argument('query');item.add_argument('--collection',required=True);item.add_argument('--limit',type=int,default=10)
+            item.add_argument('--candidate-limit',type=int,default=20);item.add_argument('--min-score',type=float)
+            item.add_argument('--device',choices=('cpu','metal'),default='cpu')
+            item.add_argument('--embedding-device',choices=('cpu','metal'),default='cpu')
         if command=='model-generate':
             item.add_argument('--consumer',required=True,choices=tuple(config()['modules']));item.add_argument('--tier',choices=('scout','general','deep'),default='scout')
             item.add_argument('--prompt-file',required=True);item.add_argument('--allow-commandline-prompt',action='store_true')
@@ -717,16 +898,36 @@ def main(argv=None):
             item.add_argument('--collection',required=True);item.add_argument('--cases',required=True);item.add_argument('--limit',type=int,default=10)
         item.add_argument('--bundle',required=command!='benchmark');item.add_argument('--expect-manifest',required=command!='benchmark')
     model_inventory.add_argument('--bundle');model_inventory.add_argument('--expect-manifest')
+    planning=commands.add_parser('model-plan');planning.add_argument('--memory-budget-gib',required=True,type=float);planning.add_argument('--threads',required=True,type=int);planning.add_argument('--bundle');planning.add_argument('--expect-manifest')
     g=commands.add_parser('graph');g.add_argument('--collection',action='append',default=[]);g.add_argument('--archive-catalogue',action='append',default=[])
     g.add_argument('--archive-query');g.add_argument('--links');g.add_argument('--expect-links');g.add_argument('--jsonld',action='store_true')
     comparison=commands.add_parser('benchmark-compare');comparison.add_argument('baseline');comparison.add_argument('candidate')
     ui=commands.add_parser('dashboard');ui.add_argument('--output',required=True);ui.add_argument('--collection',action='append',default=[])
-    repo=commands.add_parser('index-repository');repo.add_argument('--collection',required=True);repo.add_argument('--workspace',required=True);repo.add_argument('--observed-at',required=True);repo.add_argument('--git-executable',default='git')
+    repo=commands.add_parser('index-repository');repo.add_argument('--collection',required=True);repo.add_argument('--workspace',required=True);repo.add_argument('--observed-at',required=True);repo.add_argument('--git-executable',default='git');repo.add_argument('--knowledge-ref',action='append',default=[])
     proposal=commands.add_parser('intervention-propose');proposal.add_argument('--before-receipt',required=True);proposal.add_argument('--task',required=True);proposal.add_argument('--plan',required=True);proposal.add_argument('--min-reduction-seconds',required=True,type=float)
     evaluate=commands.add_parser('intervention-evaluate');evaluate.add_argument('--proposal',required=True);evaluate.add_argument('--expect-proposal',required=True);evaluate.add_argument('--after-receipt',required=True);evaluate.add_argument('--after-task',required=True)
-    grounded_cmd=commands.add_parser('grounded');grounded_cmd.add_argument('query');grounded_cmd.add_argument('--collection',action='append',required=True);grounded_cmd.add_argument('--limit',type=int,default=10);grounded_cmd.add_argument('--links');grounded_cmd.add_argument('--expect-links');grounded_cmd.add_argument('--bundle');grounded_cmd.add_argument('--expect-manifest')
+    grounded_cmd=commands.add_parser('grounded');grounded_cmd.add_argument('query');grounded_cmd.add_argument('--collection',action='append',required=True);grounded_cmd.add_argument('--limit',type=int,default=10);grounded_cmd.add_argument('--links');grounded_cmd.add_argument('--expect-links');grounded_cmd.add_argument('--bundle');grounded_cmd.add_argument('--expect-manifest');grounded_cmd.add_argument('--embedding-device',choices=('cpu','metal'),default='cpu')
+    entities=commands.add_parser('reviewed-entities');entities.add_argument('--collection',action='append',required=True);entities.add_argument('--links',required=True);entities.add_argument('--expect-links',required=True)
     regression=commands.add_parser('regression-guard');regression.add_argument('baseline');regression.add_argument('candidate');regression.add_argument('--max-case-regressions',type=int,default=0);regression.add_argument('--max-latency-ratio',type=float,default=2)
     history=commands.add_parser('evaluation-history');history.add_argument('reports',nargs='+');history.add_argument('--max-case-regressions',type=int,default=0);history.add_argument('--max-latency-ratio',type=float,default=2)
+    telemetry=commands.add_parser('telemetry',help='Summarize explicitly selected local evidence')
+    telemetry.add_argument('--maintenance',action='store_true');telemetry.add_argument('--motion-receipt',action='append',default=[])
+    telemetry.add_argument('--forge-plan-id',action='append',default=[])
+    telemetry.add_argument('--archive-receipt');telemetry.add_argument('--expect-archive')
+    telemetry.add_argument('--benchmark-kind',choices=('retrieval','evaluation'));telemetry.add_argument('--benchmark-report');telemetry.add_argument('--expect-benchmark')
+    frozen=commands.add_parser('frozen-compare',help='Compare two exactly selected benchmark snapshots')
+    frozen.add_argument('--kind',choices=('retrieval','evaluation'),required=True)
+    frozen.add_argument('--baseline',required=True);frozen.add_argument('--expect-baseline',required=True)
+    frozen.add_argument('--candidate',required=True);frozen.add_argument('--expect-candidate',required=True)
+    frozen.add_argument('--max-case-regressions',type=int,default=0);frozen.add_argument('--max-latency-ratio',type=float,default=2)
+    project=commands.add_parser('project-scifact',help='Project an existing public SciFact report for comparison')
+    project.add_argument('--report',required=True);project.add_argument('--expect-report',required=True)
+    project.add_argument('--provider',choices=('lexical','hybrid','reranked'),required=True)
+    repairs=commands.add_parser('repair-propose',help='Propose bounded reviews from selected frozen evidence')
+    repairs.add_argument('--telemetry');repairs.add_argument('--expect-telemetry')
+    repairs.add_argument('--kind',choices=('retrieval','evaluation'));repairs.add_argument('--baseline');repairs.add_argument('--expect-baseline')
+    repairs.add_argument('--candidate');repairs.add_argument('--expect-candidate')
+    repairs.add_argument('--max-case-regressions',type=int,default=0);repairs.add_argument('--max-latency-ratio',type=float,default=2)
     for name, help_text in (('serve', 'Open the selected scopes in the web console'),
                             ('console', 'Run one web-console action and return JSON')):
         console = commands.add_parser(name, help=help_text)
@@ -744,13 +945,23 @@ def main(argv=None):
             console.add_argument('--request', required=True, help='A JSON object with an action and its fields')
     args = parser.parse_args(argv)
     data = data_root(args.data_root)
-    if args.command in ('grounded','regression-guard','evaluation-history','serve','console'):
+    if args.command in ('grounded','reviewed-entities','regression-guard','evaluation-history','telemetry','frozen-compare','project-scifact','repair-propose','serve','console'):
         if not verify()['ok']:raise ValueError('suite_integrity_failed')
         spec=importlib.util.spec_from_file_location('aegis_extensions',ROOT/'extensions.py')
         ext=importlib.util.module_from_spec(spec);spec.loader.exec_module(ext)
-        if args.command=='grounded':result=ext.grounded(data,args.query,args.collection,args.limit,args.links,args.expect_links,args.bundle,args.expect_manifest)
+        if args.command=='grounded':result=ext.grounded(data,args.query,args.collection,args.limit,args.links,args.expect_links,args.bundle,args.expect_manifest,args.embedding_device)
+        elif args.command=='reviewed-entities':result=ext.reviewed_entities(data,args.collection,args.links,args.expect_links)
         elif args.command=='regression-guard':result=ext.guard(json.loads(checked_file(args.baseline,limit=1024*1024)),json.loads(checked_file(args.candidate,limit=1024*1024)),args.max_case_regressions,args.max_latency_ratio)
         elif args.command=='evaluation-history':result=ext.evaluation_history([json.loads(checked_file(path,limit=1024*1024)) for path in args.reports],args.max_case_regressions,args.max_latency_ratio)
+        elif args.command=='telemetry':result=ext.collect_telemetry(data,maintenance=args.maintenance,motion_receipts=args.motion_receipt,
+            forge_plan_ids=args.forge_plan_id,benchmark_kind=args.benchmark_kind,benchmark_report=args.benchmark_report,benchmark_digest=args.expect_benchmark,
+            archive_receipt=args.archive_receipt,archive_digest=args.expect_archive)
+        elif args.command=='frozen-compare':result=ext.frozen_compare(args.kind,args.baseline,args.expect_baseline,args.candidate,args.expect_candidate,
+            args.max_case_regressions,args.max_latency_ratio)
+        elif args.command=='project-scifact':result=ext.project_scifact(args.report,args.expect_report,args.provider)
+        elif args.command=='repair-propose':result=ext.repair_proposals(args.telemetry,args.expect_telemetry,kind=args.kind,baseline=args.baseline,
+            baseline_digest=args.expect_baseline,candidate=args.candidate,candidate_digest=args.expect_candidate,
+            max_case_regressions=args.max_case_regressions,max_latency_ratio=args.max_latency_ratio)
         elif args.command=='console':
             if not 1<=len(args.request.encode('utf-8'))<=65536:raise ValueError('request_size')
             action=ext.console_actions(data,args.collection,archive_catalogues=args.archive_catalogue,
@@ -767,21 +978,24 @@ def main(argv=None):
                 try:httpd.serve_forever()
                 except KeyboardInterrupt:pass
             return 0
-        print(json.dumps(result,indent=2,ensure_ascii=False,allow_nan=False));return 0
-    if args.command in ('models','model-embed','model-search','model-generate','graph','benchmark','benchmark-compare','dashboard','index-repository','intervention-propose','intervention-evaluate'):
+        print(json.dumps(result,indent=2,ensure_ascii=False,allow_nan=False))
+        return 2 if args.command=='frozen-compare' and result['decision']=='hold' else 0
+    if args.command in ('models','model-plan','model-embed','model-search','model-rerank','model-generate','graph','benchmark','benchmark-compare','dashboard','index-repository','intervention-propose','intervention-evaluate'):
         verification=verify()
         if not verification['ok']:
             print(json.dumps(verification,indent=2));return 2
         if args.command=='models': result=models(args.bundle,args.expect_manifest)
-        elif args.command=='model-embed':result=model_embed(data,args.collection,args.bundle,args.expect_manifest)
-        elif args.command=='model-search':result=model_search(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit)
+        elif args.command=='model-plan':result=model_plan(args.memory_budget_gib,args.threads,args.bundle,args.expect_manifest)
+        elif args.command=='model-embed':result=model_embed(data,args.collection,args.bundle,args.expect_manifest,args.threads,args.device)
+        elif args.command=='model-search':result=model_search(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit,args.threads,args.device)
+        elif args.command=='model-rerank':result=model_rerank(data,args.query,args.collection,args.bundle,args.expect_manifest,args.limit,args.candidate_limit,args.threads,args.min_score,args.device,args.embedding_device)
         elif args.command=='model-generate':result=model_generate(args.bundle,args.expect_manifest,args.consumer,args.tier,args.prompt_file,args.allow_commandline_prompt)
         elif args.command=='graph':
             result=graph(data,args.collection,args.archive_catalogue,args.archive_query,args.links,args.expect_links)
             if args.jsonld:result=graph_jsonld(result)
         elif args.command=='benchmark':result=benchmark(data,args.collection,args.cases,args.limit,args.bundle,args.expect_manifest)
         elif args.command=='benchmark-compare':result=benchmark_compare(args.baseline,args.candidate)
-        elif args.command=='index-repository':result=index_repository(data,args.collection,args.workspace,args.observed_at,args.git_executable)
+        elif args.command=='index-repository':result=index_repository(data,args.collection,args.workspace,args.observed_at,args.git_executable,args.knowledge_ref)
         elif args.command=='intervention-propose':result=intervention_propose(data,args.before_receipt,args.task,args.plan,args.min_reduction_seconds)
         elif args.command=='intervention-evaluate':result=intervention_evaluate(data,args.proposal,args.expect_proposal,args.after_receipt,args.after_task)
         else:result=dashboard(data,args.output,args.collection)
@@ -791,7 +1005,7 @@ def main(argv=None):
         if not verification['ok']:
             print(json.dumps(verification,indent=2));return 2
         result=(selected_search(data,args.query,args.collection,args.archive_catalogue,args.limit) if args.command=='search'
-                else index_evidence(data,args.collection,args.observed_at,args.motion_receipt,args.forge_plan_id))
+                else index_evidence(data,args.collection,args.observed_at,args.motion_receipt,args.forge_plan_id,args.knowledge_ref))
         print(json.dumps(result,indent=2));return 0
     if args.command == 'run':
         result = verify()
