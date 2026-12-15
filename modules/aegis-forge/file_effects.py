@@ -20,12 +20,15 @@ def sha256(value):
     return isinstance(value, str) and bool(re.fullmatch(r'[a-f0-9]{64}', value))
 
 
-def path_digest(value):
+def path_key(value):
     # Conservatively group case and canonical-Unicode aliases even on hosts
     # where these happen to name different files. This avoids treating common
     # aliases on case-insensitive filesystems as independent destinations.
-    normalized = unicodedata.normalize('NFD', os.path.normcase(os.path.normpath(value))).casefold()
-    return hashlib.sha256(os.fsencode(normalized)).hexdigest()
+    return unicodedata.normalize('NFD', os.path.normcase(os.path.normpath(value))).casefold()
+
+
+def path_digest(value):
+    return hashlib.sha256(os.fsencode(path_key(value))).hexdigest()
 
 
 def target_path(value, workspace):
@@ -33,11 +36,14 @@ def target_path(value, workspace):
     if not path.is_absolute() or '..' in path.parts or path.name in {'', '.', '..'}:
         raise FileEffectError('absolute_file_destination_required')
     path = path.absolute()
-    if path.is_relative_to(workspace):
+    if path.anchor == '//' or (os.name == 'nt' and (path.drive.startswith('\\\\') or os.path.isreserved(path))):
+        raise FileEffectError('local_file_destination_required')
+    key = Path(path_key(path))
+    if key.is_relative_to(path_key(workspace)):
         raise FileEffectError('destination_must_be_outside_workspace')
     source = Path(__file__).resolve().parent
     application = source.parent.parent if source.parent.name == 'modules' and (source.parent.parent/'suite.json').is_file() else source
-    if path.is_relative_to(application):
+    if key.is_relative_to(path_key(application)):
         raise FileEffectError('destination_must_be_outside_application')
     return path
 

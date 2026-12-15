@@ -88,6 +88,13 @@ class Improvement(unittest.TestCase):
             [sys.executable,'-c','pass'],data_root=self.data,attest_effects_reconciled=True,attest_no_inflight=True)
         recovery_path,_=self.save('recovery.json',recovery)
         self.assertEqual(ext.review_queue(self.data,[recovery_path])[0]['steps'][0]['status'],'ready_for_review')
+        with patch.object(w,'motion_task',return_value={'elapsed_seconds':10}):
+            with self.assertRaisesRegex(ValueError,'destination_effect_requires_reconciliation'):
+                w.intervention_propose(self.data,'fixture','task',path,1)
+        duplicate=self.base/'duplicate.json'
+        duplicate.write_text('{"timeout_seconds":1,'+recovery_path.read_text()[1:])
+        with self.assertRaisesRegex(ValueError,'duplicate_json_key'):
+            ext.review_queue(self.data,[duplicate])
         target.write_text('changed outside the plan')
         self.assertEqual(ext.review_queue(self.data,[recovery_path])[0]['steps'][0]['status'],'stale_or_unavailable')
 

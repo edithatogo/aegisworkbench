@@ -832,8 +832,9 @@ def intervention_propose(data, before_receipt, task, plan_path, minimum):
     baseline=motion_task(data,before_receipt,task)
     if baseline['elapsed_seconds']<=0 or minimum>baseline['elapsed_seconds']:
         raise ValueError('invalid_baseline_or_timing_criterion')
-    plan=json.loads(checked_file(plan_path,limit=1024*1024));forge=module_owner('forge')
-    forge.validate_plan(plan,plan.get('plan_id'));forge.validate_bindings(plan)
+    forge=module_owner('forge')
+    plan=json.loads(checked_file(plan_path,limit=1024*1024),object_pairs_hook=forge.unique_pairs)
+    forge.preflight_plan(plan,data)
     # A prospective comparison is not an execution authorization. Reject already attempted plans.
     if forge.lookup_receipt(plan['plan_id'],data) is not None:
         raise ValueError('intervention_plan_already_recorded')

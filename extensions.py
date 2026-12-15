@@ -457,7 +457,7 @@ def review_queue(data,paths):
     if len(paths)>20:raise ValueError('review_queue_limit')
     f=w.module_owner('forge');result=[]
     for path in paths:
-        content=w.checked_file(path,limit=1024*1024);doc=json.loads(content)
+        content=w.checked_file(path,limit=1024*1024);doc=json.loads(content,object_pairs_hook=f.unique_pairs)
         if 'steps' in doc:
             if doc!=f.make_workflow(doc['steps']):raise ValueError('workflow_changed')
             plans=doc['steps'];identity=doc['workflow_id']
@@ -465,11 +465,11 @@ def review_queue(data,paths):
             f.validate_plan(doc);plans=[doc];identity=doc['plan_id']
         steps=[]
         for p in plans:
-            prior=f.lookup_receipt(p['plan_id'],data)
+            prior=f.plan_receipt(p,data)
             if prior:status=prior['status']
             else:
                 try:
-                    f.validate_bindings(p);f.validate_recovery_reference(p,data);f.check_destination_holds(p,data)
+                    f.preflight_plan(p,data)
                     status='ready_for_review'
                 except (ValueError,OSError):status='stale_or_unavailable'
             steps.append({'plan_id':p['plan_id'],'status':status,'executable':Path(p['argv'][0]).name,'input_count':len(p['inputs'])})

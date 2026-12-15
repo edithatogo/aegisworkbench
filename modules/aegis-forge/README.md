@@ -233,6 +233,13 @@ file, its identity, size, timestamps and SHA-256. Linked or non-regular files
 are refused. The command, its executable, declared inputs, destination and state
 transition all participate in the plan digest.
 
+Use a separate file for each plan, workflow and assessment. Forge checks
+`--output` against the selected effect paths before writing JSON. The ledger,
+its parent directories and SQLite journal files are reserved in the chosen data
+root. Select the same `--data-root` during planning, simulation and execution.
+The workspace and application exclusions also cover common case and Unicode
+aliases. On Windows this profile excludes UNC and reserved names.
+
 ```sh
 python forge.py effect-plan --workspace /private/work --destination /private/result.txt \
   --expected-after OUTPUT_SHA256 --input prepared-input.txt --output /private/effect-plan.json \
@@ -280,8 +287,10 @@ whether a process is still running. Create a compensation only after independent
 checking those facts and reconciling other possible effects; the flags are caller
 attestations, not authenticated proof. The new plan aims to restore the original
 absent state or original content hash, binds the original plan, receipt and
-assessment, and is reviewed and executed
-separately. A changed source receipt, parent or file stops it. Unexpected or
+assessment, and requires separate review before execution. Supply a nonblank
+review reason. An operation that stopped before launch cannot establish
+ownership for compensation. A changed source receipt, parent or file stops
+the follow-up. Unexpected or
 unreadable target state stays for manual reconciliation; the original receipt is
 never rewritten. The restore command and any needed backup are supplied and
 reviewed by the operator; Forge does not invent them or automatically roll back.
@@ -292,8 +301,11 @@ the original intended after-state. It requires `--attest-effects-reconciled` and
 `--attest-no-inflight`, followed by the usual dry run and explicit `run --execute
 --expect-plan`. A successful reviewed follow-up resolves that destination hold;
 the original non-success receipt remains in ledger health and history. A failed
-follow-up can itself be inspected and reviewed, up to four linked follow-ups; no
-retries or compensation are automatic.
+follow-up can itself be inspected and reviewed, up to four linked follow-ups.
+Forge checks the recorded receipt hash at every link. Once a successful
+follow-up resolves an attempt, an alternative plan based on that same attempt
+cannot run, even if the original file state returns. Forge never retries or
+compensates automatically.
 
 This profile observes one file, not every action a command might take. The
 filesystem can change between a check and the command, and the command is not
@@ -318,11 +330,12 @@ python -m unittest -v
 python forge.py doctor
 ```
 
-Synthetic tests execute only the local Python interpreter in temporary folders;
-the agent call is replaced with a fixture. They cover plan tampering, changed
-inputs, receipt retrieval after input changes, duplicate operations, explicit command failure, ambiguous execution,
-fixed agent arguments, hash rejection and unsafe ZIP members. No actual coding
-agent, browser, desktop automation or downloaded bundle has been qualified.
+The tests use temporary folders and fictional inputs. They exercise Python,
+Git and offline uv where available, with a fixture for the agent call.
+They cover plan tampering, changed inputs, receipt reuse, partial workflows,
+file recovery, fixed agent arguments, hash rejection and unsafe ZIP members.
+The [verification record](conductor/verification.md) distinguishes these
+results from earlier hosted browser checks and local sandbox observations.
 
 See [Conductor](conductor/plan.md) for delivery status. Security issues should be
 reported privately through the owning repository. Never include credentials,
@@ -393,8 +406,11 @@ python forge.py --data-root /private/aegis-data run-workflow /private/workflow.j
 
 The ordered manifest hashes 1–20 distinct plans. Preflight rejects stale pending
 steps before a new effect; each step is rechecked at execution. Reuse of a
-successful receipt is explicit. A failure, timeout, interrupted reservation or
-changed binding holds all later steps. A repeat does not rerun any recorded
+successful receipt is explicit. When a workflow has pending steps, Forge
+rechecks the recorded file outputs before continuing. A missing or changed
+output blocks new work. A failure, timeout, interrupted reservation or
+changed binding holds all later steps. A late precondition failure reports the
+blocked step and retains receipts for earlier steps. A repeat does not rerun any recorded
 operation, even across different manifests in the same data root. Steps that
 require newly generated or changed inputs must be planned and reviewed after
 those inputs exist; no dynamic interpolation, blind retries, automatic
