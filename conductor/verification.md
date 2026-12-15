@@ -754,3 +754,39 @@ core relocation on Windows AMD64, macOS ARM64 and Linux ARM64. Windows
 Server, managed desktops, optional models and browser workflows remain
 unqualified here. Hosted checks and release review remain open. No upload
 or publication took place.
+
+## 15 December 2026 — Archive security review and integration
+
+[PR 145](https://github.com/edithatogo/aegisworkbench/pull/145) at
+`c7862a7d844990725f07ae89b9887c8fc4e8fbea` preserves the previous application
+code. A strict OpenGrep 2.0.0 reproduction on 108 files found 11 terminal,
+offline model, loopback and synthetic browser flows. The previous review
+predated the source. [Receipt 453](https://github.com/edithatogo/repository-standards/pull/453)
+and [pin 454](https://github.com/edithatogo/repository-standards/pull/454)
+bound the reviewed coordinates to the exact source, rules and targets. Both
+passed 21 hosted checks. Keep the second pin after a linear-history squash
+so the selected policy is a permanent ancestor. Changes beyond the caller
+pin need a new exact review. A zero-blocker receipt is specific to one tree.
+
+The combined checkout joins the Archive branch and distribution tip
+`21a4e83219a704cd7949ded3ec9003b5e3189b23`, which includes Knowledge,
+local intelligence, Motion, Forge and continuous improvement. The integration
+retains both sets of verification records and Archive lessons. The first
+calendar run exposed an exact patch mismatch. The selected worker and its
+acceptance job now use Python 3.15.3. The Windows package qualification above
+applies to its recorded revision only.
+
+At `9100f0656e44b716eb606e987b25672797e7f11b` the four committed module
+trees verified and 65 Workbench tests passed on macOS ARM64 with one
+Windows-only skip. The local module checks covered 49 Knowledge, 28 Motion
+and 31 Forge tests. Archive's 405 Python cases included 15 skips. All 19
+station and 128 JavaScript checks passed. The two read-only reviewers
+approved the scoped changes after the permanent policy pin, rejection of
+unexpected package data and a fresh-process Motion import test. See the PRs
+for final hosted results and merge identities. The optional bridge audit and
+native limits are in [Motion verification](../modules/aegis-motion/conductor/verification.md).
+
+Retain the exact reviewed revision for rollback. Reverting a combined merge
+requires matching the earlier workflow pin and source as a pair. The checks
+do not authorize a release, model promotion, real-data execution or new
+target-device claims.

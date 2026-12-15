@@ -267,3 +267,13 @@ read-only defaults and Forge review boundary; no autonomous repair or promotion.
   provider/security gates before promoting this local branch. The new guide's
   AuthenText editorial check is also open because the maintained skill is not
   available in this environment.
+
+## 15 December 2026 — Integration of Archive and the six Workbench branches
+
+The [Archive receiving PR](https://github.com/edithatogo/aegisworkbench/pull/145)
+and the combined branch supersede the earlier local-only checkpoints above.
+The [verification record](verification.md) identifies the tested code, security
+review and qualification limits. Keep the receiving checks on each exact
+revision. Track release and native G3 evidence separately. The optional Rust4PM
+alignment bridge now uses the locked 0.7.1 crate. Its maintenance warning
+and the older statistics provider's security review remain open.
