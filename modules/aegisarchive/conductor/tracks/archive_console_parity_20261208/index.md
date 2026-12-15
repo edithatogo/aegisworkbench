@@ -1,7 +1,10 @@
 # Archive console parity
 
-[Specification](spec.md) · [Plan](plan.md) · [Action map](action-map.md) · [Evidence](evidence.jsonl)
+Status: completed (8 December 2026). Reviewed and archived on 15 December 2026.
 
-This track extends the existing headless console and verifies the requested
-Archive actions on fictional fixtures. Local implementation and integration
-checks are complete. Target-device and hosted acceptance remain separate.
+[Specification](spec.md) · [Plan](plan.md) · [Action map](action-map.md) · [Review](review.md) · [Evidence](evidence.jsonl)
+
+The console covers profiles, capture, recovery, diagnostics, exports and
+saved records. The [receiving contract](../../tracks/consolidation_cli_parity_20261129/plan.md)
+retains G3 device and provider acceptance. Hosted results at `c6a4a56`
+predate the local request validation fix.

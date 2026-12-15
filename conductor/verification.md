@@ -284,8 +284,9 @@ passed. The acceptance log SHA-256 is
 `d859e8da3c859dcbe82cc90a42a47d83b5a2d8570235b96301b303559d642ecd`.
 The completion commit adds Conductor records only. Target-device, browser
 accessibility and hosted acceptance are not established by these local tests.
-The source-layout adapter requires Node and is not in the standalone Python
-wheel. The rollback base is `4fa24ea87fecb3e65379207f864ff02bd06bbafd`.
+At that checkpoint the adapter required Node and the full source layout.
+The [installed console](../modules/aegisarchive/docs/CLI.md#installed-wheel)
+is now included in the locally tested wheel with Node supplied separately. The rollback base is `4fa24ea87fecb3e65379207f864ff02bd06bbafd`.
 
 ### Documentation catalogue and review
 
@@ -296,8 +297,8 @@ is the maintained repository; the exact saved editions are identified by SHA-256
 
 | Document | SHA-256 |
 | --- | --- |
-| [Archive CLI guide](../modules/aegisarchive/docs/CLI.md) | `d84a02cff8f91d39b4a5734c079c4b9b7b23b8809f090aa0c6b6a2e623e2a477` |
-| [Console action map](../modules/aegisarchive/conductor/tracks/archive_console_parity_20261208/action-map.md) | `c45c74811b63306503b59b122c1361e48cc2ed67f02b8b7c5fbcbbac764e7a5d` |
+| [Archive CLI guide](https://github.com/edithatogo/aegisworkbench/blob/59d7adf1e8dc73ff3056a0549aef38ffa179dc95/modules/aegisarchive/docs/CLI.md) | `d84a02cff8f91d39b4a5734c079c4b9b7b23b8809f090aa0c6b6a2e623e2a477` |
+| [Console action map](https://github.com/edithatogo/aegisworkbench/blob/59d7adf1e8dc73ff3056a0549aef38ffa179dc95/modules/aegisarchive/conductor/tracks/archive_console_parity_20261208/action-map.md) | `c45c74811b63306503b59b122c1361e48cc2ed67f02b8b7c5fbcbbac764e7a5d` |
 
 CiteWeft's deterministic core at `e6a7fd88c4b1dc767953014c581abae21f8effa1`
 reported no numbered references or callouts and `reference_section_not_found`
