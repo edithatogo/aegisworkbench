@@ -18,7 +18,7 @@ jobs:
       github.repository == 'edithatogo/aegisworkbench' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/ops/dictation-g2-windows-candidate-20261215' &&
-      github.event.before == '069f2e6c047d255719e4b4112df511a608f8da1d' &&
+      github.event.before == '48d298640ae672e29cebc0c47859dee81cc0ef22' &&
       github.event.forced == false && github.event.deleted == false &&
       github.run_attempt == 1
     runs-on: windows-latest
@@ -30,7 +30,6 @@ jobs:
       PYTHONDONTWRITEBYTECODE: '1'
       AEGIS_APPLICATION_REVISION: 069f2e6c047d255719e4b4112df511a608f8da1d
       AEGIS_WORKFLOW_REVISION: ${{ github.sha }}
-      AEGIS_RUNNER_ENVIRONMENT: ${{ runner.environment }}
       AEGIS_MODEL_PRESET: whisper-turbo-q8
     steps:
       - name: Audit runner egress
@@ -43,6 +42,8 @@ jobs:
           ref: 069f2e6c047d255719e4b4112df511a608f8da1d
           persist-credentials: false
       - name: Verify the source and hosted environment
+        env:
+          AEGIS_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           $ErrorActionPreference = 'Stop'
           $revision = git rev-parse HEAD
@@ -69,7 +70,7 @@ jobs:
           "TMPDIR=$scratch" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           $tree = git rev-parse 'HEAD^{tree}'
           if ($LASTEXITCODE -ne 0) { throw 'Cannot identify application tree' }
-          @{ schema_version=1; repository=$env:GITHUB_REPOSITORY; application_revision=$env:AEGIS_APPLICATION_REVISION; application_tree=$tree; workflow_revision=$env:AEGIS_WORKFLOW_REVISION; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; model_preset=$env:AEGIS_MODEL_PRESET; purpose='owner_evaluation_candidate'; G2='not_asserted'; release='not_asserted' } | ConvertTo-Json -Depth 10 | Set-Content "$scratch/source-binding.json" -Encoding utf8
+          @{ schema_version=1; repository=$env:GITHUB_REPOSITORY; application_revision=$env:AEGIS_APPLICATION_REVISION; application_tree=$tree; workflow_revision=$env:AEGIS_WORKFLOW_REVISION; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; prior_failed_run=@{ run_id='49523115567'; outcome='workflow_validation_failed_no_jobs' }; model_preset=$env:AEGIS_MODEL_PRESET; purpose='owner_evaluation_candidate'; G2='not_asserted'; release='not_asserted' } | ConvertTo-Json -Depth 10 | Set-Content "$scratch/source-binding.json" -Encoding utf8
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
