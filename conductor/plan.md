@@ -276,3 +276,18 @@ from the subsequent local Archive recovery fix.
 Release and native G3 acceptance remain separate. The optional Rust4PM
 alignment bridge uses the locked 0.7.1 crate. Its maintenance warning
 and the older statistics provider's security review remain open.
+
+## Distribution and release — 15 December 2026
+
+The [distribution review](./tracks/distribution_20261209/review.md) closes
+local packaging work. The [verification ledger](./verification.md#distribution-and-release-review--15-december-2026)
+records two builds per target, the checked metadata and the available
+relocation results at `29fc1c1`. The candidate uses Python 3.15.3.
+The earlier hosted and guest receipts apply only to their recorded builds.
+
+- [ ] Complete [platform qualification](./beta-readiness.md#qualification-and-release-gates)
+  for the proposed revision, including Windows and any additional supported
+  architectures. Retain the managed-device decision separately.
+- [ ] Complete release rights, privacy, security, final independent review,
+  genuine screenshots, documentation and [accessibility](./tracks/accessibility_statement_20261129/index.md)
+  acceptance. Keep publication and Pages on hold pending explicit approval.

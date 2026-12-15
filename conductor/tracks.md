@@ -7,6 +7,6 @@ for suite milestones and the [Conductor index](./index.md) for module plans.
   *Link: [./tracks/accessibility_statement_20261129/index.md](./tracks/accessibility_statement_20261129/index.md)*
   *Status: Statement received on main. Acceptance evidence remains open in the plan.*
 
-- [~] **Track: Workbench distribution**
+- [x] **Track: Workbench distribution**
   *Link: [./tracks/distribution_20261209/index.md](./tracks/distribution_20261209/index.md)*
-  *Reviewing the integrated builders, runtime pins, release gates and platform evidence at `864a587`.*
+  *Local engineering complete at `29fc1c1`. Release qualification remains open in the beta ledger.*

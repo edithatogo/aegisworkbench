@@ -47,7 +47,7 @@ This increment owns only this companion ledger and [the beta journey test](../te
 
 ## Synthetic user journeys
 
-Reuse existing owner tests and their actual commands. Do not introduce a second acceptance framework. Run the focused test through the current interpreter and existing root unittest discovery on all three platforms. The current root workflow uses CPython 3.15.2; no version or network restriction may be relaxed to obtain a passing result.
+Reuse existing owner tests and their actual commands. Do not introduce a second acceptance framework. Run the focused test through the current interpreter and existing root unittest discovery on all three platforms. The local distribution branch selects CPython 3.15.3 for Workbench acceptance. Preserve the version and network restrictions.
 
 | Journey | Existing / added evidence path | Exit condition |
 | --- | --- | --- |
@@ -67,6 +67,31 @@ Root acceptance: python -B -m unittest discover -s tests -v
 The new test exercises real CLI paths using fictional inputs and temporary user-owned storage. It does not claim browser rendering, actual offline network isolation, native qualification, model quality, all-module lifecycle invalidation, or accessibility compliance. Existing CI discovers it without workflow edits.
 
 ## Qualification and release gates
+
+### Distribution update, 15 December 2026
+
+For B01, B07, B08, B11 and J07, the [distribution review](./tracks/distribution_20261209/review.md)
+and [build record](./verification.md#distribution-and-release-review--15-december-2026)
+identify the tested packages. At `29fc1c1`, all five portable archives
+reproduced. Linux and macOS ARM64 ran the synthetic core. The earlier
+Windows guest and hosted results used different source and Python versions.
+
+- [ ] Run the three hosted operating systems on the proposed revision after
+  explicit public push approval. Compare the source, archive and manifest
+  hashes against each receipt. Check every supported architecture.
+- [ ] Run the current Windows AMD64 candidate in the approved guest and
+  qualify the intended managed standard-user device separately. Record
+  actual offline and local policy behaviour on each advertised target.
+- [ ] Complete component and redistribution review, including the embedded
+  Windows runtime, and the privacy and inherited security reviews. Confirm
+  policy adoption, required checks, alert dispositions and independent
+  review on the final revision.
+- [ ] Complete J08, including genuine synthetic screenshots, rendered
+  documentation, keyboard and assistive-technology checks. Confirm the
+  final release inventory, version, notices and provenance, then obtain
+  explicit permission for publication and any Pages activation.
+
+### Earlier beta snapshot
 
 - Current main has 14 protected check identities under ruleset 22326769. Preserve them and the stricter owner-required independent exact-head review, resolved threads and project-specific acceptance. Review current base and receiving main after each merge.
 - At the observed main, [module acceptance](https://github.com/edithatogo/aegisworkbench/actions/runs/46352376775), [browser acceptance](https://github.com/edithatogo/aegisworkbench/actions/runs/46352376911), [native receiving](https://github.com/edithatogo/aegisworkbench/actions/runs/46352376818) and [Windows portable no-admin acceptance](https://github.com/edithatogo/aegisworkbench/actions/runs/46352376962) completed successfully. [Offline AI security](https://github.com/edithatogo/aegisworkbench/actions/runs/46352377282) was queued. These are scoped receipts for that head only.

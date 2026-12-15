@@ -984,3 +984,82 @@ the distinction between a hold and an input error. Textstat 0.7.13 with
 These scores are advisory. The selection and tool receipt is in
 `guide-checks.json`, SHA-256
 `14c87529b8201a924c2cf6e0601f6486c06daf51adec164865beba9434e0c632`.
+
+## Distribution and release review — 15 December 2026
+
+The [review](./tracks/distribution_20261209/review.md) compares the package
+implementation with `864a587`. Two read-only reviewers accepted `9bc3007`
+for local archive. One flagged a parent-relative path. At `29fc1c1` the
+actual CLI accepted `--package ../macos-arm64-a` and the reviewer confirmed
+the fix. The [operator guide](../docs/DISTRIBUTION.md) records the workflow.
+
+### Repeated builds and relocation
+
+Tested clean commit `29fc1c150d6e75945a3669ea2b0f4b618f5d3319` with
+repo-local CPython 3.15.3 on macOS ARM64. Two runs of `scripts/build_bundle.py`
+and two runs per target of `scripts/portable_bundle.py build` gave identical
+archives and identical manifests in this build environment. Counts exclude the
+outer manifest. All extracted packages verified against the selected hashes.
+All portable packages include 25 pinned licence texts and the runtime licence.
+
+| Selection | Files | Check after extracting to a new location | Archive SHA-256 |
+| --- | ---: | --- | --- |
+| Workbench source | 958 | Inventory and revision with host interpreter | `6825a26f021d442524bf364198f177e4ead9794078e3597909a5c5ec16f8f9bd` |
+| macOS ARM64 | 2852 | Bundled runtime passed | `5936861d96cdf70e52b939d3ac20b808aff989c1c3544cd7c1e9e31054f5817b` |
+| Linux ARM64 | 2853 | Bundled runtime passed | `99a95174352e3270a55da1c9e1879581bf18230ee68b6dd52577baa3c31b2d58` |
+| Windows AMD64 | 1025 | Inventory only | `24a895ad888a2336a1e0c6826afdb80f0452dd50df462a15bce8c723b8d6b69f` |
+| macOS x86_64 | 2849 | Inventory only | `d0799ee5e2bea4124a88838b1336f3123837f2cb20b35d01e4fe4131a78aa250` |
+| Linux x86_64 | 2853 | Inventory only | `60666360d49364996dd2601999f2be7e30bb749b46be8744e876dd65182bb9d4` |
+
+The release build step ran locally with scratch output paths and a local
+preview identifier. The extracted Workbench tree matched staging. The
+separate Archive module source export reproduced with SHA-256
+`004bb81b63717be286f8cc5bab59c740e88cf29353f04c4d1833d8ca5ed553f3`.
+Both subject digests in the unsigned statement matched the actual archives.
+No tag, signature, release or upload was created.
+
+Both ARM64 runs used `scripts/qualify_portable.py` with expected archive
+and manifest digests. They exercised paths with spaces, CPython 3.15.3,
+SQLite FTS5, diagnostics, Archive help, Knowledge import and search, Motion
+analysis, one fictional Forge write, duplicate refusal and unchanged package
+contents. Linux ran as UID 1000 on Ubuntu 26.04.1 under Apple Container
+1.7.1 with a read-only root and loopback only. The macOS check did not
+establish network isolation. Receipt SHA-256 values follow.
+
+- macOS ARM64 — `cd7ecb37e5a10a33f05e44dc29c11236db42f471f6b5aff21975be04f3e9904d`
+- Linux ARM64 — `d07dce67311c36d197c79f4906c08f50c5cf934694dc0426657b95319190a457`
+
+### Tests and documentation
+
+The first regression run had nine failures and two errors. Five follow-up
+subcases reproduced the parent-relative path issue. After the fixes,
+`python -B -m unittest discover -s tests -v` ran 88 Workbench tests,
+including the cross-module journey. Eighty-seven passed. The Windows batch
+test requires the Windows interpreter. The unchanged module trees passed
+the Archive gate (390 passes, 15 skips, 19 station and 129 Node passes),
+21 provisioning tests and 40 Forge tests. Temporary storage filled during
+the initial Archive run. All 18 affected cases and then the complete gate
+passed with external scratch space.
+
+The guide SHA-256 is `8f53b7c70c3fa94e1743609d4d740b282ca8634d46447a564e582dc655056f8d`.
+CiteWeft 0.1.0 found no numbered references. Sourceright 0.1.20 extracted
+97 fragments without source links. Checked technical claims directly
+against the commands, package contents and receipts. The AuthenText 3.2.0
+review kept runtime limits explicit. On 673 selected prose words, Textstat
+0.7.13 (en_AU) gave reading ease 44.63 and grade 9.97. Scores are advisory.
+
+### Earlier results and release hold
+
+The [hosted run](https://github.com/edithatogo/aegisworkbench/actions/runs/49435283198)
+passed on Windows AMD64, Linux x86_64 and macOS ARM64. The downloaded
+receipts identify temporary merge `45dedae8c59ec1e33add9e3314c7b1ae768d3600`
+for PR head `5e272b18cfc443f034356e78f88deb87d8dffbe4`. They and the
+[Windows guest run](#windows-portable-runtime--15-december-2026) used
+Python 3.15.2. The saved NAS routes failed resolution or timed out during
+this review. There is no Windows runtime result for the new package.
+
+Retain the [release gates](./beta-readiness.md#qualification-and-release-gates).
+The hosted workflow needs an approved public push. Neither a guest nor a
+hosted runner establishes managed-device acceptance. Preserve the selected
+commit and separate digests with each receipt so a later build cannot
+inherit an earlier qualification.
