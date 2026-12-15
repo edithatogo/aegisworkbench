@@ -2,13 +2,13 @@
 
 ## Current integration on 15 December 2026
 
-Workbench #140 now uses the [received central observer](https://github.com/edithatogo/repository-standards/blob/43f65dc7ea0b574d1cce18ea2a7f2e4f42e8786d/.github/workflows/reusable-merge-conflict-reconcile.yml) and its matching source pin at . The receiving Workbench base was .
+Workbench #140 now uses the [received central observer](https://github.com/edithatogo/repository-standards/blob/43f65dc7ea0b574d1cce18ea2a7f2e4f42e8786d/.github/workflows/reusable-merge-conflict-reconcile.yml) and its matching source pin at `43f65dc7ea0b574d1cce18ea2a7f2e4f42e8786d`. The receiving Workbench base was `00671bf7304776d4ab9ae3ce0cff5b5f1def580b`.
 
 | File | Verified identity |
 | --- | --- |
-| Reusable workflow | Git blob  |
-| Reusable workflow | SHA-256  |
-| Workbench caller | SHA-256  |
+| Reusable workflow | Git blob `9fabf9d116568fe53a395caabe2640e4e4d7a64c` |
+| Reusable workflow | SHA-256 `47f7455535a85b73e485b1d8ed5461f4d384441820e65014323ab3b9e99fa012` |
+| Workbench caller | SHA-256 `26a025b059c8e822f5b33bb0027ec18061a1237f771256b39f14c87a6c671e55` |
 
 Only completed workflows, pushes to main, manual starts and the daily schedule wake the observer. It ignores its own runs. No direct pull request event grants execution. The observer checks out the central source only and verifies Python 3.15.3 before reading repository metadata. Its token can read contents and pull requests. It cannot write branches or merge proposals.
 

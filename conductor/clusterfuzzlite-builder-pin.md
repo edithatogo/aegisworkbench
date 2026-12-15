@@ -61,3 +61,26 @@ Actual build and all-three harness execution remain outstanding.
 
 Rollback is a reviewed revert. No mutable fallback, image trust exception, skipped harness
 or weakened fuzz check is permitted.
+
+## Workbench integration on 15 December 2026
+
+The #141 registry response matched SHA-256
+`63ec2069b22b836288c00fca89029c41e14d08590f022fe3386d091c25d79c98`.
+The 26,952-byte Linux amd64 configuration matched
+`a20c29f8491b130620f8ceada35ea0564779b07a96d0230e506b42ca257fe5a2`.
+The vendor image carries Python 3.11.13. Both Dockerfiles now select the
+verified Linux x86-64 Python 3.15.3 archive from the portable inventory,
+the Atheris source from Fuzz smoke and a hash-locked PyInstaller toolchain.
+The workflow imports the tools with networking denied before building the
+three harnesses. The build also checks the actual interpreter and packager.
+
+[The first hosted trial](https://github.com/edithatogo/aegisworkbench/actions/runs/49507498226)
+passed the builder check. The address sanitizer, existing code-change run,
+300-second budget and failure policy remain in force. Confirm both the build
+and run jobs before recording runtime qualification.
+
+The same integration aligns the #143 Linux workflow lint lock with the
+development dependency at 1.33.1. Both downloaded wheels matched their
+published hashes. The macOS controls detected template injection and
+accepted the negative fixture. The Workbench Dictation job now observes
+the Playwright manifest and lock in #142 as well as its own workflow.
