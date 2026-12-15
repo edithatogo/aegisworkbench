@@ -1,0 +1,114 @@
+# Transcription-only portable distribution
+
+The Dictate profile is a separate package assembled from the same Archive
+transcription implementation used by Workbench. It contains the local ASR
+runtime, one selected speech model, a pinned Python interpreter and a small
+browser interface. End users do not run `pip`, install Python, compile a native
+tool or download a model during dictation.
+
+This is a fixed workflow: select or record audio, transcribe, review and export.
+The application allowlist excludes Workbench's other modules, MCP, agent tools,
+retrieval, text generation and automation entry points. The standalone package
+does not gain these capabilities when a setting changes. Its native engine is
+used only for speech transcription; no instruction, translation or chat task is
+exposed by the adapter.
+
+## Reuse and ownership
+
+`scripts/dictation_bundle.py` calls the existing portable Workbench builder in a
+temporary staging directory. This preserves the current clean-commit source
+gate, pinned Python downloads, runtime extraction rules, licence checks and
+inventory verification. It then selects the explicit dictation application
+allowlist, keeps the verified interpreter and adds an externally hash-bound
+`transcribe-assets.json`. The full Workbench application stays in temporary
+staging and is not part of the finished profile.
+
+The provider manifest comes from Archive's `portable/provision_transcribe.py`.
+It must describe the selected target, `transcribe.cpp` revision, model identity,
+complete file hashes and required third-party notices. This initial distribution
+accepts only the `transcribe` and `transcription_model` asset roles, their exact
+payload files and the provider's notice directory. Arbitrary extra executables,
+scripts and model files are refused. A future codec extension requires its own
+reviewed preparation recipe. Browser-supported media decoding is currently used
+to prepare WAV without an additional native codec dependency.
+
+## Prepare on a build machine
+
+Use the existing pinned Python and licence acquisition instructions in
+[Distribution](DISTRIBUTION.md). Prepare the ASR assets separately and record
+their manifest digest through the reviewing workflow. Preparation may need a
+network connection and a compiler; the target runtime does not.
+
+After committing the source, assemble a candidate with Python 3.15.2 or a
+qualified later 3.15 patch. Every output directory must be new and outside the
+checkout. The following placeholders refer to previously reviewed local inputs:
+
+```bash
+python3.15 -I -B scripts/dictation_bundle.py build \
+  --target linux-x86_64 \
+  --python-archive /prepared/python-runtime.tar.gz \
+  --licences /prepared/python-licences \
+  --assets /prepared/speech/transcribe-assets.json \
+  --expect-assets REVIEWED_ASSET_MANIFEST_SHA256 \
+  --destination /packages/dictate-linux \
+  --archive /packages/dictate-linux.tar.gz
+```
+
+The builder reuses the existing target identifiers: `linux-x86_64`,
+`linux-arm64`, `macos-arm64`, `macos-x86_64` and `windows-amd64`. The speech
+manifest must match the target. The list is an assembly interface, not a claim
+that each native ASR runtime has been built, tested or accepted. Use `.zip` for a
+Windows output archive; other targets use `.tar.gz`.
+
+The resulting directory has three components:
+
+| Location | Purpose |
+| --- | --- |
+| `application/` | Dictation entry point, shared transcription code and browser assets only |
+| `runtime/python/` | Existing pinned interpreter and its notices |
+| `runtime/speech/` | Complete verified ASR assets and their original manifest, stored as `manifest.json` |
+
+A target-specific `START_LINUX.sh`, `START_MAC.command` or `START_WINDOWS.cmd`
+launches the bundled interpreter with isolated imports and bytecode writes
+disabled. With no arguments it starts the local dictation interface. The server
+prints a loopback link with a fresh session token. Open that link in a local
+browser; microphone capture starts only after the user's recording action and
+browser permission. Closing the foreground process stops the server.
+
+An existing WAV recording can also be transcribed directly:
+
+```bash
+./START_LINUX.sh transcribe /recordings/dictation.wav \
+  --output /documents/transcript.json --format json
+```
+
+CLI results are unreviewed transcription. The browser provides the review step.
+Saved exports belong outside the immutable package. Temporary audio belongs in
+the selected external temporary location and is removed by the transcription
+workflow when the request finishes; operating-system swap, crash recovery,
+backups and secure erasure are separate deployment properties.
+
+## Verify and qualify
+
+From a trusted source checkout, check the complete package against the recorded
+manifest digest returned by the builder:
+
+```bash
+python3.15 -I -B scripts/dictation_bundle.py verify \
+  --package /packages/dictate-linux \
+  --expect-manifest REVIEWED_PACKAGE_MANIFEST_SHA256
+```
+
+The check includes the full file inventory, application allowlist, fixed
+launcher, Python pin metadata, ASR manifest digest and provider payload. The
+dictation entry point also checks the package inventory at startup. A manifest
+hash detects changes relative to an independently reviewed record; it is not a
+publisher signature or an operating-system sandbox.
+
+The synthetic distribution tests check profile separation, tamper refusal,
+required notices, preservation of existing destinations and stable inventory
+after relocation. They use fictional executables and models and do not qualify
+native inference. Keep actual engine smoke tests, microphone/browser behavior,
+managed-device permissions, accent and domain accuracy, model licensing review,
+and release acceptance as separately recorded evidence. The builder never
+marks a candidate as released or clinically accepted.
