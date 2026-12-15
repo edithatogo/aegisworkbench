@@ -136,12 +136,16 @@ fixture. Browser capture uses a synthetic input device. No application installer
 model download or system Python is needed by the extracted candidate.
 
 The [hosted receipt index](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/hosted-qualification.json)
-binds the source revision, run, target, model and artifact hashes. The first
-Windows AMD64 and macOS arm64 runs passed. The first Linux run passed packaging
-and native transcription but failed browser launch; retain that distinction
-until the repaired job provides its own evidence. A package remains a software
-candidate, with physical-device policy, domain accuracy and release acceptance
-still separate.
+binds the source revision, run, target, model and artifact hashes. Source
+`64956e9` passed on Windows AMD64, macOS arm64 and Linux x86-64, including native
+transcription, all eight browser checks and unchanged package inventories.
+The first Linux browser failure remains in the history. Its repaired run retained
+a separate long-path launch probe that observed Chrome's socket-path limit;
+the full sandboxed workflow passed using a private short temporary directory,
+which was then removed. Reproducibility here means identical repeated archive
+assembly from the same prepared inputs, not repeated native compilation.
+A package remains a software candidate, with physical-device policy, domain
+accuracy and release acceptance still separate.
 
 On a prepared development machine, the same check is available explicitly:
 

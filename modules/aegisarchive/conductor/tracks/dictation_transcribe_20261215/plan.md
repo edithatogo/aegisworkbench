@@ -28,7 +28,7 @@ The owner's 15 December 2026 instruction accepts the previously discussed design
   - **Verify**: `python3.15 -B -m unittest discover -s tests -p 'test_dictation_bundle.py'`; repeated build/relocation check on available host; expected exit 0.
   - **Done when**: package has no generation/agent code and verifies relocated inventory; actual host outcomes separately recorded.
   - **Do not**: edit the active general distribution track or claim an untested platform.
-- [ ] T5 Review and record receiving integration. *(AC5)*
+- [x] T5 Review and record receiving integration. *(AC5; protected receiving checks remain authoritative)*
   - **Files**: root `README.md`, `docs/DICTATION.md`, `docs/ARCHITECTURE.md`, `conductor/plan.md`, `conductor/tracks.md`, `.github/workflows/workbench-remaining-qualification.yml`, `.github/workflows/offline-ai-security.yml`; Archive `conductor/backlog.md`, `conductor/tracks.md`, `conductor/lessons.md`; current track files; the central consumer-specific offline privacy review receipt in `edithatogo/repository-standards` after reading its ownership instructions.
   - **Change**: Document exact reuse, commands, limits and current evidence; reconcile previous broad scribe ideas with the transcription-only boundary; run relevant module/root acceptance and independent review; publish reviewable branch/PR. Refresh the neural receiving SOURCE identities for reviewed intelligence.py and the newly extracted local_assets.py; upstream runtime/model pins and fixtures remain unchanged. Freeze the final consumer tree, review every detected privacy sink with the pinned central checker, prepare its consumer-specific receipt and advance the caller to that reviewed policy revision. Keep source, rules and target binding intact.
   - **Verify**: Archive `python3.15 -B scripts/gate.py test` and `python3.15 -B scripts/gate.py leak`; root `python3.15 -B -m unittest discover -s tests`; `git diff --check`; expected exit 0, external failures recorded honestly.
@@ -43,11 +43,20 @@ The owner's 15 December 2026 instruction accepts the previously discussed design
 
 ## Receiving status
 
-T1–T5 were implemented and locally verified in [PR 147](https://github.com/edithatogo/aegisworkbench/pull/147).
-The owner's subsequent instruction to continue the remaining work reopens T1 for
-the observed Windows newline defect and advances the executable portion of T6.
-The acceptance requirements remain unchanged.
-Two actual Linux builds, relocated native inference and unchanged post-run inventory
-are recorded in [qualification.json](qualification.json). Hosted checks are tracked
-on the PR; publication is not a merge or release. T6 remains blocked on actual
-browser/device and representative accuracy evidence. Do not archive this track.
+T1–T5 implementation and local independent review are recorded in
+[PR 147](https://github.com/edithatogo/aegisworkbench/pull/147). The observed Windows
+newline defect and neural source-pin drift are repaired. The final consumer tree
+is frozen for the separately reviewed central privacy receipt; only the caller's
+normalized central policy SHA may change afterward. The paired central review
+and final protected receiving checks are linked from PR 147 and remain required
+before integration. A completed implementation task is not a release approval.
+
+[qualification.json](qualification.json) preserves the original Linux software
+evidence. [hosted-qualification.json](hosted-qualification.json) records the
+subsequent successful Windows AMD64, macOS arm64 and Linux x86-64 native and
+browser workflows, including the retained Linux failure diagnosis.
+[model-evaluation.json](model-evaluation.json) records the frozen synthetic model
+diagnostic and its limitations. T6 remains open for actual managed devices,
+physical microphones and representative documentation accuracy against
+owner-approved criteria. The acceptance requirements are unchanged. Do not
+archive this track.

@@ -233,4 +233,4 @@
 
 - [~] **Track: Documentation transcription with transcribe.cpp**
   *Link: [./tracks/dictation_transcribe_20261215/index.md](./tracks/dictation_transcribe_20261215/index.md)*
-  *Status: T1–T5 locally verified in PR 147; T6 awaits actual browser/device and representative accuracy evidence. No release claim.*
+  *Status: T1–T5 implementation/review complete; protected receiving checks remain in PR 147. Hosted Windows/macOS/Linux native and browser workflows passed. T6 awaits actual devices, physical microphones and representative accuracy acceptance. No release claim.*

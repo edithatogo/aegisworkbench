@@ -198,18 +198,26 @@ independent observations. No WER or confidence interval was calculated here.
 
 ## Privacy and retention
 
-The browser retains the current recording and draft in memory, without local
-storage, IndexedDB, autosave, telemetry or remote APIs. The local server receives
+The application keeps the current recording and draft in the browser session,
+without localStorage, IndexedDB, autosave, telemetry or remote APIs. The local server receives
 the selected WAV, processes private temporary copies and removes them on normal
 success or failure. Native stdout is bounded, stderr is discarded, and HTTP
 requests and transcript bodies are not logged. The original selected recording
 is not modified. Exports occur only on an explicit user action.
 
 This is ephemeral application processing, not a promise of zero retention:
-operating-system swap, crash remnants, browser downloads, backups and the user's
-original recording have separate lifecycles. Choose an appropriate temporary
+browser-managed temporary storage, operating-system swap, crash remnants,
+downloads, backups and the user's original recording have separate lifecycles.
+For example, [Chromium can store Blob data on disk](https://chromium.googlesource.com/chromium/src/+/main/storage/browser/blob/README.md)
+under memory pressure; these Web APIs cannot guarantee memory-only audio handling.
+Choose an appropriate temporary
 location and host policy for the deployment. Neither a checksum nor the absence
 of a cloud API proves operating-system network isolation.
+
+The browser acceptance receipt's storage check uses Playwright's default
+`storageState()` snapshot of cookies and localStorage. Source review separately
+checks the absence of application persistence APIs. Neither check inspects
+browser-managed temporary files or proves secure erasure.
 
 ## Verification and remaining qualification
 
@@ -225,7 +233,8 @@ records the tested source tree and its identical published tree, runtime and
 asset hashes, 103 root tests, 405 Archive Python tests, 19 station tests and 128
 JavaScript tests. It also records actual relocated Linux inference, identical
 repeated package builds and unchanged post-run inventory. Skips and unavailable
-browser/device evidence remain explicit; current hosted checks are on
+browser/device evidence remain explicit. The later root suite passes 114 tests
+with one expected skip. Current protected receiving checks are on
 [PR 147](https://github.com/edithatogo/aegisworkbench/pull/147).
 
 The real-browser runner is `scripts/dictation_browser_acceptance.cjs`;
@@ -234,10 +243,13 @@ reuses the existing Playwright development dependency, keeps the browser sandbox
 enabled, blocks non-loopback navigation and records hashes/counts without audio
 or transcript content. A separate hosted matrix now builds the actual native
 engine and standalone profile and invokes this runner against the relocated
-package. Its first run passed Windows AMD64 and macOS arm64, including all eight
-browser checks and unchanged package inventory. Linux native inference passed;
-the initial browser launch failed and is retained as failed evidence while its
-temporary-path handling is repaired. Current results are recorded in
+package. The subsequent run at source `64956e9` passed Linux x86-64, Windows
+AMD64 and macOS arm64, including all eight browser checks and unchanged package
+inventory. A separately scoped Linux launch probe confirmed that the original
+nested temporary path was too long for Chrome's socket. The full workflow passed
+with a private short temporary directory and verified cleanup, with the browser
+sandbox enabled. Both the initial failed run and this diagnostic probe remain
+recorded alongside the successful workflow. Exact results are in
 [the hosted receipts](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/hosted-qualification.json)
 and PR checks. Synthetic microphone capture does not establish physical-microphone
 or managed-workstation acceptance. The original local browser binary/download

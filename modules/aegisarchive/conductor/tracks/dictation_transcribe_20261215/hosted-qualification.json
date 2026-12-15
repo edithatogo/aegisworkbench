@@ -1,189 +1,45 @@
 {
   "schema_version": 1,
   "recorded_on": "2026-12-15",
-  "source_revision": "f48ae2144471a78cee6b95c8e0da6ff6f22dbeb9",
-  "run_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49468452220",
+  "source_revision": "64956e9c8a1799a05502e58f1d4104fc623b229f",
+  "run_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49470837525",
   "scope": "hosted_software_using_public_fixture_and_synthetic_microphone",
+  "physical_microphone": "not_evaluated",
+  "managed_device_policy": "not_evaluated",
+  "clinical_accuracy": "not_qualified",
+  "release": "not_published",
+  "source_tree": "fa38fe3c0e928dbb3827bcb9a1544bf584feb38a",
+  "status": "passed",
   "platforms": [
     {
-      "platform": "windows",
-      "artifact_id": 16846077438,
-      "job_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49468452220/job/152282561697",
-      "artifact_sha256": "f1e8d577c0120699cc58e33db1d3b16531a33c90b6c850c272503a7f74b03787",
-      "receipt_sha256": "d29081910d3a1391617285a789b28f701c367f5a6ea914643ba7a50584d09794",
-      "reproducibility": {
-        "identical": true,
-        "first_manifest": "fe0e3096ee7884d361073b23a302bad5f61670db0b1f85534ea5281eac7e2c35",
-        "second_manifest": "fe0e3096ee7884d361073b23a302bad5f61670db0b1f85534ea5281eac7e2c35",
-        "first_archive": "e30c5d6f8b82fddd4901aa8f2f0512e77f10cd4dd1ce4505e02b3c15263384de",
-        "second_archive": "e30c5d6f8b82fddd4901aa8f2f0512e77f10cd4dd1ce4505e02b3c15263384de"
-      },
-      "qualification": {
-        "schema_version": 1,
-        "status": "passed",
-        "checks": {
-          "archive_extraction_and_relocation": true,
-          "bundled_runtime": true,
-          "native_launcher_source_bound_unreviewed_transcription": true,
-          "rendered_browser_import_review_export_and_synthetic_capture": true,
-          "unchanged_inventory_after_execution": true
-        },
-        "archive_sha256": "e30c5d6f8b82fddd4901aa8f2f0512e77f10cd4dd1ce4505e02b3c15263384de",
-        "manifest_sha256": "fe0e3096ee7884d361073b23a302bad5f61670db0b1f85534ea5281eac7e2c35",
-        "fixture": {
-          "url": "https://raw.githubusercontent.com/handy-computer/transcribe.cpp/fcdf11ce393741db1bf7a84c9d3b6d74c6684866/samples/jfk.wav",
-          "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
-          "bytes": 352078
-        },
-        "host": {
-          "system": "Windows",
-          "machine": "AMD64"
-        },
-        "scope": "hosted_public_fixture_software_only",
-        "domain_accuracy": "not_evaluated",
-        "physical_microphone": "not_evaluated",
-        "managed_device_policy": "not_evaluated",
-        "network_isolation": "not_established_by_browser_request_filter",
-        "target": "windows-amd64",
-        "source_revision": "f48ae2144471a78cee6b95c8e0da6ff6f22dbeb9",
-        "engine_revision": "fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
-        "model": "handy-computer/whisper-tiny.en-gguf",
-        "python_version": "3.15.2",
-        "transcription_seconds": 6.896,
-        "model_sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
-        "asset_manifest_sha256": "cdb9f14d3b6bced20d06e259c083ce35b88237f68b4bea459c0c851a55b13692",
-        "timed_segments": 2,
-        "export_permissions": "windows_acl_not_evaluated",
-        "browser": {
-          "schema_version": 1,
-          "browser_sandbox": true,
-          "external_requests": 0,
-          "page_errors": 0,
-          "checks": [
-            "connected_without_token_in_address",
-            "browser_conversion_and_real_local_asr",
-            "audio_segments_or_explicit_missing_timestamps",
-            "formatting_failure_preserves_raw_without_recognition_retry",
-            "review_reset_after_edit",
-            "text_and_provenance_json_export",
-            "clear_removes_local_document_and_no_browser_storage",
-            "fake_microphone_explicit_start_stop_and_wav_prepare"
-          ],
-          "fixture_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
-          "manifest_sha256": "cdb9f14d3b6bced20d06e259c083ce35b88237f68b4bea459c0c851a55b13692",
-          "entrypoint_sha256": "1c0f75fadb91f4eca4e0cc90efd5240e3b7bb49179eb582a8e779d3fc5771904",
-          "test_sha256": "d369c18bf3ade8b1500ac0fb0b702b74e8d0968477593edd59cccfd75660eaf0",
-          "node_version": "v24.23.0",
-          "platform": "win32",
-          "architecture": "x64",
-          "browser_version": "158.0.8127.108",
-          "timed_segments": 2,
-          "status": "passed",
-          "acceptance_scope": "public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy"
-        }
-      }
-    },
-    {
-      "platform": "macos",
-      "artifact_id": 16847040087,
-      "job_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49468452220/job/152282562105",
-      "artifact_sha256": "7cc95362927825c62a9d8d10509a42e5632244c49728780d0f74ceb449f67db9",
-      "receipt_sha256": "43d9ba28213e30460756da1517562d557ec4bc139454afbbd30912b2998cb00e",
-      "reproducibility": {
-        "identical": true,
-        "first_manifest": "3dd4d03b086b78dab3f040bb35d04305ef865ffe2f7099326bc8534a75066c1d",
-        "second_manifest": "3dd4d03b086b78dab3f040bb35d04305ef865ffe2f7099326bc8534a75066c1d",
-        "first_archive": "48c7baea33fd5cc349b8ca56a710be658dcc9eac0e5298432d5c7bae409ec136",
-        "second_archive": "48c7baea33fd5cc349b8ca56a710be658dcc9eac0e5298432d5c7bae409ec136"
-      },
-      "qualification": {
-        "schema_version": 1,
-        "status": "passed",
-        "checks": {
-          "archive_extraction_and_relocation": true,
-          "bundled_runtime": true,
-          "native_launcher_source_bound_unreviewed_transcription": true,
-          "rendered_browser_import_review_export_and_synthetic_capture": true,
-          "unchanged_inventory_after_execution": true
-        },
-        "archive_sha256": "48c7baea33fd5cc349b8ca56a710be658dcc9eac0e5298432d5c7bae409ec136",
-        "manifest_sha256": "3dd4d03b086b78dab3f040bb35d04305ef865ffe2f7099326bc8534a75066c1d",
-        "fixture": {
-          "url": "https://raw.githubusercontent.com/handy-computer/transcribe.cpp/fcdf11ce393741db1bf7a84c9d3b6d74c6684866/samples/jfk.wav",
-          "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
-          "bytes": 352078
-        },
-        "host": {
-          "system": "Darwin",
-          "machine": "arm64"
-        },
-        "scope": "hosted_public_fixture_software_only",
-        "domain_accuracy": "not_evaluated",
-        "physical_microphone": "not_evaluated",
-        "managed_device_policy": "not_evaluated",
-        "network_isolation": "not_established_by_browser_request_filter",
-        "target": "macos-arm64",
-        "source_revision": "f48ae2144471a78cee6b95c8e0da6ff6f22dbeb9",
-        "engine_revision": "fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
-        "model": "handy-computer/whisper-tiny.en-gguf",
-        "python_version": "3.15.2",
-        "transcription_seconds": 2.49,
-        "model_sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
-        "asset_manifest_sha256": "8ad1d0922af2e21a2a20b3e3843191f0b815c06ad6538dbf65f8608aa161977f",
-        "timed_segments": 2,
-        "export_permissions": "0600",
-        "browser": {
-          "schema_version": 1,
-          "browser_sandbox": true,
-          "external_requests": 0,
-          "page_errors": 0,
-          "checks": [
-            "connected_without_token_in_address",
-            "browser_conversion_and_real_local_asr",
-            "audio_segments_or_explicit_missing_timestamps",
-            "formatting_failure_preserves_raw_without_recognition_retry",
-            "review_reset_after_edit",
-            "text_and_provenance_json_export",
-            "clear_removes_local_document_and_no_browser_storage",
-            "fake_microphone_explicit_start_stop_and_wav_prepare"
-          ],
-          "fixture_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
-          "manifest_sha256": "8ad1d0922af2e21a2a20b3e3843191f0b815c06ad6538dbf65f8608aa161977f",
-          "entrypoint_sha256": "5fbb42240e0ea2f3361d932eb84b23ddf9241f64aae76830a6308bb05ff7be75",
-          "test_sha256": "7c0f783ba16bf59ed1e407d517eded8a68461eff7f29f18c3a2efecf5766ea0d",
-          "node_version": "v24.23.0",
-          "platform": "darwin",
-          "architecture": "arm64",
-          "browser_version": "158.0.8127.108",
-          "timed_segments": 2,
-          "status": "passed",
-          "acceptance_scope": "public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy"
-        }
-      }
-    },
-    {
       "platform": "linux",
-      "artifact_id": 16846971358,
-      "job_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49468452220/job/152282562012",
-      "artifact_sha256": "1d31d4a2a77c99108a3741c5bf302d9d47d818b51660e8e25789696f972e0ee8",
-      "receipt_sha256": "4927a0a395a467031bf211023ac77df542a3f43ed4c560e4611288d822f3d79d",
+      "artifact_id": 16847715790,
+      "job_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49470837525/job/152290488820",
+      "artifact_sha256": "ad46c87b3799e5b3862bfdb2ad087c79320e6e72aed434ef92f1a4fcc2fc0f3b",
+      "receipt_sha256": "ddd0ac87eccc4b129e1a298e51ae44cb568783996e4970653e909f134181f13a",
+      "build_log_sha256": "b2f3d9e9f4abcbdc30ff2e154d58b5c89824178ee65b9abb9944b81955116133",
+      "original_reproducibility_receipt_sha256": "13a6faf10831c3411326acec362d791d221e67c6f359881b794041f60e054b47",
+      "source_file_hashes_verified": true,
       "reproducibility": {
         "identical": true,
-        "first_manifest": "030c2a7c9d949245d1f33ddb905769def68cf39079f025d58944502022de2388",
-        "second_manifest": "030c2a7c9d949245d1f33ddb905769def68cf39079f025d58944502022de2388",
-        "first_archive": "8cdbb426202d9fd0130afb6762ccfa75cb8ebaf8cf7266c54b420ed828215bb1",
-        "second_archive": "8cdbb426202d9fd0130afb6762ccfa75cb8ebaf8cf7266c54b420ed828215bb1"
+        "first_manifest": "4aca25ca77bc423358aa6b0380ff9f26c410cfa121f3e892a8872625eab15d6a",
+        "second_manifest": "4aca25ca77bc423358aa6b0380ff9f26c410cfa121f3e892a8872625eab15d6a",
+        "first_archive": "e42ecd4b728e82206beeaa56ca822013293ffff2f602a5f61c7f4940f5e77c19",
+        "second_archive": "e42ecd4b728e82206beeaa56ca822013293ffff2f602a5f61c7f4940f5e77c19"
       },
       "qualification": {
         "schema_version": 1,
-        "status": "failed",
+        "status": "passed",
         "checks": {
           "archive_extraction_and_relocation": true,
           "bundled_runtime": true,
-          "native_launcher_source_bound_unreviewed_transcription": true
+          "native_launcher_source_bound_unreviewed_transcription": true,
+          "rendered_browser_import_review_export_and_synthetic_capture": true,
+          "private_browser_temporary_directory_removed": true,
+          "unchanged_inventory_after_execution": true
         },
-        "archive_sha256": "8cdbb426202d9fd0130afb6762ccfa75cb8ebaf8cf7266c54b420ed828215bb1",
-        "manifest_sha256": "030c2a7c9d949245d1f33ddb905769def68cf39079f025d58944502022de2388",
+        "archive_sha256": "e42ecd4b728e82206beeaa56ca822013293ffff2f602a5f61c7f4940f5e77c19",
+        "manifest_sha256": "4aca25ca77bc423358aa6b0380ff9f26c410cfa121f3e892a8872625eab15d6a",
         "fixture": {
           "url": "https://raw.githubusercontent.com/handy-computer/transcribe.cpp/fcdf11ce393741db1bf7a84c9d3b6d74c6684866/samples/jfk.wav",
           "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
@@ -199,38 +55,474 @@
         "managed_device_policy": "not_evaluated",
         "network_isolation": "not_established_by_browser_request_filter",
         "target": "linux-x86_64",
-        "source_revision": "f48ae2144471a78cee6b95c8e0da6ff6f22dbeb9",
+        "source_revision": "64956e9c8a1799a05502e58f1d4104fc623b229f",
         "engine_revision": "fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
         "model": "handy-computer/whisper-tiny.en-gguf",
         "python_version": "3.15.2",
-        "transcription_seconds": 1.657,
+        "transcription_seconds": 1.494,
         "model_sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
-        "asset_manifest_sha256": "4f91a4224d2944bc9a66f70085cb734b8d3ffa8bf460d182431cfd52715abad0",
+        "asset_manifest_sha256": "bb61e3ac3e3b427b2dcf3203a3c0e26aa0df0fab31eeb25acc85da8bab335ec9",
         "timed_segments": 2,
         "export_permissions": "0600",
-        "browser": {
+        "browser_launch_probe": {
           "schema_version": 1,
           "browser_sandbox": true,
           "external_requests": 0,
           "page_errors": 0,
           "checks": [],
+          "acceptance_scope": "browser_launch_only",
           "fixture_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
-          "manifest_sha256": "4f91a4224d2944bc9a66f70085cb734b8d3ffa8bf460d182431cfd52715abad0",
+          "manifest_sha256": "bb61e3ac3e3b427b2dcf3203a3c0e26aa0df0fab31eeb25acc85da8bab335ec9",
           "entrypoint_sha256": "5fbb42240e0ea2f3361d932eb84b23ddf9241f64aae76830a6308bb05ff7be75",
-          "test_sha256": "7c0f783ba16bf59ed1e407d517eded8a68461eff7f29f18c3a2efecf5766ea0d",
+          "test_sha256": "1a87742016d5ee93bfff28299005325c16b3cf0e6e56773cbcea1f721b9fed87",
           "node_version": "v24.22.3",
           "platform": "linux",
           "architecture": "x64",
           "status": "failed",
           "stage": "browser_launch",
-          "failure": "acceptance_failed"
+          "failure": "browser_temporary_path_too_long"
         },
-        "stage": "browser"
+        "browser_launch_probe_exit_code": 1,
+        "browser_launch_probe_temp_path_bytes": 86,
+        "browser_temp_path_bytes": 16,
+        "browser_temp_strategy": "private_short_tmp",
+        "browser": {
+          "schema_version": 1,
+          "browser_sandbox": true,
+          "external_requests": 0,
+          "page_errors": 0,
+          "checks": [
+            "connected_without_token_in_address",
+            "browser_conversion_and_real_local_asr",
+            "audio_segments_or_explicit_missing_timestamps",
+            "formatting_failure_preserves_raw_without_recognition_retry",
+            "review_reset_after_edit",
+            "text_and_provenance_json_export",
+            "clear_removes_local_document_and_no_browser_storage",
+            "fake_microphone_explicit_start_stop_and_wav_prepare"
+          ],
+          "acceptance_scope": "public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy",
+          "fixture_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+          "manifest_sha256": "bb61e3ac3e3b427b2dcf3203a3c0e26aa0df0fab31eeb25acc85da8bab335ec9",
+          "entrypoint_sha256": "5fbb42240e0ea2f3361d932eb84b23ddf9241f64aae76830a6308bb05ff7be75",
+          "test_sha256": "1a87742016d5ee93bfff28299005325c16b3cf0e6e56773cbcea1f721b9fed87",
+          "node_version": "v24.22.3",
+          "platform": "linux",
+          "architecture": "x64",
+          "browser_version": "158.0.8127.88",
+          "timed_segments": 2,
+          "status": "passed"
+        },
+        "browser_exit_code": 0
+      }
+    },
+    {
+      "platform": "macos",
+      "artifact_id": 16847616638,
+      "job_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49470837525/job/152290488407",
+      "artifact_sha256": "5800b7c371b403843742ab09963864bedbd0c72b14a618bb5110844ea689cd87",
+      "receipt_sha256": "c19c8b3d21fa2c767172c12adc722e251597f66b5001d92d0616eeebb4b6cbf5",
+      "build_log_sha256": "4732e0159209ddcf93b4a6c7e6210770fc296d3a9a4c7588bfad016d1672055f",
+      "original_reproducibility_receipt_sha256": "488b0c4de36a6f58932308c27b0abe1aa2cbdd41117b1df1285cc26762c9896f",
+      "source_file_hashes_verified": true,
+      "reproducibility": {
+        "identical": true,
+        "first_manifest": "6e984dd1924b8aec8f1de98a5c32fae7406bda13928cb5b08e8fc68878087a81",
+        "second_manifest": "6e984dd1924b8aec8f1de98a5c32fae7406bda13928cb5b08e8fc68878087a81",
+        "first_archive": "50674eb6a54d7ab339ba704995f1d9753109e95ca9a75965bb97be1b88f94859",
+        "second_archive": "50674eb6a54d7ab339ba704995f1d9753109e95ca9a75965bb97be1b88f94859"
+      },
+      "qualification": {
+        "schema_version": 1,
+        "status": "passed",
+        "checks": {
+          "archive_extraction_and_relocation": true,
+          "bundled_runtime": true,
+          "native_launcher_source_bound_unreviewed_transcription": true,
+          "rendered_browser_import_review_export_and_synthetic_capture": true,
+          "unchanged_inventory_after_execution": true
+        },
+        "archive_sha256": "50674eb6a54d7ab339ba704995f1d9753109e95ca9a75965bb97be1b88f94859",
+        "manifest_sha256": "6e984dd1924b8aec8f1de98a5c32fae7406bda13928cb5b08e8fc68878087a81",
+        "fixture": {
+          "url": "https://raw.githubusercontent.com/handy-computer/transcribe.cpp/fcdf11ce393741db1bf7a84c9d3b6d74c6684866/samples/jfk.wav",
+          "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+          "bytes": 352078
+        },
+        "host": {
+          "system": "Darwin",
+          "machine": "arm64"
+        },
+        "scope": "hosted_public_fixture_software_only",
+        "domain_accuracy": "not_evaluated",
+        "physical_microphone": "not_evaluated",
+        "managed_device_policy": "not_evaluated",
+        "network_isolation": "not_established_by_browser_request_filter",
+        "target": "macos-arm64",
+        "source_revision": "64956e9c8a1799a05502e58f1d4104fc623b229f",
+        "engine_revision": "fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
+        "model": "handy-computer/whisper-tiny.en-gguf",
+        "python_version": "3.15.2",
+        "transcription_seconds": 2.665,
+        "model_sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
+        "asset_manifest_sha256": "f08aed533f442cbcb54518e89f74f7dd2c4b02f8c3b03b12dd7eea3bda6faf39",
+        "timed_segments": 2,
+        "export_permissions": "0600",
+        "browser_temp_path_bytes": 87,
+        "browser_temp_strategy": "qualification_scratch",
+        "browser": {
+          "schema_version": 1,
+          "browser_sandbox": true,
+          "external_requests": 0,
+          "page_errors": 0,
+          "checks": [
+            "connected_without_token_in_address",
+            "browser_conversion_and_real_local_asr",
+            "audio_segments_or_explicit_missing_timestamps",
+            "formatting_failure_preserves_raw_without_recognition_retry",
+            "review_reset_after_edit",
+            "text_and_provenance_json_export",
+            "clear_removes_local_document_and_no_browser_storage",
+            "fake_microphone_explicit_start_stop_and_wav_prepare"
+          ],
+          "acceptance_scope": "public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy",
+          "fixture_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+          "manifest_sha256": "f08aed533f442cbcb54518e89f74f7dd2c4b02f8c3b03b12dd7eea3bda6faf39",
+          "entrypoint_sha256": "5fbb42240e0ea2f3361d932eb84b23ddf9241f64aae76830a6308bb05ff7be75",
+          "test_sha256": "1a87742016d5ee93bfff28299005325c16b3cf0e6e56773cbcea1f721b9fed87",
+          "node_version": "v24.23.0",
+          "platform": "darwin",
+          "architecture": "arm64",
+          "browser_version": "158.0.8127.108",
+          "timed_segments": 2,
+          "status": "passed"
+        },
+        "browser_exit_code": 0
+      }
+    },
+    {
+      "platform": "windows",
+      "artifact_id": 16847212229,
+      "job_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49470837525/job/152290488762",
+      "artifact_sha256": "bbc648f1e776dc698758723193e87dbf446b9b8d774506266b45dada1d99e3f8",
+      "receipt_sha256": "96096b76de32ec1a479988b74375a55d52f10776e4dd16c3b462aefe7bbf5e14",
+      "build_log_sha256": "f4339787dcb0468aa1d1ef33138b65b61916b8c9787382a003468688b3c44858",
+      "original_reproducibility_receipt_sha256": "a3f97d5f44d5ca533a81ef9587abb5dc4e2b70da53e66b1b6701f96c6ec6528c",
+      "source_file_hashes_verified": true,
+      "reproducibility": {
+        "identical": true,
+        "first_manifest": "05fb2abecc8db539c6546190023b71d54ebf3cb5d48a2216b0af95362f65faa5",
+        "second_manifest": "05fb2abecc8db539c6546190023b71d54ebf3cb5d48a2216b0af95362f65faa5",
+        "first_archive": "9041c75fcc8538161d655f113111d9474964425caf513a112c1b818038c16d49",
+        "second_archive": "9041c75fcc8538161d655f113111d9474964425caf513a112c1b818038c16d49"
+      },
+      "qualification": {
+        "schema_version": 1,
+        "status": "passed",
+        "checks": {
+          "archive_extraction_and_relocation": true,
+          "bundled_runtime": true,
+          "native_launcher_source_bound_unreviewed_transcription": true,
+          "rendered_browser_import_review_export_and_synthetic_capture": true,
+          "unchanged_inventory_after_execution": true
+        },
+        "archive_sha256": "9041c75fcc8538161d655f113111d9474964425caf513a112c1b818038c16d49",
+        "manifest_sha256": "05fb2abecc8db539c6546190023b71d54ebf3cb5d48a2216b0af95362f65faa5",
+        "fixture": {
+          "url": "https://raw.githubusercontent.com/handy-computer/transcribe.cpp/fcdf11ce393741db1bf7a84c9d3b6d74c6684866/samples/jfk.wav",
+          "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+          "bytes": 352078
+        },
+        "host": {
+          "system": "Windows",
+          "machine": "AMD64"
+        },
+        "scope": "hosted_public_fixture_software_only",
+        "domain_accuracy": "not_evaluated",
+        "physical_microphone": "not_evaluated",
+        "managed_device_policy": "not_evaluated",
+        "network_isolation": "not_established_by_browser_request_filter",
+        "target": "windows-amd64",
+        "source_revision": "64956e9c8a1799a05502e58f1d4104fc623b229f",
+        "engine_revision": "fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
+        "model": "handy-computer/whisper-tiny.en-gguf",
+        "python_version": "3.15.2",
+        "transcription_seconds": 6.845,
+        "model_sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
+        "asset_manifest_sha256": "64567d07bbf160b7631f6c35d41e080ce4fe525d9100238c71245cede830cf46",
+        "timed_segments": 2,
+        "export_permissions": "windows_acl_not_evaluated",
+        "browser_temp_path_bytes": 73,
+        "browser_temp_strategy": "qualification_scratch",
+        "browser": {
+          "schema_version": 1,
+          "browser_sandbox": true,
+          "external_requests": 0,
+          "page_errors": 0,
+          "checks": [
+            "connected_without_token_in_address",
+            "browser_conversion_and_real_local_asr",
+            "audio_segments_or_explicit_missing_timestamps",
+            "formatting_failure_preserves_raw_without_recognition_retry",
+            "review_reset_after_edit",
+            "text_and_provenance_json_export",
+            "clear_removes_local_document_and_no_browser_storage",
+            "fake_microphone_explicit_start_stop_and_wav_prepare"
+          ],
+          "acceptance_scope": "public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy",
+          "fixture_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+          "manifest_sha256": "64567d07bbf160b7631f6c35d41e080ce4fe525d9100238c71245cede830cf46",
+          "entrypoint_sha256": "1c0f75fadb91f4eca4e0cc90efd5240e3b7bb49179eb582a8e779d3fc5771904",
+          "test_sha256": "455d2f30486db485cc263d0161f2735ce0f25027b7d01cb1098dce776b898228",
+          "node_version": "v24.23.0",
+          "platform": "win32",
+          "architecture": "x64",
+          "browser_version": "158.0.8127.108",
+          "timed_segments": 2,
+          "status": "passed"
+        },
+        "browser_exit_code": 0
       }
     }
   ],
-  "physical_microphone": "not_evaluated",
-  "managed_device_policy": "not_evaluated",
-  "clinical_accuracy": "not_qualified",
-  "release": "not_published"
+  "previous_runs": [
+    {
+      "schema_version": 1,
+      "recorded_on": "2026-12-15",
+      "source_revision": "f48ae2144471a78cee6b95c8e0da6ff6f22dbeb9",
+      "run_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49468452220",
+      "scope": "hosted_software_using_public_fixture_and_synthetic_microphone",
+      "platforms": [
+        {
+          "platform": "windows",
+          "artifact_id": 16846077438,
+          "job_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49468452220/job/152282561697",
+          "artifact_sha256": "f1e8d577c0120699cc58e33db1d3b16531a33c90b6c850c272503a7f74b03787",
+          "receipt_sha256": "d29081910d3a1391617285a789b28f701c367f5a6ea914643ba7a50584d09794",
+          "reproducibility": {
+            "identical": true,
+            "first_manifest": "fe0e3096ee7884d361073b23a302bad5f61670db0b1f85534ea5281eac7e2c35",
+            "second_manifest": "fe0e3096ee7884d361073b23a302bad5f61670db0b1f85534ea5281eac7e2c35",
+            "first_archive": "e30c5d6f8b82fddd4901aa8f2f0512e77f10cd4dd1ce4505e02b3c15263384de",
+            "second_archive": "e30c5d6f8b82fddd4901aa8f2f0512e77f10cd4dd1ce4505e02b3c15263384de"
+          },
+          "qualification": {
+            "schema_version": 1,
+            "status": "passed",
+            "checks": {
+              "archive_extraction_and_relocation": true,
+              "bundled_runtime": true,
+              "native_launcher_source_bound_unreviewed_transcription": true,
+              "rendered_browser_import_review_export_and_synthetic_capture": true,
+              "unchanged_inventory_after_execution": true
+            },
+            "archive_sha256": "e30c5d6f8b82fddd4901aa8f2f0512e77f10cd4dd1ce4505e02b3c15263384de",
+            "manifest_sha256": "fe0e3096ee7884d361073b23a302bad5f61670db0b1f85534ea5281eac7e2c35",
+            "fixture": {
+              "url": "https://raw.githubusercontent.com/handy-computer/transcribe.cpp/fcdf11ce393741db1bf7a84c9d3b6d74c6684866/samples/jfk.wav",
+              "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+              "bytes": 352078
+            },
+            "host": {
+              "system": "Windows",
+              "machine": "AMD64"
+            },
+            "scope": "hosted_public_fixture_software_only",
+            "domain_accuracy": "not_evaluated",
+            "physical_microphone": "not_evaluated",
+            "managed_device_policy": "not_evaluated",
+            "network_isolation": "not_established_by_browser_request_filter",
+            "target": "windows-amd64",
+            "source_revision": "f48ae2144471a78cee6b95c8e0da6ff6f22dbeb9",
+            "engine_revision": "fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
+            "model": "handy-computer/whisper-tiny.en-gguf",
+            "python_version": "3.15.2",
+            "transcription_seconds": 6.896,
+            "model_sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
+            "asset_manifest_sha256": "cdb9f14d3b6bced20d06e259c083ce35b88237f68b4bea459c0c851a55b13692",
+            "timed_segments": 2,
+            "export_permissions": "windows_acl_not_evaluated",
+            "browser": {
+              "schema_version": 1,
+              "browser_sandbox": true,
+              "external_requests": 0,
+              "page_errors": 0,
+              "checks": [
+                "connected_without_token_in_address",
+                "browser_conversion_and_real_local_asr",
+                "audio_segments_or_explicit_missing_timestamps",
+                "formatting_failure_preserves_raw_without_recognition_retry",
+                "review_reset_after_edit",
+                "text_and_provenance_json_export",
+                "clear_removes_local_document_and_no_browser_storage",
+                "fake_microphone_explicit_start_stop_and_wav_prepare"
+              ],
+              "fixture_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+              "manifest_sha256": "cdb9f14d3b6bced20d06e259c083ce35b88237f68b4bea459c0c851a55b13692",
+              "entrypoint_sha256": "1c0f75fadb91f4eca4e0cc90efd5240e3b7bb49179eb582a8e779d3fc5771904",
+              "test_sha256": "d369c18bf3ade8b1500ac0fb0b702b74e8d0968477593edd59cccfd75660eaf0",
+              "node_version": "v24.23.0",
+              "platform": "win32",
+              "architecture": "x64",
+              "browser_version": "158.0.8127.108",
+              "timed_segments": 2,
+              "status": "passed",
+              "acceptance_scope": "public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy"
+            }
+          }
+        },
+        {
+          "platform": "macos",
+          "artifact_id": 16847040087,
+          "job_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49468452220/job/152282562105",
+          "artifact_sha256": "7cc95362927825c62a9d8d10509a42e5632244c49728780d0f74ceb449f67db9",
+          "receipt_sha256": "43d9ba28213e30460756da1517562d557ec4bc139454afbbd30912b2998cb00e",
+          "reproducibility": {
+            "identical": true,
+            "first_manifest": "3dd4d03b086b78dab3f040bb35d04305ef865ffe2f7099326bc8534a75066c1d",
+            "second_manifest": "3dd4d03b086b78dab3f040bb35d04305ef865ffe2f7099326bc8534a75066c1d",
+            "first_archive": "48c7baea33fd5cc349b8ca56a710be658dcc9eac0e5298432d5c7bae409ec136",
+            "second_archive": "48c7baea33fd5cc349b8ca56a710be658dcc9eac0e5298432d5c7bae409ec136"
+          },
+          "qualification": {
+            "schema_version": 1,
+            "status": "passed",
+            "checks": {
+              "archive_extraction_and_relocation": true,
+              "bundled_runtime": true,
+              "native_launcher_source_bound_unreviewed_transcription": true,
+              "rendered_browser_import_review_export_and_synthetic_capture": true,
+              "unchanged_inventory_after_execution": true
+            },
+            "archive_sha256": "48c7baea33fd5cc349b8ca56a710be658dcc9eac0e5298432d5c7bae409ec136",
+            "manifest_sha256": "3dd4d03b086b78dab3f040bb35d04305ef865ffe2f7099326bc8534a75066c1d",
+            "fixture": {
+              "url": "https://raw.githubusercontent.com/handy-computer/transcribe.cpp/fcdf11ce393741db1bf7a84c9d3b6d74c6684866/samples/jfk.wav",
+              "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+              "bytes": 352078
+            },
+            "host": {
+              "system": "Darwin",
+              "machine": "arm64"
+            },
+            "scope": "hosted_public_fixture_software_only",
+            "domain_accuracy": "not_evaluated",
+            "physical_microphone": "not_evaluated",
+            "managed_device_policy": "not_evaluated",
+            "network_isolation": "not_established_by_browser_request_filter",
+            "target": "macos-arm64",
+            "source_revision": "f48ae2144471a78cee6b95c8e0da6ff6f22dbeb9",
+            "engine_revision": "fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
+            "model": "handy-computer/whisper-tiny.en-gguf",
+            "python_version": "3.15.2",
+            "transcription_seconds": 2.49,
+            "model_sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
+            "asset_manifest_sha256": "8ad1d0922af2e21a2a20b3e3843191f0b815c06ad6538dbf65f8608aa161977f",
+            "timed_segments": 2,
+            "export_permissions": "0600",
+            "browser": {
+              "schema_version": 1,
+              "browser_sandbox": true,
+              "external_requests": 0,
+              "page_errors": 0,
+              "checks": [
+                "connected_without_token_in_address",
+                "browser_conversion_and_real_local_asr",
+                "audio_segments_or_explicit_missing_timestamps",
+                "formatting_failure_preserves_raw_without_recognition_retry",
+                "review_reset_after_edit",
+                "text_and_provenance_json_export",
+                "clear_removes_local_document_and_no_browser_storage",
+                "fake_microphone_explicit_start_stop_and_wav_prepare"
+              ],
+              "fixture_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+              "manifest_sha256": "8ad1d0922af2e21a2a20b3e3843191f0b815c06ad6538dbf65f8608aa161977f",
+              "entrypoint_sha256": "5fbb42240e0ea2f3361d932eb84b23ddf9241f64aae76830a6308bb05ff7be75",
+              "test_sha256": "7c0f783ba16bf59ed1e407d517eded8a68461eff7f29f18c3a2efecf5766ea0d",
+              "node_version": "v24.23.0",
+              "platform": "darwin",
+              "architecture": "arm64",
+              "browser_version": "158.0.8127.108",
+              "timed_segments": 2,
+              "status": "passed",
+              "acceptance_scope": "public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy"
+            }
+          }
+        },
+        {
+          "platform": "linux",
+          "artifact_id": 16846971358,
+          "job_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49468452220/job/152282562012",
+          "artifact_sha256": "1d31d4a2a77c99108a3741c5bf302d9d47d818b51660e8e25789696f972e0ee8",
+          "receipt_sha256": "4927a0a395a467031bf211023ac77df542a3f43ed4c560e4611288d822f3d79d",
+          "reproducibility": {
+            "identical": true,
+            "first_manifest": "030c2a7c9d949245d1f33ddb905769def68cf39079f025d58944502022de2388",
+            "second_manifest": "030c2a7c9d949245d1f33ddb905769def68cf39079f025d58944502022de2388",
+            "first_archive": "8cdbb426202d9fd0130afb6762ccfa75cb8ebaf8cf7266c54b420ed828215bb1",
+            "second_archive": "8cdbb426202d9fd0130afb6762ccfa75cb8ebaf8cf7266c54b420ed828215bb1"
+          },
+          "qualification": {
+            "schema_version": 1,
+            "status": "failed",
+            "checks": {
+              "archive_extraction_and_relocation": true,
+              "bundled_runtime": true,
+              "native_launcher_source_bound_unreviewed_transcription": true
+            },
+            "archive_sha256": "8cdbb426202d9fd0130afb6762ccfa75cb8ebaf8cf7266c54b420ed828215bb1",
+            "manifest_sha256": "030c2a7c9d949245d1f33ddb905769def68cf39079f025d58944502022de2388",
+            "fixture": {
+              "url": "https://raw.githubusercontent.com/handy-computer/transcribe.cpp/fcdf11ce393741db1bf7a84c9d3b6d74c6684866/samples/jfk.wav",
+              "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+              "bytes": 352078
+            },
+            "host": {
+              "system": "Linux",
+              "machine": "x86_64"
+            },
+            "scope": "hosted_public_fixture_software_only",
+            "domain_accuracy": "not_evaluated",
+            "physical_microphone": "not_evaluated",
+            "managed_device_policy": "not_evaluated",
+            "network_isolation": "not_established_by_browser_request_filter",
+            "target": "linux-x86_64",
+            "source_revision": "f48ae2144471a78cee6b95c8e0da6ff6f22dbeb9",
+            "engine_revision": "fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
+            "model": "handy-computer/whisper-tiny.en-gguf",
+            "python_version": "3.15.2",
+            "transcription_seconds": 1.657,
+            "model_sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
+            "asset_manifest_sha256": "4f91a4224d2944bc9a66f70085cb734b8d3ffa8bf460d182431cfd52715abad0",
+            "timed_segments": 2,
+            "export_permissions": "0600",
+            "browser": {
+              "schema_version": 1,
+              "browser_sandbox": true,
+              "external_requests": 0,
+              "page_errors": 0,
+              "checks": [],
+              "fixture_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+              "manifest_sha256": "4f91a4224d2944bc9a66f70085cb734b8d3ffa8bf460d182431cfd52715abad0",
+              "entrypoint_sha256": "5fbb42240e0ea2f3361d932eb84b23ddf9241f64aae76830a6308bb05ff7be75",
+              "test_sha256": "7c0f783ba16bf59ed1e407d517eded8a68461eff7f29f18c3a2efecf5766ea0d",
+              "node_version": "v24.22.3",
+              "platform": "linux",
+              "architecture": "x64",
+              "status": "failed",
+              "stage": "browser_launch",
+              "failure": "acceptance_failed"
+            },
+            "stage": "browser"
+          }
+        }
+      ],
+      "physical_microphone": "not_evaluated",
+      "managed_device_policy": "not_evaluated",
+      "clinical_accuracy": "not_qualified",
+      "release": "not_published"
+    }
+  ],
+  "browser_storage_check_scope": "The default Playwright storageState snapshot checks cookies and localStorage. Source review separately confirms no application persistence APIs. These do not inspect browser-managed temporary files, prove memory-only processing or secure erasure.",
+  "assembly_reproducibility_scope": "Two identical archives per platform from the same prepared native/runtime inputs; repeat native compilation reproducibility was not evaluated."
 }
