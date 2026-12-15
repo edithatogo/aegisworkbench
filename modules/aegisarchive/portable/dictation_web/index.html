@@ -44,6 +44,8 @@
     </div>
     <audio id="audio" controls preload="metadata" aria-label="Selected recording" hidden></audio>
     <p id="audio-description" class="hint"></p>
+    <button id="save-audio" type="button" disabled>Save prepared recording (WAV)</button>
+    <p class="hint">Save the exact prepared audio before transcription or review. This converted WAV can differ from the original recording you imported. Nothing is saved automatically.</p>
     <label><input id="format-commands" type="checkbox" disabled>Apply spoken punctuation and paragraph commands</label>
     <p class="hint">Optional commands include “full stop”, “comma”, “new line” and “new paragraph”. Check the changes in the draft; ordinary phrases can match these commands.</p>
     <button id="transcribe" class="primary" type="button" disabled>Transcribe locally</button>
@@ -56,6 +58,8 @@
         <h3><label for="raw-text">Original ASR transcript</label></h3>
         <textarea id="raw-text" readonly spellcheck="false" aria-describedby="original-help"></textarea>
         <p id="original-help" class="hint">Kept unchanged. The engine can mishear words or produce text that was not spoken.</p>
+        <button id="export-raw" type="button" disabled>Export raw result JSON</button>
+        <p class="hint">Save the unreviewed ASR result and source details, including an empty result. This export contains no edits from your document draft.</p>
       </div>
       <div>
         <h3><label for="draft">Document draft</label></h3>

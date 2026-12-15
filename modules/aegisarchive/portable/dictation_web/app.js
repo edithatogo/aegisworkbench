@@ -31,6 +31,8 @@
     get('clear').disabled = ['empty', 'transcribing'].includes(state.stage);
     get('format-commands').disabled = !state.connected || !['empty', 'ready'].includes(state.stage);
     get('transcribe').disabled = !state.connected || state.stage !== 'ready';
+    get('save-audio').disabled = !state.wav || !['ready', 'review'].includes(state.stage);
+    get('export-raw').disabled = state.stage !== 'review' || !state.result;
     const canExport = state.stage === 'review' && get('reviewed').checked && get('draft').value.trim().length > 0;
     get('export-text').disabled = !canExport;
     get('export-json').disabled = !canExport;
@@ -264,6 +266,27 @@
   get('draft').addEventListener('input', () => { get('reviewed').checked = false; controls(); });
   get('reviewed').addEventListener('change', controls);
 
+  function download(blob, name) {
+    const url = URL.createObjectURL(blob); const link = document.createElement('a');
+    link.href = url; link.download = name; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  get('save-audio').addEventListener('click', () => {
+    if (!state.wav || !['ready', 'review'].includes(state.stage)) return;
+    download(state.wav, 'dictation-recording-' + state.source.normalized_sha256.slice(0, 12) + '.wav');
+    status('Recording download requested. This is the prepared WAV used for transcription. Confirm it is saved before clearing the session.');
+  });
+
+  get('export-raw').addEventListener('click', () => {
+    if (state.stage !== 'review' || !state.result) return;
+    const value = {schema_version: 1, transcription: state.result, browser_audio: state.source,
+      document: {text: state.result.raw_text, reviewed: false, formatting_edits: []}};
+    download(new Blob([JSON.stringify(value, null, 2) + '\n'], {type: 'application/json;charset=utf-8'}),
+      'dictation-raw-' + state.source.normalized_sha256.slice(0, 12) + '.json');
+    status('Raw result download requested. It remains unreviewed and contains no draft edits. Confirm it is saved before clearing the session.');
+  });
+
   function exportDocument(json) {
     if (state.stage !== 'review' || !get('reviewed').checked || !get('draft').value.trim()) return;
     const text = get('draft').value;
@@ -272,9 +295,7 @@
         formatting_edits: state.formatting.edits, manually_edited: text !== state.formatting.text}};
     const blob = new Blob([json ? JSON.stringify(value, null, 2) + '\n' : text + '\n'],
       {type: json ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8'});
-    const url = URL.createObjectURL(blob); const link = document.createElement('a');
-    link.href = url; link.download = json ? 'dictation.json' : 'dictation.txt'; link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    download(blob, json ? 'dictation.json' : 'dictation.txt');
     status('Export requested. Keep this page open until the file has been saved, then clear the session.');
   }
   get('export-text').addEventListener('click', () => exportDocument(false));

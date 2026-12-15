@@ -54,6 +54,18 @@ class QualificationReceiptTests(unittest.TestCase):
             with self.subTest(segments=segments), self.assertRaises(ValueError):
                 qualify.check_transcript(self.document, 'a' * 64, 'b' * 64)
 
+    def test_full_browser_evidence_requires_download_checks_and_explicit_synthetic_scope(self):
+        complete = {'browser_sandbox': True, 'fixture_sha256': qualify.FIXTURE['sha256'],
+                    'manifest_sha256': 'a' * 64, 'acceptance_scope': qualify.BROWSER_ACCEPTANCE_SCOPE,
+                    'checks': sorted(qualify.BROWSER_WORKFLOW_CHECKS), 'native_asr_requests': 1,
+                    'synthetic_asr_responses': 1, 'external_requests': 0, 'page_errors': 0}
+        self.assertTrue(qualify.browser_binding_matches(complete, 'a' * 64, qualify.BROWSER_ACCEPTANCE_SCOPE))
+        for mutation in ({'checks': complete['checks'][:-1]}, {'native_asr_requests': 0},
+                         {'synthetic_asr_responses': 0}, {'page_errors': 1}):
+            with self.subTest(mutation=mutation):
+                self.assertFalse(qualify.browser_binding_matches(complete | mutation, 'a' * 64,
+                                                                qualify.BROWSER_ACCEPTANCE_SCOPE))
+
 
 class WindowsObservationTests(unittest.TestCase):
     sid = 'S-1-5-21-1-2-3-1001'
@@ -203,6 +215,54 @@ class WindowsObservationTests(unittest.TestCase):
             self.assertEqual(result['stage'], 'windows_standard_user_token')
             self.assertEqual(result['physical_microphone'], 'not_evaluated')
 
+    def test_native_inventory_observes_each_library_and_keeps_unaccounted_imports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            names = ('transcribe-cli.exe', 'transcribe.dll', 'ggml-cpu-x64.dll')
+            files = {}
+            for name in names:
+                relative = 'transcribe/bin/' + name
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(name.encode())
+                files[relative] = {'sha256': hashlib.sha256(target.read_bytes()).hexdigest()}
+            manifest = {'files': files, 'assets': {'transcribe': {'path': 'transcribe/bin/transcribe-cli.exe'}}}
+
+            def observe(path, *_args):
+                imports = ['kernel32.dll']
+                if path.name == 'transcribe-cli.exe':
+                    imports.append('transcribe.dll')
+                if path.name == 'ggml-cpu-x64.dll':
+                    imports.append('unprepared-runtime.dll')
+                return {'executable_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
+                        'declared_dll_imports': imports}
+
+            with patch.object(qualify, 'observe_native_imports', side_effect=observe) as inspect:
+                result = qualify.observe_native_inventory(root / 'manifest.json', manifest, 'unused', {})
+            self.assertEqual(inspect.call_count, 3)
+            self.assertEqual(result['binary_count'], 3)
+            self.assertIs(result['declared_import_names_accounted'], False)
+            self.assertEqual(result['unaccounted_import_names'], ['unprepared-runtime.dll'])
+            self.assertEqual(result['loaded_module_paths'], 'not_observed')
+            self.assertEqual(result['clean_windows_installation'], 'not_qualified')
+
+            files['transcribe/bin/transcribe.dll']['sha256'] = 'a' * 64
+            with patch.object(qualify, 'observe_native_imports', side_effect=observe), \
+                    self.assertRaisesRegex(ValueError, 'not_bound_to_native_inventory'):
+                qualify.observe_native_inventory(root / 'manifest.json', manifest, 'unused', {})
+
+    def test_import_inspection_alone_does_not_request_a_standard_user_profile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            archive, output = Path(directory) / 'fixture.zip', Path(directory) / 'receipt.json'
+            archive.write_bytes(b'synthetic archive')
+            with patch.object(qualify, 'os', SimpleNamespace(name='posix')), \
+                    self.assertRaisesRegex(ValueError, 'native_import_observation_requires_windows'):
+                qualify.qualify(archive, hashlib.sha256(archive.read_bytes()).hexdigest(), 'a' * 64,
+                                output, node='synthetic-node', dumpbin='unused')
+            result = json.loads(output.read_text())
+            self.assertEqual(result['scope'], 'hosted_public_fixture_software_only')
+            self.assertNotIn('standard_user', result)
+
 
 class QualificationFailureReceiptTests(unittest.TestCase):
     """Exercise failure bookkeeping with synthetic providers, never browser acceptance."""
@@ -262,7 +322,9 @@ class QualificationFailureReceiptTests(unittest.TestCase):
             failed = probe_failed if probe else browser_failed
             self.browser_calls.append((probe, Path(_options['env']['TMPDIR'])))
             observation = dict(status='failed' if failed else 'passed',
-                browser_sandbox=True, fixture_sha256=fixture['sha256'], checks=[],
+                browser_sandbox=True, fixture_sha256=fixture['sha256'],
+                checks=[] if probe else sorted(qualify.BROWSER_WORKFLOW_CHECKS),
+                native_asr_requests=1, synthetic_asr_responses=1, external_requests=0, page_errors=0,
                 manifest_sha256=command[command.index('--expect-manifest') + 1],
                 acceptance_scope='browser_launch_only' if probe else full_scope)
             if failed:

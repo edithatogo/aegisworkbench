@@ -5,7 +5,8 @@ on:
       - '.gitattributes'
       - 'dictate.py'
       - 'scripts/dictation_*'
-      - 'scripts/qualify_dictation.py'
+      - 'scripts/qualify_dictation*.py'
+      - 'scripts/compare_dictation_cpu.py'
       - 'scripts/evaluate_dictation.py'
       - 'scripts/windows_standard_user_acceptance.ps1'
       - 'scripts/standard_user_preflight.py'
@@ -15,7 +16,8 @@ on:
       - 'modules/aegisarchive/package.json'
       - 'modules/aegisarchive/package-lock.json'
       - 'tests/test_dictation_*.py'
-      - 'tests/test_qualify_dictation.py'
+      - 'tests/test_qualify_dictation*.py'
+      - 'tests/test_compare_dictation_cpu.py'
       - 'tests/test_evaluate_dictation.py'
       - 'tests/test_windows_standard_user.py'
       - 'modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/ci-evaluation-plan.json'
@@ -34,6 +36,35 @@ on:
         description: 'Also run the frozen two-model public synthetic-audio diagnostic on Linux'
         type: boolean
         default: false
+      retain_windows_candidate:
+        description: 'Qualify and retain paired Windows Dictate and Workbench evaluation packages for seven days'
+        type: boolean
+        default: false
+      candidate_model:
+        description: 'Locked speech model for the optional Windows candidate; ordinary checks use the reference model'
+        type: choice
+        options: [reference-tiny-en, whisper-turbo-q8]
+        default: reference-tiny-en
+      candidate_cpu_profile:
+        description: 'Locked CPU recipe for the optional Windows candidate'
+        type: choice
+        options: [conservative, windows-dispatch]
+        default: conservative
+  workflow_call:
+    inputs:
+      expected_revision:
+        description: 'Reviewed full application SHA; the caller must also pin this reusable workflow to that SHA'
+        required: true
+        type: string
+      retain_windows_candidate:
+        type: boolean
+        default: false
+      candidate_model:
+        type: string
+        default: reference-tiny-en
+      candidate_cpu_profile:
+        type: string
+        default: conservative
 permissions:
   contents: read
 jobs:
@@ -41,13 +72,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(inputs.retain_windows_candidate && '["windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       PYTHONDONTWRITEBYTECODE: '1'
-      AEGIS_QUALIFICATION_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+      AEGIS_QUALIFICATION_REVISION: ${{ inputs.expected_revision || github.event.pull_request.head.sha || github.sha }}
       AEGIS_EXPECTED_REVISION: ${{ inputs.expected_revision }}
+      AEGIS_TRIGGER_REVISION: ${{ github.sha }}
+      AEGIS_RETAIN_CANDIDATE: ${{ inputs.retain_windows_candidate && 'true' || 'false' }}
+      AEGIS_CANDIDATE_MODEL: ${{ inputs.candidate_model || 'reference-tiny-en' }}
+      AEGIS_CANDIDATE_CPU_PROFILE: ${{ inputs.candidate_cpu_profile || 'conservative' }}
     steps:
       - name: Audit runner egress
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -55,15 +90,39 @@ jobs:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ inputs.expected_revision || github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Bind manual qualification to the reviewed source
-        if: github.event_name == 'workflow_dispatch'
+      - name: Bind qualification and candidate options to the reviewed source
         shell: pwsh
+        env:
+          AEGIS_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           $revision = git rev-parse HEAD
-          if ($LASTEXITCODE -ne 0 -or $env:AEGIS_EXPECTED_REVISION -cnotmatch '^[0-9a-f]{40}$' -or $revision -cne $env:AEGIS_EXPECTED_REVISION -or $revision -cne $env:AEGIS_QUALIFICATION_REVISION) {
-            throw 'The selected workflow ref must equal the reviewed full commit SHA'
+          if ($LASTEXITCODE -ne 0 -or $revision -cne $env:AEGIS_QUALIFICATION_REVISION) {
+            throw 'The checkout must equal the selected qualification source'
+          }
+          if ($env:GITHUB_EVENT_NAME -ne 'pull_request') {
+            if ($env:AEGIS_EXPECTED_REVISION -cnotmatch '^[0-9a-f]{40}$' -or $revision -cne $env:AEGIS_EXPECTED_REVISION) {
+              throw 'An explicit reviewed full source SHA is required'
+            }
+            if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and $revision -cne $env:AEGIS_TRIGGER_REVISION) {
+              throw 'The selected manual workflow ref must equal the reviewed source SHA'
+            }
+            if ($env:GITHUB_EVENT_NAME -notin @('workflow_dispatch', 'push')) {
+              throw 'Reusable qualification permits only a reviewed push caller or direct manual invocation'
+            }
+          }
+          if ($env:AEGIS_CANDIDATE_MODEL -cnotin @('reference-tiny-en', 'whisper-turbo-q8') -or
+              $env:AEGIS_CANDIDATE_CPU_PROFILE -cnotin @('conservative', 'windows-dispatch')) {
+            throw 'Only the locked candidate model and CPU recipes are allowed'
+          }
+          if ($env:AEGIS_RETAIN_CANDIDATE -eq 'true') {
+            if ($env:GITHUB_EVENT_NAME -eq 'pull_request' -or $env:GITHUB_REPOSITORY -cne 'edithatogo/aegisworkbench' -or
+                $env:RUNNER_OS -ne 'Windows' -or $env:AEGIS_RUNNER_ENVIRONMENT -ne 'github-hosted') {
+              throw 'Candidate retention requires an explicit invocation on the hosted Windows runner'
+            }
+          } elseif ($env:AEGIS_CANDIDATE_MODEL -cne 'reference-tiny-en' -or $env:AEGIS_CANDIDATE_CPU_PROFILE -cne 'conservative') {
+            throw 'Non-default recipes require explicit Windows candidate retention'
           }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -92,10 +151,22 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Cannot create qualification scratch' }
           "DICTATION_SCRATCH=$scratch" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "TMPDIR=$scratch" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          @{ application_revision=$env:AEGIS_QUALIFICATION_REVISION; trigger_revision=$env:AEGIS_TRIGGER_REVISION;
+             event=$env:GITHUB_EVENT_NAME; workflow_ref=$env:GITHUB_WORKFLOW_REF; workflow_sha=$env:GITHUB_WORKFLOW_SHA;
+             run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT;
+             checked_out_workflow_sha256=(Get-FileHash .github/workflows/dictation-qualification.yml -Algorithm SHA256).Hash.ToLowerInvariant();
+             retain_windows_candidate=($env:AEGIS_RETAIN_CANDIDATE -eq 'true');
+             model=$env:AEGIS_CANDIDATE_MODEL; cpu_profile=$env:AEGIS_CANDIDATE_CPU_PROFILE } |
+            ConvertTo-Json | Set-Content "$scratch/source-binding.json" -Encoding utf8
       - name: Verify the shared qualification contract
         shell: pwsh
         run: |
           & $env:AEGIS_BUILD_PYTHON -I -B -m unittest discover -s tests -p test_qualify_dictation.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Standalone qualification contract failed' }
+          & $env:AEGIS_BUILD_PYTHON -I -B -m unittest discover -s tests -p test_qualify_dictation_workbench.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Paired Workbench qualification contract failed' }
+          & $env:AEGIS_BUILD_PYTHON -I -B -m unittest discover -s tests -p test_compare_dictation_cpu.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'CPU comparison contract failed' }
       - name: Verify the standard-user qualification contract
         shell: pwsh
         run: |
@@ -119,7 +190,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $inputs = & $env:AEGIS_BUILD_PYTHON -I -B scripts/fetch_portable_inputs.py --target native --destination "$env:DICTATION_SCRATCH/inputs" | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Pinned Python acquisition failed' }
-          $speech = & $env:AEGIS_BUILD_PYTHON -I -B modules/aegisarchive/portable/provision_transcribe.py --destination "$env:DICTATION_SCRATCH/speech" --jobs 2 | ConvertFrom-Json
+          $inputs | ConvertTo-Json -Depth 10 | Set-Content "$env:DICTATION_SCRATCH/runtime-inputs.json" -Encoding utf8
+          $speech = & $env:AEGIS_BUILD_PYTHON -I -B modules/aegisarchive/portable/provision_transcribe.py --destination "$env:DICTATION_SCRATCH/speech" --jobs 2 --model $env:AEGIS_CANDIDATE_MODEL --cpu-profile $env:AEGIS_CANDIDATE_CPU_PROFILE | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Pinned native ASR preparation failed' }
           $suffix = if ($inputs.target -eq 'windows-amd64') { 'zip' } else { 'tar.gz' }
           $licenceArgs = @()
@@ -132,10 +204,23 @@ jobs:
           "DICTATION_ARCHIVE=$env:DICTATION_SCRATCH/one.$suffix" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "DICTATION_ARCHIVE_SHA256=$($a.archive_sha256)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "DICTATION_MANIFEST_SHA256=$($a.manifest_sha256)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Locate existing native import inspection tooling for the Windows candidate
+        if: inputs.retain_windows_candidate && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          if (-not (Test-Path -LiteralPath $vswhere -PathType Leaf)) { throw 'Existing Visual Studio discovery tool is required' }
+          $installation = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or -not $installation) { throw 'Existing MSVC tool installation is required' }
+          $tools = @(Get-ChildItem -Path (Join-Path $installation 'VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe') -File | Sort-Object FullName -Descending)
+          if (-not $tools.Count) { throw 'Existing MSVC dumpbin is required' }
+          "DICTATION_DUMPBIN=$($tools[0].FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Exercise the relocated native launcher and sandboxed browser
         shell: pwsh
         run: |
-          & $env:AEGIS_BUILD_PYTHON -I -B scripts/qualify_dictation.py --archive "$env:DICTATION_ARCHIVE" --expect-archive $env:DICTATION_ARCHIVE_SHA256 --expect-manifest $env:DICTATION_MANIFEST_SHA256 --browser-channel chrome --output "$env:DICTATION_SCRATCH/qualification.json"
+          $nativeArgs = @()
+          if ($env:DICTATION_DUMPBIN) { $nativeArgs = @('--dumpbin', $env:DICTATION_DUMPBIN) }
+          & $env:AEGIS_BUILD_PYTHON -I -B scripts/qualify_dictation.py --archive "$env:DICTATION_ARCHIVE" --expect-archive $env:DICTATION_ARCHIVE_SHA256 --expect-manifest $env:DICTATION_MANIFEST_SHA256 --browser-channel chrome @nativeArgs --output "$env:DICTATION_SCRATCH/qualification.json"
           if ($LASTEXITCODE -ne 0) { throw 'Actual Dictate qualification failed' }
       - name: Qualify the Windows package as a standard user
         if: github.event_name == 'workflow_dispatch' && inputs.windows_standard_user && runner.os == 'Windows' && runner.environment == 'github-hosted'
@@ -151,15 +236,153 @@ jobs:
             -Package "$env:DICTATION_SCRATCH/one" `
             -Node (Get-Command node).Source `
             -BrowserChannel chrome
+      - name: Compare fresh conservative and dispatch recipes on this runner
+        if: inputs.retain_windows_candidate && inputs.candidate_cpu_profile == 'windows-dispatch'
+        shell: pwsh
+        run: |
+          $baseline = & $env:AEGIS_BUILD_PYTHON -I -B modules/aegisarchive/portable/provision_transcribe.py --destination "$env:DICTATION_SCRATCH/baseline" --model $env:AEGIS_CANDIDATE_MODEL --cpu-profile conservative --jobs 2 --cache "$env:DICTATION_SCRATCH/one/runtime/speech/transcribe/models" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Fresh conservative preparation failed' }
+          & $env:AEGIS_BUILD_PYTHON -I -B scripts/compare_dictation_cpu.py --package "$env:DICTATION_SCRATCH/one" --expect-package $env:DICTATION_MANIFEST_SHA256 --baseline-manifest $baseline.manifest --expect-baseline $baseline.sha256 --dumpbin $env:DICTATION_DUMPBIN --output "$env:DICTATION_SCRATCH/cpu-comparison.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Same-runner CPU comparison did not complete' }
+      - name: Build and qualify the matching Workbench core with shared speech assets
+        if: inputs.retain_windows_candidate
+        shell: pwsh
+        run: |
+          $inputs = Get-Content "$env:DICTATION_SCRATCH/runtime-inputs.json" -Raw | ConvertFrom-Json
+          $licenceArgs = @()
+          if ($inputs.licences) { $licenceArgs = @('--licences', $inputs.licences) }
+          $core = & $env:AEGIS_BUILD_PYTHON -I -B scripts/portable_bundle.py build --target windows-amd64 --python-archive $inputs.python_archive @licenceArgs --destination "$env:DICTATION_SCRATCH/workbench" --archive "$env:DICTATION_SCRATCH/workbench.zip" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Matching Workbench core build failed' }
+          $core | ConvertTo-Json -Depth 10 | Set-Content "$env:DICTATION_SCRATCH/workbench-build.json" -Encoding utf8
+          & $env:AEGIS_BUILD_PYTHON -I -B scripts/qualify_dictation_workbench.py --workbench-archive $core.archive --expect-workbench-archive $core.archive_sha256 --expect-workbench-manifest $core.manifest_sha256 --dictation-package "$env:DICTATION_SCRATCH/one" --expect-dictation-manifest $env:DICTATION_MANIFEST_SHA256 --expected-revision $env:AEGIS_QUALIFICATION_REVISION --output "$env:DICTATION_SCRATCH/workbench-qualification.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual Workbench shared-speech qualification failed' }
+      - name: Bind evaluation candidate files, notices and completed qualification
+        if: inputs.retain_windows_candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $qualification = Get-Content "$env:DICTATION_SCRATCH/qualification.json" -Raw | ConvertFrom-Json
+          $paired = Get-Content "$env:DICTATION_SCRATCH/workbench-qualification.json" -Raw | ConvertFrom-Json
+          $repeated = Get-Content "$env:DICTATION_SCRATCH/reproducibility.json" -Raw | ConvertFrom-Json
+          $core = Get-Content "$env:DICTATION_SCRATCH/workbench-build.json" -Raw | ConvertFrom-Json
+          $inputs = Get-Content "$env:DICTATION_SCRATCH/runtime-inputs.json" -Raw | ConvertFrom-Json
+          $speechPath = "$env:DICTATION_SCRATCH/one/runtime/speech/manifest.json"
+          $speechSha = (Get-FileHash $speechPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $speech = Get-Content $speechPath -Raw | ConvertFrom-Json
+          if ($qualification.status -ne 'passed' -or $paired.status -ne 'passed' -or -not $repeated.identical -or
+              $qualification.source_revision -cne $env:AEGIS_QUALIFICATION_REVISION -or $paired.source_revision -cne $env:AEGIS_QUALIFICATION_REVISION -or
+              $qualification.archive_sha256 -cne $env:DICTATION_ARCHIVE_SHA256 -or $qualification.manifest_sha256 -cne $env:DICTATION_MANIFEST_SHA256 -or
+              $paired.dictation_manifest_sha256 -cne $env:DICTATION_MANIFEST_SHA256 -or $paired.workbench_manifest_sha256 -cne $core.manifest_sha256 -or
+              $paired.workbench_archive_sha256 -cne $core.archive_sha256 -or $paired.asset_manifest_sha256 -cne $speechSha -or
+              $qualification.asset_manifest_sha256 -cne $speechSha -or $speech.provenance.model_preset -cne $env:AEGIS_CANDIDATE_MODEL -or
+              $speech.provenance.cpu_profile -cne $env:AEGIS_CANDIDATE_CPU_PROFILE -or -not $qualification.native_binary_dependencies.declared_import_names_accounted) {
+            throw 'Candidate evidence does not bind the selected packages and speech recipe'
+          }
+          $comparison = 'not_requested_conservative_profile'
+          if ($env:AEGIS_CANDIDATE_CPU_PROFILE -eq 'windows-dispatch') {
+            $observed = Get-Content "$env:DICTATION_SCRATCH/cpu-comparison.json" -Raw | ConvertFrom-Json
+            if ($observed.status -ne 'passed' -or $observed.source_revision -cne $env:AEGIS_QUALIFICATION_REVISION -or
+                $observed.package_manifest_sha256 -cne $env:DICTATION_MANIFEST_SHA256 -or $observed.candidate_manifest_sha256 -cne $speechSha) {
+              throw 'CPU comparison is missing or bound to a different candidate'
+            }
+            $comparison = 'completed_without_performance_threshold'
+          }
+          $runtimeZip = [IO.Compression.ZipFile]::OpenRead($inputs.python_archive)
+          try {
+            $entry = $runtimeZip.GetEntry('LICENSE.txt')
+            if (-not $entry) { throw 'Pinned Windows runtime licence is missing' }
+            $stream = $entry.Open()
+            try { $expectedLicence = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream)).ToLowerInvariant() }
+            finally { $stream.Dispose() }
+          } finally { $runtimeZip.Dispose() }
+          foreach ($package in @('one', 'workbench')) {
+            $licence = "$env:DICTATION_SCRATCH/$package/runtime/python/LICENSE.txt"
+            if ((Get-FileHash $licence -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expectedLicence) { throw 'Windows runtime licence bytes changed' }
+            $notice = Get-Content $licence -Raw
+            foreach ($required in @('Additional Conditions for this Windows binary build', 'Microsoft Distributable Code', 'Redistribution of the Windows binary build of the Python interpreter')) {
+              if (-not $notice.Contains($required)) { throw 'Windows binary notice terms are missing' }
+            }
+          }
+          & $env:AEGIS_BUILD_PYTHON -I -B scripts/dictation_bundle.py verify --package "$env:DICTATION_SCRATCH/one" --expect-manifest $env:DICTATION_MANIFEST_SHA256 | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Final Dictate inventory failed' }
+          & $env:AEGIS_BUILD_PYTHON -I -B scripts/portable_bundle.py verify --package "$env:DICTATION_SCRATCH/workbench" --expect-manifest $core.manifest_sha256 | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Final Workbench inventory failed' }
+          if ((Get-FileHash $env:DICTATION_ARCHIVE -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:DICTATION_ARCHIVE_SHA256 -or
+              (Get-FileHash $core.archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne $core.archive_sha256) {
+            throw 'Qualified candidate archive changed'
+          }
+          $delivery = Join-Path $env:DICTATION_SCRATCH 'candidate'
+          New-Item -ItemType Directory $delivery | Out-Null
+          Move-Item -LiteralPath $env:DICTATION_ARCHIVE -Destination "$delivery/dictate-windows.zip"
+          Move-Item -LiteralPath $core.archive -Destination "$delivery/workbench-windows.zip"
+          Copy-Item "$env:DICTATION_SCRATCH/one/manifest.json" "$delivery/dictate-manifest.json"
+          Copy-Item "$env:DICTATION_SCRATCH/workbench/manifest.json" "$delivery/workbench-manifest.json"
+          Copy-Item $speechPath "$delivery/speech-manifest.json"
+          foreach ($name in @('source-binding.json', 'qualification.json', 'reproducibility.json', 'workbench-qualification.json')) {
+            Copy-Item "$env:DICTATION_SCRATCH/$name" "$delivery/$name"
+          }
+          if ($env:AEGIS_CANDIDATE_CPU_PROFILE -eq 'windows-dispatch') { Copy-Item "$env:DICTATION_SCRATCH/cpu-comparison.json" "$delivery/cpu-comparison.json" }
+          @"
+          Aegis Windows software evaluation candidate
+
+          Source: $env:AEGIS_QUALIFICATION_REVISION
+          Speech recipe: $env:AEGIS_CANDIDATE_MODEL / $env:AEGIS_CANDIDATE_CPU_PROFILE
+          Speech manifest SHA256: $speechSha
+
+          Extract dictate-windows.zip into a new writable folder named dictate.
+          START_WINDOWS.cmd opens the standalone transcription-only interface.
+          Extract workbench-windows.zip separately into a folder named workbench.
+          To use the same speech payload from Workbench, open PowerShell in that folder:
+
+          .\aegis.cmd dictate --manifest "..\dictate\runtime\speech\manifest.json" --expect-manifest $speechSha serve
+
+          Open the printed local link. No second speech-model copy is needed.
+          Workbench contains the wider suite; the separate Dictate application has a strict transcription-only allowlist.
+          Keep both packages immutable; save recordings and exports elsewhere. Review every transcript.
+          Windows runtime notices, including Microsoft Distributable Code terms, are preserved under runtime/python/LICENSE.txt.
+          These are hosted software checks using public/synthetic fixtures, not managed-device, microphone or clinical acceptance.
+          G2 remains open. This artifact is not a release and has no publisher signature. It expires after seven days.
+          "@ | Set-Content "$delivery/READ-ME-FIRST.txt" -Encoding utf8
+          $files = @{}
+          Get-ChildItem -LiteralPath $delivery -File | ForEach-Object {
+            $files[$_.Name] = @{sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(); bytes=$_.Length}
+          }
+          @{ schema_version=1; status='software_candidate'; source_revision=$env:AEGIS_QUALIFICATION_REVISION;
+             trigger_revision=$env:AEGIS_TRIGGER_REVISION; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT;
+             model=$env:AEGIS_CANDIDATE_MODEL; cpu_profile=$env:AEGIS_CANDIDATE_CPU_PROFILE;
+             shared_speech_manifest_sha256=$speechSha; files=$files; cpu_comparison=$comparison;
+             windows_runtime_licence=@{path='runtime/python/LICENSE.txt'; sha256=$expectedLicence; pinned_archive_bytes_preserved=$true; microsoft_notice_present=$true};
+             physical_microphone='not_tested'; managed_device_policy='not_tested'; domain_accuracy='not_evaluated';
+             publisher_signature='not_supplied'; release_qualified=$false; g2='open' } |
+            ConvertTo-Json -Depth 12 | Set-Content "$delivery/candidate.json" -Encoding utf8
+      - name: Retain the qualified paired Windows evaluation candidate
+        if: success() && inputs.retain_windows_candidate && runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dictation-windows-candidate-${{ env.AEGIS_QUALIFICATION_REVISION }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.DICTATION_SCRATCH }}/candidate/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
       - name: Retain qualification receipts and native build diagnostics
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: dictation-${{ runner.os }}-${{ github.event.pull_request.head.sha || github.sha }}
+          name: dictation-${{ runner.os }}-${{ env.AEGIS_QUALIFICATION_REVISION }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            ${{ env.DICTATION_SCRATCH }}/source-binding.json
             ${{ env.DICTATION_SCRATCH }}/qualification.json
             ${{ env.DICTATION_SCRATCH }}/reproducibility.json
             ${{ env.DICTATION_SCRATCH }}/speech-build.log
+            ${{ env.DICTATION_SCRATCH }}/speech/transcribe-assets.json
+            ${{ env.DICTATION_SCRATCH }}/baseline-build.log
+            ${{ env.DICTATION_SCRATCH }}/baseline/transcribe-assets.json
+            ${{ env.DICTATION_SCRATCH }}/cpu-comparison.json
+            ${{ env.DICTATION_SCRATCH }}/workbench-build.json
+            ${{ env.DICTATION_SCRATCH }}/workbench-qualification.json
+            ${{ env.DICTATION_SCRATCH }}/one/manifest.json
+            ${{ env.DICTATION_SCRATCH }}/workbench/manifest.json
+            ${{ env.DICTATION_SCRATCH }}/candidate/candidate.json
             ${{ runner.temp }}/aegis-dictation-windows-standard-user.json
             ${{ runner.temp }}/aegis-dictation-windows-qualification.json
             ${{ runner.temp }}/aegis-dictation-windows-standard-user-failure.json

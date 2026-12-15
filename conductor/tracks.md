@@ -14,3 +14,7 @@ for outstanding release checks.
 - [ ] **Track: Dictation deployment acceptance**
   *Link: [Workbench-owned G2 track](./tracks/dictation_deployment_acceptance_20261215/index.md)*
   *Status: Blocked pending actual Windows/macOS managed-device/microphone evidence, representative licensed documentation audio and specialist adjudication. Hosted software qualification does not satisfy G2.*
+
+- [~] **Track: Dictation acceptance preparation**
+  *Link: [Bounded evidence and candidate preparation](./tracks/dictation_acceptance_preparation_20261215/index.md)*
+  *Status: In progress — attended evidence downloads, Windows latency diagnosis and matching evaluation packages. Original G2 remains unchanged.*

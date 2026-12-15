@@ -63,7 +63,7 @@ class DictationDistribution(unittest.TestCase):
             path = destination / 'application' / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('fictional source fixture\n', encoding='utf-8')
-        runtime = destination / 'runtime' / 'python' / 'bin' / 'python3'
+        runtime = destination / 'runtime' / 'python' / ('python.exe' if target == 'windows-amd64' else 'bin/python3')
         runtime.parent.mkdir(parents=True)
         runtime.write_bytes(b'fictional interpreter, never launched')
         record = {'schema_version': 1, 'format': 'aegis-workbench-portable/1',
@@ -72,13 +72,75 @@ class DictationDistribution(unittest.TestCase):
         (destination / 'manifest.json').write_text(json.dumps(record), encoding='utf-8')
         return {'ok': True}
 
-    def build(self, destination=None):
+    def build(self, destination=None, target='linux-x86_64'):
         destination = destination or self.root / 'package'
         with patch.object(builder.portable, 'build_package', side_effect=self.core_fixture) as existing:
-            result = builder.build_package('linux-x86_64', 'runtime-input', 'licence-input', self.assets,
+            result = builder.build_package(target, 'runtime-input', 'licence-input', self.assets,
                                            self.expected, destination)
         self.assertEqual(existing.call_count, 1)
         return destination, result
+
+    def windows_dispatch_fixture(self):
+        old = 'transcribe/bin/transcribe-cli'
+        new = old + '.exe'
+        (self.provider_root / old).rename(self.provider_root / new)
+        self.files[new] = self.files.pop(old)
+        self.manifest['assets']['transcribe']['path'] = new
+        self.manifest['target'] = 'windows-amd64'
+        self.manifest['provenance'] = {'cpu_profile': 'windows-dispatch'}
+        for name in builder.transcribe_provider.WINDOWS_DISPATCH_DLLS:
+            relative = 'transcribe/bin/' + name
+            path = self.provider_root / relative
+            path.write_bytes(b'fictional native dependency, never loaded')
+            self.files[relative] = {'sha256': builder.portable.digest(path), 'bytes': path.stat().st_size}
+        self.reseal_provider()
+
+    def test_windows_dispatch_copies_only_complete_hash_bound_cpu_dependencies(self):
+        self.windows_dispatch_fixture()
+        package, result = self.build(target='windows-amd64')
+        self.assertEqual(result['cpu_profile'], 'windows-dispatch')
+        native = (package / builder.SPEECH_MANIFEST).parent / 'transcribe/bin'
+        self.assertEqual({path.name for path in native.iterdir()},
+                         set(builder.transcribe_provider.native_filenames('windows-amd64', 'windows-dispatch')))
+        for path in native.iterdir():
+            self.assertEqual(builder.portable.digest(path), self.files['transcribe/bin/' + path.name]['sha256'])
+        (native / 'ggml-cpu-x64.dll').write_bytes(b'altered dependency')
+        with self.assertRaises(ValueError):
+            builder.verify_package(package, result['manifest_sha256'])
+
+    def test_windows_dispatch_missing_baseline_or_extra_dll_is_refused_before_assembly(self):
+        self.windows_dispatch_fixture()
+        baseline = self.files.pop('transcribe/bin/ggml-cpu-x64.dll')
+        self.reseal_provider()
+        with patch.object(builder.portable, 'build_package') as existing:
+            with self.assertRaisesRegex(ValueError, 'native_inventory_missing'):
+                builder.build_package('windows-amd64', 'unused', 'unused', self.assets, self.expected,
+                                      self.root / 'missing')
+            existing.assert_not_called()
+        self.files['transcribe/bin/ggml-cpu-x64.dll'] = baseline
+        extra = self.provider_root / 'transcribe/bin/unreviewed.dll'
+        extra.write_bytes(b'unreviewed')
+        self.files['transcribe/bin/unreviewed.dll'] = {'sha256': builder.portable.digest(extra), 'bytes': 10}
+        self.reseal_provider()
+        with self.assertRaisesRegex(ValueError, 'extra_payload_forbidden'):
+            builder.speech_manifest(self.assets, self.expected, 'windows-amd64')
+
+    def test_dispatch_profile_cannot_be_omitted_or_used_for_another_platform(self):
+        self.windows_dispatch_fixture()
+        self.manifest.pop('provenance')
+        self.reseal_provider()
+        with self.assertRaisesRegex(ValueError, 'extra_payload_forbidden'):
+            builder.speech_manifest(self.assets, self.expected, 'windows-amd64')
+        self.manifest['provenance'] = {'cpu_profile': 'unknown'}
+        self.reseal_provider()
+        with self.assertRaisesRegex(ValueError, 'Unknown transcription CPU profile'):
+            builder.speech_manifest(self.assets, self.expected, 'windows-amd64')
+        self.manifest['provenance']['cpu_profile'] = 'windows-dispatch'
+        self.manifest['target'] = 'linux-x86_64'
+        self.manifest['assets']['transcribe']['path'] = 'transcribe/bin/transcribe-cli'
+        self.reseal_provider()
+        with self.assertRaisesRegex(ValueError, 'requires windows-amd64'):
+            builder.speech_manifest(self.assets, self.expected, 'linux-x86_64')
 
     def test_builder_rejects_previous_patch_before_reading_inputs(self):
         with patch.object(builder.sys, 'version_info', (3, 15, 2)):

@@ -1,0 +1,13 @@
+{
+  "track_id": "dictation_acceptance_preparation_20261215",
+  "type": "feature",
+  "status": "in_progress",
+  "created_at": "2026-12-15T11:31:13Z",
+  "updated_at": "2026-12-15T11:31:13Z",
+  "description": "Bounded recording-evidence, performance diagnosis and package delivery support for unchanged G2",
+  "repositories": ["."],
+  "dependencies": ["dictation_transcribe_20261215"],
+  "owners": ["Workbench", "Archive"],
+  "verification": {"status": "not_run", "commands": []},
+  "evidence_format": "legacy-ts-kind"
+}

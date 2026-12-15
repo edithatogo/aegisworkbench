@@ -19,6 +19,12 @@ existing implementation and does not authorise another speech subsystem.
   - **Done when**: the deployment owner has approved a concrete protocol and the
     required device/data access is available.
   - **Do not**: put audio, transcripts or private device details in Git.
+  - **Preparation completed, 15 December 2026**: the owner received a recording
+    and review packet with fictional practice cards, blank evidence/adjudication
+    worksheets, a proposed protocol and a hosted Windows standalone candidate.
+    [Identities and limits](preparation.json) are recorded separately. Owner
+    criteria, concrete intended devices and authorised representative inputs
+    remain outstanding, so T1 is not complete.
 - [ ] T2 Exercise the workflow on the actual managed devices and microphones. *(AC1)*
   - **Files**: this track's evidence; authorised external device receipts.
   - **Change**: Use the existing package and attended capture/import, review and
