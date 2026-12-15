@@ -21,6 +21,7 @@ integration, shared workflows and acceptance across the four modules.
 - [Tracks Directory](./tracks/)
 - [Workbench delivery roadmap](./plan.md)
 - [Beta acceptance ledger](./beta-readiness.md)
+- [Archived Workbench integration, 15 December 2026](./archive/workbench_integration_20261215/index.md)
 
 ## Module planning
 

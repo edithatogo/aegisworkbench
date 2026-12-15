@@ -273,7 +273,7 @@ read-only defaults and Forge review boundary; no autonomous repair or promotion.
 [Archive PR 145](https://github.com/edithatogo/aegisworkbench/pull/145)
 merged at `7d9c3c2`. [PR 146](https://github.com/edithatogo/aegisworkbench/pull/146)
 brought the six Workbench branches into main at `c6a4a56`.
-The [integration review](./tracks/workbench_integration_20261215/review.md)
+The [integration review](./archive/workbench_integration_20261215/review.md)
 and [verification record](./verification.md) distinguish those hosted checks
 from the subsequent local Archive recovery fix.
 
