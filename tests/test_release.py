@@ -1,5 +1,6 @@
 import importlib.util
 import re
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -31,11 +32,14 @@ class ReproducibleRelease(unittest.TestCase):
                 builder.export(ROOT, exported, revision)
                 archive = exported / 'modules/aegisarchive' if revision == 'HEAD' else exported
                 records = archive / 'conductor'
-                self.assertTrue((archive / 'LICENSE').is_file())
-                for kind in ('plan', 'notice'):
-                    name = f'tracks/dictation_transcribe_20261215/ci-evaluation-{kind}.json'
-                    self.assertEqual((records / name).read_bytes(),
-                                     (ROOT / 'modules/aegisarchive/conductor' / name).read_bytes())
+                # Compare with Git blobs so CRLF conversion in both the checkout
+                # and the download cannot conceal a changed digest.
+                track = 'conductor/tracks/dictation_transcribe_20261215'
+                for name in ('LICENSE', 'portable/transcribe-lock.json',
+                             f'{track}/ci-evaluation-plan.json', f'{track}/ci-evaluation-notice.json'):
+                    expected = subprocess.check_output(
+                        ['git', 'show', f'HEAD:modules/aegisarchive/{name}'], cwd=ROOT)
+                    self.assertEqual((archive / name).read_bytes(), expected, name)
                 self.assertFalse((records / 'tracks/consolidation_cli_parity_20261129/evidence.jsonl').exists())
                 for path in exported.rglob('*'):
                     relative = path.relative_to(exported)

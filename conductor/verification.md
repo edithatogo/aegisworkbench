@@ -1161,3 +1161,10 @@ Motion's optional Rust4PM bridge still pulls in chrono 0.4.46 through
 process_mining 0.7.1. [RustSec](https://github.com/RustSec/advisory-db/blob/main/crates/chrono/RUSTSEC-2026-0543.md)
 reports no patched version. Keep the provider blocked and retain its lock
 for audit. This review grants no alert waiver or release approval.
+
+The [Windows acceptance run](https://github.com/edithatogo/aegisworkbench/actions/runs/49537860128/job/152518847867)
+caught changed line endings in the standalone Archive export. With
+`core.autocrlf=true`, the subtree missed the parent rules for the evaluation
+plan, notice and runtime lock. The Archive licence also changed in both
+exports. Pin LF in Archive itself and compare all four files in both exports
+with their committed Git blobs, independently of checkout line endings.

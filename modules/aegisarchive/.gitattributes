@@ -4,3 +4,10 @@
 /conductor/archive/portable_intelligence_suite/native-evidence export-ignore
 /conductor/tracks/consolidation_cli_parity_20261129/evidence.jsonl export-ignore
 /conductor/tracks/workflow_reconciliation_20261127/evidence.jsonl export-ignore
+
+# A standalone git archive of this subtree cannot see the parent attributes.
+# Preserve the licence and frozen evaluation inputs on Windows as well.
+/LICENSE text eol=lf
+/portable/transcribe-lock.json text eol=lf
+/conductor/tracks/dictation_transcribe_20261215/ci-evaluation-plan.json text eol=lf
+/conductor/tracks/dictation_transcribe_20261215/ci-evaluation-notice.json text eol=lf
