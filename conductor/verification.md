@@ -819,3 +819,44 @@ out at 30 seconds on two hosted runs. A local test that refuses reverse DNS
 reproduced a lookup during HTTPServer binding. Workbench now uses the
 Archive station's numeric loopback binding pattern. The original deadline,
 token, Host, Origin and parity checks remain in force.
+
+### Final receiving results for PRs 145 and 146 on 15 December
+
+Both merge trees matched their tested PR heads. Each PR passed all 14
+required checks. Three additional jobs skipped by condition on each PR
+were the foundation probe, Windows standard-user browser and model test,
+and supply-chain evidence. The post-merge counts below are workflow runs.
+
+| PR | Tested head | Merge on main | PR checks passed | Successful runs after merge |
+| --- | --- | --- | ---: | ---: |
+| [145](https://github.com/edithatogo/aegisworkbench/pull/145) | `c7862a7` | `7d9c3c2` | 35 | 15 of 15 |
+| [146](https://github.com/edithatogo/aegisworkbench/pull/146) | `5e272b18cfc443f034356e78f88deb87d8dffbe4` | `c6a4a563287274d51e868e905fc98005ee3ce830` | 38 | 13 of 13 |
+
+The receiving tree is `9b3a70127acf698731d7b0a98bd9557380221a6f`.
+Git ancestry checks covered the Conductor repair `4fa24ea`, Archive `c7862a7`, Knowledge `76c99e7`,
+local intelligence `1d7252d`, Motion `f0a8d58`, Forge `9d7e6d4`,
+continuous improvement `25f7a18` and distribution `21a4e83`. All eight
+commits are ancestors of the receiving merge.
+
+The combined [module checks](https://github.com/edithatogo/aegisworkbench/actions/runs/49436823533)
+and [browser checks](https://github.com/edithatogo/aegisworkbench/actions/runs/49436823549)
+passed. The [security job](https://github.com/edithatogo/aegisworkbench/actions/runs/49436824720/job/152175841299)
+matched all 18 reviewed findings across 118 targets with zero blockers.
+For rollback, the preceding revisions were `7d9c3c2` before #146 and
+`5284e42` before #145. Keep each revision with its matching workflow pin.
+
+### Local integration after the Archive recovery fix
+
+At `3f0f7f0a60b44b9620983a6e38fc72233200de1c`, Python 3.15.3 on macOS
+ARM64 verified all four module trees with `workbench.py verify`.
+`python -B -m unittest discover -s tests -v` ran 67 tests. Of these, 66
+passed and the Windows batch launcher required a Windows interpreter.
+Three focused Node tests passed for malformed recovery requests, quick
+targets and client protection. The [Archive review](../modules/aegisarchive/conductor/archive/archive_console_parity_20261208/review.md)
+covers the correction in `6864892` and its regression test.
+
+The security policy reported `scope_changed` for `3f0f7f0`. It counted all
+18 locations as blocking because the source fingerprint changed. A new
+review of the exact source and fresh hosted checks are required before
+merging that follow-up. The [receiving plan](../modules/aegisarchive/conductor/tracks/consolidation_cli_parity_20261129/plan.md)
+retains the device and provider requirements.
