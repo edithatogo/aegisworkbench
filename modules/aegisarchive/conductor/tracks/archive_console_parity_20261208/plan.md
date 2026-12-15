@@ -33,3 +33,10 @@
   - **Done when**: The committed module tree and root synthetic acceptance pass; evidence identifies the tested tree and preserves the separate native and hosted gates.
   - **Do not**: Treat synthetic results as target-device qualification.
   - **Evidence**: Clean checkout `3821b578825fa4ef09e8cdfb76a6890d55ec262a`, Archive tree `f71ed9dbd00ea6f594c5d7555c6c96089e3cb017`: `workbench.py verify` reported `ok: true` and all 32 root synthetic tests passed on CPython 3.15.2. The completion commit changes Conductor records only. The implementation rollback base is `4fa24ea87fecb3e65379207f864ff02bd06bbafd`; retain the recorded evidence when preparing a revert.
+
+## Phase: Review Fixes
+
+- [x] Task: Apply review suggestions 86a0106
+  - The [review](review.md) covers T1 to T4 at `c6a4a56`. The original implementation spans `4fa24ea..d773d25`.
+  - Receiving task T2m fixed partial checkpoint and null route handling in `6864892`. The installed console, recovery and export tests passed. The corrected action map links the full GUI inventory.
+  - Workbench verified `9e46102` on Python 3.15.3. The later changes are confined to Conductor. The [receiving contract](../../tracks/consolidation_cli_parity_20261129/plan.md) retains G3 and a fresh source review is required before integration.
