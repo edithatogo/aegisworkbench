@@ -29,7 +29,7 @@
     qualification need is recorded without overstating device compatibility.
   - **Do not**: rerun or change the archived clinical diagnostic or silently
     replace the portable CPU baseline with a machine-specific build.
-- [ ] T3 Deliver matching evaluation packages using the existing workflow. *(AC3)*
+- [~] T3 Deliver matching evaluation packages using the existing workflow. *(AC3)*
   - **Files**: `.github/workflows/dictation-qualification.yml`; existing package
     qualification helpers and focused tests if required; `docs/DICTATION_DISTRIBUTION.md`;
     this track's delivery records.
@@ -41,9 +41,12 @@
   - **Done when**: the exact evaluation artifacts and limitations are available
     for the owner's session with no new speech implementation.
   - **Do not**: publish a release, duplicate the model or imply managed-device acceptance.
-- [ ] T4 Review, receive and reconcile the G2 handoff. *(AC4)*
+- [~] T4 Review, receive and reconcile the G2 handoff. *(AC4)*
   - **Files**: this track and the G2 track records, root registry/verification,
-    affected consumer documentation and external session-pack addendum.
+    affected consumer documentation and external session-pack addendum;
+    `.github/workflows/workbench-remaining-qualification.yml` for the exact
+    reviewed shared-helper source hash consumed by its existing benchmark;
+    `.github/workflows/opengrep-qodana.yml` for the supported finite scan budget.
   - **Change**: Apply independent findings, integrate only after applicable
     checks, record exact evidence and keep deployment requirements unchanged.
   - **Verify**: Review diff and receipts against AC1–AC4 and G2 verbatim; check

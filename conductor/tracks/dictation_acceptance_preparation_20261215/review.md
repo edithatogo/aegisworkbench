@@ -2,8 +2,9 @@
 
 ## Review state
 
-This records local review of the uncommitted preparation changes based on
-received source `069f2e6c047d255719e4b4112df511a608f8da1d`. The integrator must add
+This records review of preparation changes based on received source
+`069f2e6c047d255719e4b4112df511a608f8da1d`, first published as
+`d28a76115657f75fff59216f902a1329c5766cb4` in PR #152. The integrator must add
 the final committed source and hosted evidence before treating this as a
 received result. Native Windows builds, actual rendered-browser qualification
 and the CPU comparison are pending. G2 remains unchanged and unverified.
@@ -104,7 +105,58 @@ absence of cache control. No code blocker was found in this review.
 ## Remaining verification
 
 The protocol and receipt now state the preceding candidate execution and cache limits.
-Broader Archive/root checks, final source binding,
-hosted native/browser results and receiving review remain pending.
+Final source binding, corrected hosted native/browser results, the CPU
+comparison and receiving review remain pending.
 The deployment track retains its attended device, physical-microphone and
 representative-documentation acceptance requirements.
+
+## First hosted review and corrections
+
+The clean first-published tree passed the root acceptance command: 191 tests,
+one existing optional skip. Its prior dirty-checkout failure is preserved.
+The Archive and root source checks do not establish a native device result.
+
+Run `49532149214` retained three platform failures. Native builds, identical
+assemblies, real CLI transcription and ten browser checks passed; the last
+`synthetic_microphone` check failed on Linux, macOS and Windows. The qualifier
+correctly refused these incomplete browser receipts. The new harness-only
+playback Blob fetch was replaced by an ordinary download and an actual-byte
+hash comparison under the unchanged CSP. The original privacy-safe failure
+category does not recover the exact exception, so the Blob-fetch explanation
+is an inference. All eleven checks and actual/synthetic ASR counts remain
+required. Syntax and targeted contract tests pass; corrected hosted execution
+remains required.
+
+Run `49532149095`, job `152498964601`, stopped at a stale exact source hash
+before model acquisition or inference. The shared process helper changed only
+to fix the bounded ASR backend mask to CPU; the benchmark uses its unchanged
+unbounded invocation branch. The workflow now binds the reviewed helper SHA-256
+`534c10a2a0e2d12270afb82450abdfb1ea6fd551a2690c5f1eddcfe81141f72a`.
+The model pins, benchmark source, cases, settings, assertions and hash checks
+are unchanged. This repair requires its own successful hosted run.
+
+Run `49532149085` failed its strict supplemental scanner receipt. The hosted
+wrapper discarded the nested report. An isolated reproduction on exact source
+`d28a76115657f75fff59216f902a1329c5766cb4`, the same pinned OpenGrep 2.1.0 and
+central action source reproduced exit 2: one rule/file timeout on unchanged
+`modules/aegisarchive/tests/js/archive_console.test.js`. This identifies a
+reproduced cause, not the unavailable original hosted nested diagnostic.
+
+The pinned scanner documents `OPENGREP_TIMEOUT` and a five-second default.
+One complete comparison run with only `OPENGREP_TIMEOUT=30` passed the unchanged
+central receipt validator: all 114 rules loaded, all 62 JS/TS targets scanned,
+zero analysis errors and the same 22 advisory findings. The consumer workflow
+now sets that finite per-rule/file budget. Strictness, rule/source coverage,
+timeout-count threshold, one scanner worker and the 600-second profile process
+bound remain unchanged. No finding is suppressed and no rule is edited.
+Hosted execution must still verify this consumer configuration. Scheduling and
+cache variation are uncontrolled; the successful follow-up measured that rule
+at 2.205 seconds, so it does not prove the larger budget alone caused success.
+
+The first retained turbo/dispatch candidate operation, run `49532471033`,
+failed before its browser check at `launcher_transcription` with exit 2.
+Its native build, two identical archives, CPU device probe and declared-import
+observations for all thirteen native images passed. No candidate was retained
+and no CPU comparison or Workbench dispatch ran. The original launcher wrapper
+does not preserve the nested cause; this failure is distinct from the ordinary
+browser harness failure and remains under investigation.

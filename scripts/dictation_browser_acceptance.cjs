@@ -279,10 +279,14 @@ async function main() {
     assert(await page.locator('#audio').isVisible()); assert(await page.locator('#stop').isDisabled());
     const capturedWav = await downloaded(page, '#save-audio');
     assertPreparedWav(capturedWav.bytes);
-    const playbackHash = await page.locator('#audio').evaluate(async element => {
-      const data = await (await fetch(element.src)).arrayBuffer();
-      return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), value => value.toString(16).padStart(2, '0')).join('');
+    // Read the playback Blob through a download without expanding connect-src.
+    const playbackPending = page.waitForEvent('download');
+    await page.locator('#audio').evaluate(element => {
+      const link = document.createElement('a');
+      link.href = element.src; link.download = 'playback.wav'; link.click();
     });
+    const playbackDownload = await playbackPending;
+    const playbackHash = sha256(await fs.readFile(await playbackDownload.path()));
     assert.equal(sha256(capturedWav.bytes), playbackHash);
     assert.equal(capturedWav.name, 'dictation-recording-' + playbackHash.slice(0, 12) + '.wav');
     assert.equal(transcriptionRequests, 2);
