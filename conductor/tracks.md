@@ -3,9 +3,9 @@
 This registry records Workbench tracks. See the [delivery roadmap](./plan.md)
 for suite milestones and the [Conductor index](./index.md) for module plans.
 
-- [~] **Track: Process Intelligence**
+- [x] **Track: Process Intelligence**
   *Link: [./tracks/process_intelligence_20261215/index.md](./tracks/process_intelligence_20261215/index.md)*
-  *Status: Reviewing the Motion continuation and provider evidence.*
+  *Status: Local review complete. Outstanding qualifications remain in Motion.*
 
 - [~] **Track: Accessibility statement**
   *Link: [./tracks/accessibility_statement_20261129/index.md](./tracks/accessibility_statement_20261129/index.md)*

@@ -891,3 +891,15 @@ queries. The original model run remains specific to `9475525`. Hybrid search
 remains the default. Rebuild a selected collection's embedding index after
 the adapter update. The checkpoint rehearsal used synthetic providers and
 refused a changed journal prefix before issuing a new digest.
+
+## Process Intelligence, 15 December 2026
+
+The [review](./tracks/process_intelligence_20261215/review.md) records the
+fixes in `fd20044` on top of `e44be3f`. On clean `dbbd2c60aa482dedd690f2555ba946859964225b`
+the repository Python 3.15.3 interpreter passed `workbench.py verify` and
+the root `python -B -m unittest discover -s tests -v` suite. All 73 runnable
+tests passed, including the cross-module journey. The Windows command
+interpreter was unavailable on macOS ARM64, so one launcher test skipped.
+All 34 Motion tests passed. [Motion evidence](../modules/aegis-motion/conductor/verification.md)
+records the public baseline, fictional native checks, provider limitations
+and rollback. This local review does not qualify hosted or target devices.

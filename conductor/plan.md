@@ -82,7 +82,7 @@ Reuse decision: do not add another retrieval or event framework. Use SQLite FTS5
 - [x] Selected local ActivityWatch bounded read-only window (synthetic loopback server).
 - [x] Reviewed exact sequence comparison and descriptive variant/wait summaries.
 - [x] Parent maintenance reads Motion ledger health; selected Knowledge import indexes reference-comparison counts and hashes.
-- [ ] Actual Windows recorder and browser/UI semantic capture, native Rust4PM/Mailweft, labelled task inference, formal conformance/causal validation, Dapane/Kairos consumers. CES remains unresolved.
+- [~] Motion has fictional native checks and a reviewed handoff. Windows recording, browser capture, independent task labels, real provider and causal validation and process simulation remain open. CES remains unresolved.
 - [ ] Hosted publication and CI.
 
 No new runtime dependency or framework; no independent recorder service, graph database, mining engine or scheduler.
@@ -221,24 +221,20 @@ The first combined candidate `7c3e519045dda95a3e92ba99c518bba4f026675a` passed a
 - [ ] Qualify complete portable runtimes, accelerator resource use and the actual supported Windows and other target devices. The local Mac run does not establish those capabilities.
 - [x] [PR #146](https://github.com/edithatogo/aegisworkbench/pull/146) integrated the original implementation and its Knowledge ancestry at `c6a4a56`. The subsequent [local review](../modules/aegisarchive/conductor/archive/local_intelligence_20261209/review.md) covers the fixes in `5eb5caa`. Hosted checks for those fixes remain separate.
 
-## Motion process intelligence continuation — 9 December 2026
+## Process Intelligence, 15 December 2026
 
-The local Motion lane now contains bounded selected ActivityWatch polling, late
-observation reconciliation, caller-reviewed temporal candidates, a Rust4PM Petri-net
-alignment and selected XES/OCEL prototype, Dapane explicit-use valuation and a Kairos
-evidence handoff. Exact implementation and qualification details are in
-`modules/aegis-motion/conductor/verification.md`. The work is local to
-`codex/process-intelligence-20261209`, based on the preceding local Knowledge and
-intelligence changes; it has not been integrated or promoted.
+The original Motion continuation reached main through PR #146. The
+[local review](./tracks/process_intelligence_20261215/review.md) covers
+recording and late observations, review of temporal candidates, Petri-net
+alignment, XES and OCEL exchange, explicit costing and the Kairos handoff.
+The locked Rust4PM 0.7.1 bridge now passes the selected XML and SQLite
+roundtrips on macOS. The chrono warning and separate statistics provider
+review remain open.
 
-Native ActivityWatch and target-device acceptance, independently reviewed
-multi-person semantic task inference, full interchange coverage and a Kairos
-Motion-model adapter remain open. Rust4PM dependency advisories block promotion;
-lossy OCEL XML empty-string and SQLite boolean cases are refused. An isolated
-dependency-update candidate failed the OCEL escaped-text interoperability test;
-the bounded follow-up is in `modules/aegis-motion/conductor/rust4pm-security-repair-proposal.md`.
-Dapane's synthetic result does not validate real usage or prices, and
-Kairos's fixed scheduler smoke is not a domain simulation or causal evidence.
+The public boundary baseline matched 26 of 46 eligible changes from 116
+proposals. Retain human review. [Motion's acceptance map](../modules/aegis-motion/conductor/tracks.md)
+keeps native capture, independent multi-person labels, broader interchange,
+real valuation and process-model simulation open.
 
 ## Forge reviewed automation continuation — 9 December 2026
 
