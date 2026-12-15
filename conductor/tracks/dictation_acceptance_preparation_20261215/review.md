@@ -201,3 +201,39 @@ qualification and three comparison tests). YAML structure and whitespace checks
 passed. The previous benchmark and scanner repairs also passed their hosted
 checks at `61f49e3b795c830fdec12d270e109dfd77335169`; these are separate from
 the still-pending corrected dispatch operation.
+
+## Replacement export review — 15 December 2026
+
+The earlier pending statements describe their recorded stages. The corrected
+[operation 49536576316](https://github.com/edithatogo/aegisworkbench/actions/runs/49536576316)
+subsequently passed at `d7cf9ceeff5ed164d4ba7916fc7f0f3d17253cea`: standalone
+native execution, all 11 browser checks, declared imports in 13 native images,
+repeated assembly, actual Workbench transcription with shared speech assets,
+inventory checks and cleanup. Its conservative-then-dispatch pair measured
+265.740 and 18.800 seconds for the 11-second public fixture. These results remain
+bound to that source and their stated scope; G2 remains open.
+
+A later independent code and inventory review found a material delivery issue
+addressed by the separately owned [PR153](https://github.com/edithatogo/aegisworkbench/pull/153)
+at `c4d743eb9e0ba2422040773284bf893abae3154e`. The verified d7 Workbench manifest
+includes 43 files covered by that change's historical-evidence export exclusions.
+Their hashes match the retained Git blobs or exact Windows CRLF representation;
+19 contain the local-path pattern targeted by the export repair. The strict
+standalone Dictate allowlist contains none of those records. Both packages do
+contain Archive's licence with CRLF line endings rather than its canonical LF
+Git bytes. The runtime licence is a separate, unchanged input. The large
+candidate ZIP was not downloaded for this review; the content proof binds the
+independently verified diagnostic manifests to the retained source.
+
+The reviewed dependency is adopted locally with both histories preserved;
+this records neither PR153 receiving nor its check outcomes. The paired
+delivery must be replaced from the committed combined source. Existing d7
+passes and earlier failures remain historical evidence, and replacement checks
+and receiving remain pending. T3 and T4 are still in progress.
+
+The [prospective replacement note](replacement-candidate-protocol.md) retains
+the frozen comparison protocol and every existing workflow gate. One fresh
+mandatory pair will be recorded for the replacement source, separately from
+the original result, including any failure or slower measurement. There is no
+pooling, best-result selection, new threshold or archived clinical-diagnostic
+rerun. Original G2 requirements, packet and workbook remain unchanged.

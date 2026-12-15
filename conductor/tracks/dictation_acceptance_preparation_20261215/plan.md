@@ -36,12 +36,16 @@
 - [~] T3 Deliver matching evaluation packages using the existing workflow. *(AC3)*
   - **Files**: `.github/workflows/dictation-qualification.yml`; existing package
     qualification helpers and focused tests if required; `docs/DICTATION_DISTRIBUTION.md`;
-    this track's delivery records.
+    this track's delivery records and `replacement-candidate-protocol.md`.
   - **Change**: Add an explicit bounded candidate-retention mode and matching
     Workbench dispatch verification using the same external speech payload.
+    Integrate the reviewed PR153 export exclusions and Archive LF rules, then
+    replace the affected paired delivery from the committed combined source.
   - **Verify**: Existing package verifiers and native/browser checks, real
     Workbench dispatch, immutable inventories, pinned notices and source-bound
     success-only candidate artifacts; preserve failure diagnostics.
+    Keep the existing mandatory ordered pair for the replacement operation,
+    separately bound from run 49536576316; no pooling or best-result selection.
   - **Done when**: the exact evaluation artifacts and limitations are available
     for the owner's session with no new speech implementation.
   - **Do not**: publish a release, duplicate the model or imply managed-device acceptance.
@@ -53,6 +57,8 @@
     `.github/workflows/opengrep-qodana.yml` for the supported finite scan budget.
   - **Change**: Apply independent findings, integrate only after applicable
     checks, record exact evidence and keep deployment requirements unchanged.
+    Retain d7's software pass and earlier failures as historical evidence; mark
+    its paired delivery superseded when the corrected candidate is verified.
   - **Verify**: Review diff and receipts against AC1–AC4 and G2 verbatim; check
     receiving source and publication status. Retain archived baseline records.
   - **Done when**: completed engineering is accurately recorded and remaining

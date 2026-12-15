@@ -222,6 +222,20 @@ The sandbox stays enabled, and egress auditing is not a network-denial test.
 
 ### Prepare a paired Windows evaluation candidate
 
+The software pass at `d7cf9ceeff5ed164d4ba7916fc7f0f3d17253cea`,
+[run 49536576316](https://github.com/edithatogo/aegisworkbench/actions/runs/49536576316),
+remains historical evidence. Its full Workbench package includes 43 historical
+evidence files that the reviewed PR153 export fix excludes; the strict standalone
+Dictate allowlist contains none of those records. Both Windows packages also
+need Archive's licence preserved as canonical LF bytes. The paired delivery
+therefore requires replacement from the corrected source. The
+[replacement protocol](../conductor/tracks/dictation_acceptance_preparation_20261215/replacement-candidate-protocol.md)
+retains all existing checks, including one fresh mandatory ordered pair for that
+source. Keep the earlier and replacement results separate, without pooling,
+best-result selection or a new speed or accuracy threshold. The original packet,
+workbook and candidate evidence remain unchanged; replacement verification and
+receiving are pending. Neither operation satisfies G2.
+
 Enable `retain_windows_candidate` to retain software for an attended recording
 and review session. This selects only the Windows job. For example:
 

@@ -5,5 +5,5 @@ Status: in_progress. Archive parity and Workbench integration merged. T2 remains
 - [Specification](spec.md)
 - [Plan](plan.md)
 - [Metadata](metadata.json)
-- [Evidence](evidence.jsonl)
+- Evidence (Git only, `evidence.jsonl`)
 - [Action map and migration reconciliation](../../../docs/CONSOLIDATION_CLI_PARITY.md)

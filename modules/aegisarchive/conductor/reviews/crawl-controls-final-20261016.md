@@ -126,7 +126,7 @@ The browser run used the existing cached Playwright
 `1.63.0-alpha-2026-08-31`, Chromium `153.0.8010.12`, macOS arm64 and Python 3.11.6:
 
 ```sh
-NODE_PATH=/Users/doughnut/.npm/_npx/31e32ef8478fbf80/node_modules node /Users/doughnut/.npm/_npx/31e32ef8478fbf80/node_modules/playwright/cli.js test --config tests/browser/playwright.config.js tests/browser/capture.spec.js tests/browser/crawl_controls.spec.js tests/browser/crawl_startup.spec.js
+NODE_PATH=$HOME/.npm/_npx/31e32ef8478fbf80/node_modules node $HOME/.npm/_npx/31e32ef8478fbf80/node_modules/playwright/cli.js test --config tests/browser/playwright.config.js tests/browser/capture.spec.js tests/browser/crawl_controls.spec.js tests/browser/crawl_startup.spec.js
 ```
 
 The direct-browser loopback fixture grants network permission only in an
