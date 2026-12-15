@@ -1,0 +1,62 @@
+name: One-use Dictate standard-user dispatch
+on:
+  push:
+    branches: [ops/dictation-standard-user-once-20261215]
+    paths: [.github/workflows/dictation-dispatch-once.yml]
+permissions: {}
+concurrency:
+  group: ops-dictation-standard-user-once-20261215
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'edithatogo/aegisworkbench' &&
+      github.ref == 'refs/heads/ops/dictation-standard-user-once-20261215' &&
+      github.run_attempt == 1 &&
+      !github.event.deleted &&
+      !github.event.forced
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Verify the fixed target and submit once
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_HOST: github.com
+          GH_PROMPT_DISABLED: '1'
+          DISPATCH_REPOSITORY: edithatogo/aegisworkbench
+          DISPATCH_TARGET_REF: work/dictation-t6-actions-20261215
+          DISPATCH_TARGET_SHA: 14ed7a47b0451655f6ff58fe456cb66fc62ffa14
+          DISPATCH_BEFORE_SHA: ${{ github.event.before }}
+          DISPATCH_RUNNER: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          fail() { printf '%s\n' "::error::$1"; exit 1; }
+          [[ "$DISPATCH_RUNNER" == github-hosted ]] || fail 'Requires a GitHub-hosted runner.'
+          [[ "$DISPATCH_BEFORE_SHA" == "$DISPATCH_TARGET_SHA" ]] || fail 'Only the first push from the reviewed target is allowed.'
+          observed_target=$(timeout 30s gh api "repos/$DISPATCH_REPOSITORY/git/ref/heads/$DISPATCH_TARGET_REF" --jq '.object.sha')
+          [[ "$observed_target" == "$DISPATCH_TARGET_SHA" ]] || fail 'Target branch moved; no dispatch submitted.'
+          runs_endpoint="repos/$DISPATCH_REPOSITORY/actions/workflows/dictation-qualification.yml/runs?event=workflow_dispatch&head_sha=$DISPATCH_TARGET_SHA&per_page=100"
+          empty=$(timeout 30s gh api "$runs_endpoint" --jq '(.workflow_runs | type) == "array" and .total_count == 0 and (.workflow_runs | length) == 0')
+          [[ "$empty" == true ]] || fail 'An existing dispatch or incomplete response requires reconciliation; no new submission.'
+          # The sole write operation. Never retry a failed or ambiguous submission.
+          if ! timeout 45s gh workflow run dictation-qualification.yml --repo "$DISPATCH_REPOSITORY" --ref "$DISPATCH_TARGET_REF" -f "expected_revision=$DISPATCH_TARGET_SHA" -f windows_standard_user=true -f diagnostic_evaluation=false; then
+            fail 'Dispatch returned an error or timed out. Submission may be ambiguous; do not retry.'
+          fi
+          # Only read requests repeat while GitHub exposes the accepted event.
+          for observation in 1 2 3 4 5 6; do
+            accepted=$(timeout 15s gh api "$runs_endpoint" --jq 'if (.workflow_runs | type) != "array" then "ambiguous" elif .total_count == 0 and (.workflow_runs | length) == 0 then "none" elif .total_count == 1 and (.workflow_runs | length) == 1 then .workflow_runs[0] | "\(.id) \(.head_sha) \(.event) \(.head_branch)" else "ambiguous" end') || fail 'Acceptance read failed after submission; do not retry dispatch.'
+            if [[ "$accepted" == none ]]; then
+              sleep 5
+              continue
+            fi
+            read -r accepted_run accepted_sha accepted_event accepted_branch extra <<< "$accepted"
+            [[ "$accepted_run" =~ ^[0-9]+$ && "$accepted_sha" == "$DISPATCH_TARGET_SHA" && "$accepted_event" == workflow_dispatch && "$accepted_branch" == "$DISPATCH_TARGET_REF" && -z "$extra" ]] || fail 'Acceptance was ambiguous or did not match the fixed source and branch; do not retry dispatch.'
+            printf 'Accepted one workflow_dispatch: https://github.com/%s/actions/runs/%s\nSource: %s\nStandard-user qualification is pending the child run outcome.\n' "$DISPATCH_REPOSITORY" "$accepted_run" "$accepted_sha" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          done
+          fail 'No accepted run was observed within the bounded read window. Reconcile via API; do not resubmit.'
