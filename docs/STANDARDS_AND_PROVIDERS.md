@@ -24,7 +24,7 @@ CES remains an unresolved term from the request. The suite does not present a cu
 | --- | --- | --- |
 | [Mailweft](https://github.com/edithatogo/mailweft) | `a45d4a8cdbd9a52073cb3acac0ff015dcf420176`, Apache-2.0 | Optional exact-hash executable adapter for EML evidence to OCEL; no duplicate MIME/process model |
 | [Rust4PM](https://github.com/edithatogo/rust4pm) | `85179f2aa80ba0be2bc0855c6c21d771c58264c9`, MIT OR Apache-2.0 | Optional statistics CLI. Its original dependency review remains separate. |
-| [Rust4PM process_mining](https://crates.io/crates/process_mining/0.7.1) | 0.7.1, MIT OR Apache-2.0 | Motion alignment and exchange bridge. Fictional macOS checks only. The selected lock retains a chrono maintenance warning. |
+| [Rust4PM process_mining](https://crates.io/crates/process_mining/0.7.1) | 0.7.1, MIT OR Apache-2.0 | Motion alignment and exchange bridge. Fictional macOS checks only. The [offline build](../modules/aegis-motion/README.md) uses [sad-chrono 0.5.2](https://crates.io/crates/sad-chrono/0.5.2) (MIT OR Apache-2.0). Keep the original licences for the four patched dependency manifests. |
 | [Dapane](https://github.com/edithatogo/dapane) | `b6aa4fae15a2b87654f9eab779fda19d24772fb9`, Apache-2.0 | Optional observed-interval valuation downstream of qualified measurements |
 | [Kairos](https://github.com/edithatogo/kairos) | `5562bbfc2da9a0149c94de60ace847809ebc103a`, Apache-2.0 distribution | Optional simulation/counterfactual consumer, not a calendar service |
 | [LightRAG](https://github.com/HKUDS/LightRAG) | Candidate only; no admitted runtime pin | Evaluate for larger entity/community GraphRAG after local dependencies, ACL/deletion/citation and model-cost acceptance; current defaults are memory-bound |

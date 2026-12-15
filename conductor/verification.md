@@ -1192,3 +1192,19 @@ used a second route over the existing context guard. The guard now pauses
 the loopback API request itself, after blocking external destinations.
 The test still requires one request for two Enter presses and verifies
 focus while busy and on completion.
+
+## 16 December 2026 — Beta Scorecard dispositions
+
+Reviewed [the receiving revision](https://github.com/edithatogo/aegisworkbench/commit/c77546dbcb93562e9a92bbc2ce3dbd53a317d9f8)
+and the [Scorecard scan](https://github.com/edithatogo/aegisworkbench/actions/runs/49580358321).
+For this beta only, the owner accepts the residual branch protection and
+code review findings #1 and #13. Keep both alerts visible. The single-maintainer
+ruleset retains owner recovery and zero mandatory human approvals. It requires
+14 current checks and dismisses stale approvals. Independent read-only agent
+review remains separate from GitHub human approval. Reassess for another
+release or a change of maintainers.
+
+The [Motion verification](../modules/aegis-motion/conductor/verification.md)
+covers the local fix for #32. Confirm disposition on the default branch
+through a fresh Scorecard run. Track #15 through the OpenSSF project record.
+No passing badge, clinical acceptance or release approval is claimed.

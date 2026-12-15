@@ -286,8 +286,25 @@ macOS machine; the result does not qualify another machine or real mailbox.
 For selected completion traces, the optional `optional/rust4pm-bridge` is a
 small stdin/stdout adapter to the locked Rust4PM process_mining 0.7.1 crate.
 The separate r4pm statistics executable retains its own source pin.
-Build it with its committed Cargo lock, verify the resulting absolute executable
-and retain its SHA-256. The independent binary hash is required; a source pin
+Build the bridge outside the checkout with Python 3.15.3 and Cargo. Select
+the crates.io cache directory containing the four original archives listed in
+`prepare.py`. With an empty cache, first run `cargo info --registry crates-io`
+for each of `process_mining@0.7.1`, `rusqlite@0.41.1`, `schemars@1.2.3`
+and `serde_with@3.25.0` from outside the checkout. Use a new build directory.
+
+```sh
+python -I -B optional/rust4pm-bridge/prepare.py --crate-cache "$CRATE_CACHE" --output "$BUILD"
+cd "$BUILD"
+cargo fetch --locked  # omit on a fully provisioned offline builder
+cargo build --locked --offline
+```
+
+The preparer verifies original registry hashes, keeps source and licences intact
+and changes only the dependency declarations in copies of four manifests.
+This selects `sad-chrono` 0.5.2 for all four paths, including SQLite and
+serialization, without altering the registry cache. Keep the lockfile and
+preparer together. Verify the resulting executable in `target/debug` and
+retain its SHA-256. The independent binary hash is required; a source pin
 does not authenticate a binary. A reviewed reference contains an explicit
 reviewer, case IDs and an ordinary weighted Petri net in Rust4PM JSON form; see
 `fixtures/synthetic-petri-reference.json` for fictional data. Record the
@@ -335,9 +352,8 @@ not confine memory, child processes or external effects. Review and qualify the
 selected binary and reference before use. Full format coverage, authenticated
 provider build provenance and other target platforms remain open.
 
-**Deployment and real-data qualification remain open.** The selected lock now
-clears the three earlier RustSec vulnerabilities. The audit still flags
-unmaintained chrono. See the [verification record](conductor/verification.md)
+**Deployment and real-data qualification remain open.** The selected lock
+passed the recorded RustSec audit with unmaintained dependencies denied. See the [verification record](conductor/verification.md)
 for versions and scope. No broader Rust4PM workspace audit is implied.
 
 [Dapane](https://github.com/edithatogo/dapane) owns quotation and valuation.
