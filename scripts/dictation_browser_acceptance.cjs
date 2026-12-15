@@ -19,19 +19,21 @@ function argumentsFromCommandLine() {
   const {values} = parseArgs({options: {
     manifest: {type: 'string'}, 'expect-manifest': {type: 'string'}, audio: {type: 'string'},
     'expect-text': {type: 'string'}, python: {type: 'string'}, browser: {type: 'string'}, channel: {type: 'string'},
-    entrypoint: {type: 'string'}, receipt: {type: 'string'}, help: {type: 'boolean'}
+    entrypoint: {type: 'string'}, receipt: {type: 'string'}, 'launch-probe': {type: 'boolean'}, help: {type: 'boolean'}
   }});
   if (values.help) {
-    console.log('Usage: node scripts/dictation_browser_acceptance.cjs --manifest PATH --expect-manifest SHA256 --audio PUBLIC_OR_SYNTHETIC_WAV --expect-text LITERAL [--python EXECUTABLE] [--browser EXECUTABLE | --channel CHANNEL] [--entrypoint DICTATE_PY] [--receipt NEW_EXTERNAL_JSON]\n' +
+    console.log('Usage: node scripts/dictation_browser_acceptance.cjs --manifest PATH --expect-manifest SHA256 --audio PUBLIC_OR_SYNTHETIC_WAV [--expect-text LITERAL] [--launch-probe] [--python EXECUTABLE] [--browser EXECUTABLE | --channel CHANNEL] [--entrypoint DICTATE_PY] [--receipt NEW_EXTERNAL_JSON]\n' +
       'Use only a non-sensitive speech fixture. Reuses the installed Playwright development dependency.\n' +
+      'The full workflow requires --expect-text. --launch-probe only opens and closes the browser; it starts no server, ASR or application UI.\n' +
       'Python defaults to AEGIS_TEST_PYTHON or python3 (python on Windows). Chromium uses its installed Playwright runtime unless --browser or --channel is supplied.\n' +
       'The channel defaults to AEGIS_BROWSER_CHANNEL when set; a channel and --browser are mutually exclusive.\n' +
       'A receipt contains counts and hashes only; downloads are read transiently, and no transcript or screenshot is retained.');
     return null;
   }
-  for (const name of ['manifest', 'expect-manifest', 'audio', 'expect-text']) {
+  for (const name of ['manifest', 'expect-manifest', 'audio']) {
     if (!values[name]) throw Error('required_argument_missing');
   }
+  if (!values['launch-probe'] && !values['expect-text']) throw Error('required_argument_missing');
   if (!/^[a-f0-9]{64}$/.test(values['expect-manifest'])) throw Error('invalid_manifest_digest');
   values.channel = values.channel || process.env.AEGIS_BROWSER_CHANNEL || undefined;
   if (values.browser && values.channel) throw Error('browser_and_channel_mutually_exclusive');
@@ -55,6 +57,10 @@ function ready(child) {
 
 function category(error) {
   const message = String(error?.message || '');
+  if (stage === 'browser_launch' && (/socket path too long|af_unix path too long/i.test(message)
+      || (/\b(?:socket|singleton)\b/i.test(message) && /\bENAMETOOLONG\b/.test(message)))) {
+    return 'browser_temporary_path_too_long';
+  }
   if (message.includes("Executable doesn't exist") || message.includes('executablePath')) return 'browser_runtime_unavailable';
   if (message.includes('sandbox') && stage === 'browser_launch') return 'browser_sandbox_unavailable';
   if (error?.code === 'MODULE_NOT_FOUND') return 'development_dependency_unavailable';
@@ -64,9 +70,17 @@ function category(error) {
   return 'acceptance_failed';
 }
 
+function launchOptions(args, audio) {
+  return {headless: true, chromiumSandbox: true, executablePath: args.browser || undefined,
+    channel: args.channel,
+    args: ['--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + audio]};
+}
+
 async function main() {
   const args = argumentsFromCommandLine();
   if (!args) return;
+  receipt.acceptance_scope = args['launch-probe'] ? 'browser_launch_only'
+    : 'public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy';
   if (args.receipt) {
     const candidate = path.resolve(args.receipt);
     const parent = await fs.realpath(path.dirname(candidate));
@@ -91,6 +105,19 @@ async function main() {
   let playwright;
   try { playwright = createRequire(path.join(root, 'modules', 'aegisarchive', 'package.json'))('playwright'); }
   catch (_) { playwright = require('playwright'); }
+  if (args['launch-probe']) {
+    stage = 'browser_launch';
+    const browser = await playwright.chromium.launch(launchOptions(args, audio));
+    try {
+      receipt.browser_version = browser.version();
+      receipt.checks.push('browser_launch');
+    } finally {
+      stage = 'browser_close';
+      await browser.close();
+    }
+    receipt.status = 'passed';
+    return;
+  }
   const python = args.python || process.env.AEGIS_TEST_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
   const child = spawn(python, ['-I', '-B', entrypoint, '--manifest', manifest,
     '--expect-manifest', args['expect-manifest'], 'serve'], {cwd: root, stdio: ['ignore', 'pipe', 'pipe']});
@@ -104,9 +131,7 @@ async function main() {
     assert.equal(address.pathname, '/'); assert.equal(address.search, ''); assert.match(address.hash, /^#[A-Za-z0-9_-]{43}$/);
     const origin = address.origin;
     stage = 'browser_launch';
-    browser = await playwright.chromium.launch({headless: true, chromiumSandbox: true,
-      executablePath: args.browser || undefined, channel: args.channel,
-      args: ['--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + audio]});
+    browser = await playwright.chromium.launch(launchOptions(args, audio));
     receipt.browser_version = browser.version();
     const context = await browser.newContext({viewport: {width: 1180, height: 1000}, serviceWorkers: 'block', acceptDownloads: true});
     await context.grantPermissions(['microphone'], {origin});
@@ -177,7 +202,6 @@ async function main() {
     receipt.checks.push('fake_microphone_explicit_start_stop_and_wav_prepare');
     await page.locator('#clear').click(); assert.equal(receipt.page_errors, 0); assert.equal(receipt.external_requests, 0);
     receipt.status = 'passed';
-    receipt.acceptance_scope = 'public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy';
   } finally {
     try { if (browser) await browser.close(); }
     finally {

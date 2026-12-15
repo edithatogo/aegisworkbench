@@ -77,7 +77,7 @@ jobs:
         run: |
           python -I -B scripts/qualify_dictation.py --archive "$env:DICTATION_ARCHIVE" --expect-archive $env:DICTATION_ARCHIVE_SHA256 --expect-manifest $env:DICTATION_MANIFEST_SHA256 --browser-channel chrome --output "$env:DICTATION_SCRATCH/qualification.json"
           if ($LASTEXITCODE -ne 0) { throw 'Actual Dictate qualification failed' }
-      - name: Retain content-free qualification receipts
+      - name: Retain qualification receipts and native build diagnostics
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -85,5 +85,6 @@ jobs:
           path: |
             ${{ env.DICTATION_SCRATCH }}/qualification.json
             ${{ env.DICTATION_SCRATCH }}/reproducibility.json
+            ${{ env.DICTATION_SCRATCH }}/speech-build.log
           if-no-files-found: error
           retention-days: 30

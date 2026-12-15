@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exercise a real portable Dictate archive with one pinned public recording."""
 import argparse
+from contextlib import nullcontext
 import importlib.util
 import json
 import os
@@ -34,6 +35,7 @@ FIXTURE = {
     'bytes': 352078,
 }
 REFERENCE_PHRASE = 'ask not what your country can do for you'
+BROWSER_ACCEPTANCE_SCOPE = 'public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy'
 
 
 def check_transcript(document, fixture_sha256, model_sha256):
@@ -65,6 +67,23 @@ def run(command, environment, stage, *, timeout=600, parse=True):
     if result.returncode:
         raise RuntimeError(stage + '_failed_exit_' + str(result.returncode))
     return json.loads(result.stdout) if parse else result.stdout
+
+
+def observe_browser(command, environment, output, *, launch_probe=False):
+    arguments = [*command, '--receipt', str(output)]
+    if launch_probe:
+        arguments.append('--launch-probe')
+    process = subprocess.run(arguments, env=environment, capture_output=True, text=True,
+                             timeout=120 if launch_probe else 900, check=False)
+    observation = json.loads(output.read_text(encoding='utf-8')) if output.is_file() else {}
+    return process.returncode, observation
+
+
+def browser_binding_matches(observation, manifest_sha256, scope):
+    return (isinstance(observation, dict) and observation.get('browser_sandbox') is True
+            and observation.get('fixture_sha256') == FIXTURE['sha256']
+            and observation.get('manifest_sha256') == manifest_sha256
+            and observation.get('acceptance_scope') == scope)
 
 
 def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
@@ -155,26 +174,47 @@ def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
                 raise ValueError('private_export_mode_failed')
             receipt['export_permissions'] = 'windows_acl_not_evaluated' if os.name == 'nt' else '0600'
             receipt['checks']['native_launcher_source_bound_unreviewed_transcription'] = True
-            stage = 'browser'
-            browser_receipt = scratch / 'browser-receipt.json'
             command = [node, str(ROOT / 'scripts/dictation_browser_acceptance.cjs'),
                        '--manifest', str(speech), '--expect-manifest', receipt['asset_manifest_sha256'],
                        '--audio', str(fixture), '--expect-text', REFERENCE_PHRASE,
                        '--python', str(python), '--entrypoint', str(package / 'application/dictate.py'),
-                       '--channel', browser_channel, '--receipt', str(browser_receipt)]
+                       '--channel', browser_channel]
             browser_environment = dict(os.environ, TMP=str(temp), TEMP=str(temp), TMPDIR=str(temp),
                                        PYTHONDONTWRITEBYTECODE='1')
-            browser_process = subprocess.run(command, env=browser_environment, capture_output=True,
-                                             text=True, timeout=900, check=False)
-            browser = json.loads(browser_receipt.read_text(encoding='utf-8')) if browser_receipt.is_file() else {}
-            # The runner emits only hashes, counts and fixed failure categories.
-            # Preserve this diagnostic on failure before temporary cleanup.
-            receipt['browser'] = browser
-            if (browser_process.returncode or browser.get('status') != 'passed' or browser.get('browser_sandbox') is not True
-                    or browser.get('fixture_sha256') != FIXTURE['sha256']
-                    or browser.get('manifest_sha256') != receipt['asset_manifest_sha256']):
-                raise ValueError('browser_receipt_unverified')
-            receipt['checks']['rendered_browser_import_review_export_and_synthetic_capture'] = True
+            linux = sys.platform.startswith('linux')
+            if linux:
+                # Preserve the original long-path launch observation before the
+                # full workflow. A probe does not execute the application or ASR.
+                stage = 'browser_launch_probe'
+                probe_code, probe = observe_browser(command, browser_environment,
+                    scratch / 'browser-launch-probe.json', launch_probe=True)
+                receipt['browser_launch_probe'] = probe
+                receipt['browser_launch_probe_exit_code'] = probe_code
+                receipt['browser_launch_probe_temp_path_bytes'] = len(os.fsencode(temp))
+                if (not browser_binding_matches(probe, receipt['asset_manifest_sha256'], 'browser_launch_only')
+                        or probe.get('status') not in ('passed', 'failed')
+                        or (probe['status'] == 'passed') != (probe_code == 0)):
+                    raise ValueError('browser_probe_receipt_unverified')
+            stage = 'browser'
+            directory = tempfile.TemporaryDirectory(prefix='ad-', dir='/tmp') if linux else nullcontext(str(temp))
+            with directory as selected:
+                browser_temp = Path(selected).resolve()
+                if linux and stat.S_IMODE(browser_temp.stat().st_mode) != 0o700:
+                    raise ValueError('private_browser_temp_mode_failed')
+                receipt['browser_temp_path_bytes'] = len(os.fsencode(browser_temp))
+                receipt['browser_temp_strategy'] = 'private_short_tmp' if linux else 'qualification_scratch'
+                browser_environment.update(TMP=str(browser_temp), TEMP=str(browser_temp), TMPDIR=str(browser_temp))
+                browser_code, browser = observe_browser(command, browser_environment, scratch / 'browser-receipt.json')
+                # Preserve fixed diagnostics before cleanup, including on failure.
+                receipt['browser'] = browser
+                receipt['browser_exit_code'] = browser_code
+                if (browser_code or not browser_binding_matches(browser, receipt['asset_manifest_sha256'], BROWSER_ACCEPTANCE_SCOPE)
+                        or browser.get('status') != 'passed'):
+                    raise ValueError('browser_receipt_unverified')
+                receipt['checks']['rendered_browser_import_review_export_and_synthetic_capture'] = True
+                stage = 'browser_temporary_cleanup'
+            if linux:
+                receipt['checks']['private_browser_temporary_directory_removed'] = True
             stage = 'post_run_inventory'
             after = bundle.verify_package(package, manifest_sha256)
             if after['manifest_sha256'] != before['manifest_sha256']:
