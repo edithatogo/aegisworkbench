@@ -562,6 +562,14 @@ def make_server(data,collections,*,archive_catalogues=(),session=None,queue=(),l
     import secrets
     import hmac
     from http.server import HTTPServer,BaseHTTPRequestHandler
+    from socketserver import TCPServer
+
+    class LoopbackServer(HTTPServer):
+        """Use the bound address directly, as in the Archive station."""
+        def server_bind(self):
+            TCPServer.server_bind(self)
+            self.server_name, self.server_port = self.server_address[:2]
+
     if type(port) is not int or not 0<=port<=65535:raise ValueError('invalid_port')
     portal_search = None
     if portal_query_param is not None:
@@ -603,5 +611,5 @@ def make_server(data,collections,*,archive_catalogues=(),session=None,queue=(),l
                 value=json.loads(self.rfile.read(n));result=action(value);self.json_response(200,result)
             except (ValueError,KeyError,TypeError,OSError,RuntimeError) as error:
                 self.json_response(400,{'error':type(error).__name__,'detail':str(error)[:160] if isinstance(error,ValueError) else 'request refused'})
-    server=HTTPServer(('127.0.0.1',port),Handler);server.token=secrets.token_urlsafe(32);server.host='127.0.0.1:'+str(server.server_port)
+    server=LoopbackServer(('127.0.0.1',port),Handler);server.token=secrets.token_urlsafe(32);server.host='127.0.0.1:'+str(server.server_port)
     return server

@@ -811,3 +811,10 @@ The neural job rejected the pre-integration adapter hashes. Both reviewed
 source pins now match the accumulated code. The independent model lock
 and benchmark expectations are unchanged. Use the final PR checks for
 the result at the reviewed source and workflow pin.
+
+Windows passed the complete module job at `d9ba194`, and the pinned neural
+benchmark and three portable jobs passed. The macOS first-run server timed
+out at 30 seconds on two hosted runs. A local test that refuses reverse DNS
+reproduced a lookup during HTTPServer binding. Workbench now uses the
+Archive station's numeric loopback binding pattern. The original deadline,
+token, Host, Origin and parity checks remain in force.

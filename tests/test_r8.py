@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('r8',ROOT/'extensions.py')
@@ -22,6 +23,13 @@ class R8(unittest.TestCase):
             batch={'schema_version':1,'source':'fixture','observed_at':'2026-01-01T00:00:00Z','cursor_before':None,'cursor_after':None,'records':records,'tombstones':list(removed)}
             batch['batch_id']=w.canonical_hash(batch);c.ingest(batch)
         finally:c.close()
+
+    def test_loopback_startup_does_not_require_reverse_dns(self):
+        with patch('socket.getfqdn', side_effect=AssertionError('reverse DNS consulted')), \
+                r8.make_server(self.data, [], session='manual') as server:
+            self.assertEqual(server.server_name, '127.0.0.1')
+            self.assertGreater(server.server_port, 0)
+            self.assertEqual(server.host, '127.0.0.1:' + str(server.server_port))
 
     def test_grounded_evidence_and_reviewed_links(self):
         a={'id':'a','kind':'file','uri':'urn:fixture:a','title':'Water report','text':'Water use was observed. See urn:fixture:b.'}
