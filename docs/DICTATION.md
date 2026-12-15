@@ -173,6 +173,14 @@ assets, exact silence, timeouts, temporary cleanup, source binding, reversible
 formatting, HTTP controls, review/export state and non-agentic package contents.
 Only public and synthetic audio was used for this implementation.
 
+The [software receipt](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/qualification.json)
+records the tested source tree and its identical published tree, runtime and
+asset hashes, 103 root tests, 405 Archive Python tests, 19 station tests and 128
+JavaScript tests. It also records actual relocated Linux inference, identical
+repeated package builds and unchanged post-run inventory. Skips and unavailable
+browser/device evidence remain explicit; current hosted checks are on
+[PR 147](https://github.com/edithatogo/aegisworkbench/pull/147).
+
 The prepared real-browser runner is `scripts/dictation_browser_acceptance.cjs`;
 its `--help` lists explicit fixture, manifest, interpreter and browser inputs. It
 reuses the existing Playwright development dependency, keeps the browser sandbox

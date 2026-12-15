@@ -233,4 +233,4 @@
 
 - [~] **Track: Documentation transcription with transcribe.cpp**
   *Link: [./tracks/dictation_transcribe_20261215/index.md](./tracks/dictation_transcribe_20261215/index.md)*
-  *Status: In progress; standalone non-agentic scope authorised 15 December 2026.*
+  *Status: T1–T5 locally verified in PR 147; T6 awaits actual browser/device and representative accuracy evidence. No release claim.*

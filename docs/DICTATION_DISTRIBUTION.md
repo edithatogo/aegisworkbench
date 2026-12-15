@@ -112,3 +112,15 @@ native inference. Keep actual engine smoke tests, microphone/browser behavior,
 managed-device permissions, accent and domain accuracy, model licensing review,
 and release acceptance as separately recorded evidence. The builder never
 marks a candidate as released or clinically accepted.
+
+## Recorded Linux software qualification
+
+The [15 December receipt](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/qualification.json)
+records two identical 222,209,731-byte archives from the tested implementation
+tree, with SHA-256 `1dda5334f0a6a26f06bba41bce4c117d173bf7e492761e8f5b8c237036e7a5a7`.
+The actual archive was extracted to a path containing spaces. Its bundled
+Python 3.15.2 and launcher transcribed the public upstream reference recording,
+served authenticated status and page responses, and left all 1,853 inventory
+files unchanged. This test used the tiny English reference model. The native
+executable requires GLIBC 2.36. These results qualify this Linux software path;
+they do not qualify clinical accuracy, rendered browser behavior or other hosts.

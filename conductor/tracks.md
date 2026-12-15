@@ -13,4 +13,4 @@ for suite milestones and the [Conductor index](./index.md) for module plans.
 
 - [~] **Track: Non-agentic documentation dictation**
   *Link: [Archive-owned integration track](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/index.md)*
-  *Status: In progress. transcribe.cpp selected; documentation only; target-device and accuracy acceptance separate.*
+  *Status: T1–T5 locally verified in PR 147. T6 awaits rendered-browser, target-device and representative accuracy acceptance; track remains open.*

@@ -22,13 +22,13 @@ The owner's 15 December 2026 instruction accepts the previously discussed design
   - **Verify**: `python3.15 -B -m unittest discover -s tests -p 'test_dictation_*.py'`; standalone CLI help; browser syntax/interaction acceptance when available; expected exit 0.
   - **Done when**: authenticated HTTP refusal, content/size validation, review state and CLI handoff are verified.
   - **Do not**: add an agent, a dependency framework, a second database, generated clinical fields, auto-paste or EHR writes.
-- [ ] T4 Assemble the non-agentic portable profile. *(AC4)*
+- [x] T4 Assemble the non-agentic portable profile. *(AC4)*
   - **Files**: root `scripts/dictation_bundle.py`, `tests/test_dictation_bundle.py`, `docs/DICTATION_DISTRIBUTION.md`.
   - **Change**: Reuse the existing portable Python builder, select a strict application/runtime/ASR inventory, and ship explicit platform launchers. Preserve verified notices and provenance.
   - **Verify**: `python3.15 -B -m unittest discover -s tests -p 'test_dictation_bundle.py'`; repeated build/relocation check on available host; expected exit 0.
   - **Done when**: package has no generation/agent code and verifies relocated inventory; actual host outcomes separately recorded.
   - **Do not**: edit the active general distribution track or claim an untested platform.
-- [ ] T5 Review and record receiving integration. *(AC5)*
+- [x] T5 Review and record receiving integration. *(AC5)*
   - **Files**: root `README.md`, `docs/DICTATION.md`, `docs/ARCHITECTURE.md`, `conductor/plan.md`, `conductor/tracks.md`; Archive `conductor/backlog.md`, `conductor/tracks.md`, `conductor/lessons.md`; current track files.
   - **Change**: Document exact reuse, commands, limits and current evidence; reconcile previous broad scribe ideas with the transcription-only boundary; run relevant module/root acceptance and independent review; publish reviewable branch/PR.
   - **Verify**: Archive `python3.15 -B scripts/gate.py test` and `python3.15 -B scripts/gate.py leak`; root `python3.15 -B -m unittest discover -s tests`; `git diff --check`; expected exit 0, external failures recorded honestly.
@@ -36,7 +36,15 @@ The owner's 15 December 2026 instruction accepts the previously discussed design
   - **Do not**: release binaries, merge unrelated PRs, process private clinical audio or conceal pending device/quality gates.
 - [ ] T6 Qualify documentation accuracy and actual deployment devices. *(AC5, G2)*
   - **Files**: this track's evidence and private external qualified receipts only.
-  - **Change**: Evaluate representative authorised dictation, critical word/number/negation/variant errors, accents, corrections and microphone/OS policy on target machines.
+  - **Change**: Evaluate representative authorised dictation, critical word/number/negation/variant errors, accents, corrections, rendered-browser interactions and microphone/OS policy on target machines.
   - **Verify**: actual data and device receipts required; no synthetic substitute.
   - **Done when**: owner-approved quality and target-device criteria met.
   - **Do not**: claim completion using a public smoke recording or Linux-only tests.
+
+## Receiving status
+
+T1–T5 are implemented and locally verified in [PR 147](https://github.com/edithatogo/aegisworkbench/pull/147).
+Two actual Linux builds, relocated native inference and unchanged post-run inventory
+are recorded in [qualification.json](qualification.json). Hosted checks are tracked
+on the PR; publication is not a merge or release. T6 remains blocked on actual
+browser/device and representative accuracy evidence. Do not archive this track.
