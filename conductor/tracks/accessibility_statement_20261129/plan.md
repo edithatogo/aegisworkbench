@@ -9,3 +9,7 @@
 
 The [evidence log](./evidence.jsonl) preserves the original draft limitations.
 The published statement records accessibility conformance as unassessed.
+
+## Phase: Review Fixes
+
+- [x] Task: Apply review suggestions `c79dd54`
