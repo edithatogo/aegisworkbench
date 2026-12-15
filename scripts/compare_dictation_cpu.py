@@ -29,7 +29,10 @@ def require_comparable(baseline, candidate):
         raise ValueError('comparison_requires_conservative_and_windows_dispatch')
     if (baseline.get('engine') != candidate.get('engine') or baseline.get('model') != candidate.get('model')
             or baseline['assets']['transcription_model']['sha256'] != candidate['assets']['transcription_model']['sha256']):
-        raise ValueError('comparison_requires_identical_engine_source_and_model')
+        raise ValueError('comparison_requires_identical_upstream_source_and_model')
+    for profile, manifest in (('conservative', baseline), ('windows-dispatch', candidate)):
+        if manifest.get('provenance', {}).get('source_patches', []) != bundle.transcribe_provider.source_patch_records(profile):
+            raise ValueError('comparison_source_patch_mismatch')
 
 
 def measure(command, environment, output, model_sha256):
@@ -65,6 +68,7 @@ def compare(package, expected_package, baseline_manifest, expected_baseline, dum
                'managed_device_policy': 'not_evaluated', 'dedicated_warmup_and_cache_control': 'not_performed',
                'workflow_prior_execution': 'candidate_native_and_browser_qualification_precedes_pair',
                'statistical_generalisation': 'not_established',
+               'recipe_scope': 'same_upstream_pin_with_disclosed_dispatch_cli_initialization_patch',
                'script_sha256': bundle.portable.digest(__file__)}
     stage = 'inputs'
     try:
@@ -98,7 +102,8 @@ def compare(package, expected_package, baseline_manifest, expected_baseline, dum
             for profile, manifest_path, digest, manifest in (
                     ('conservative', baseline_manifest, expected_baseline, baseline),
                     ('windows-dispatch', speech, candidate_digest, candidate)):
-                attempt = {'cpu_profile': profile, 'status': 'failed', 'manifest_sha256': digest}
+                attempt = {'cpu_profile': profile, 'status': 'failed', 'manifest_sha256': digest,
+                           'source_patches': manifest.get('provenance', {}).get('source_patches', [])}
                 receipt['attempts'].append(attempt)
                 stage = profile + '_imports'
                 imports = qualification.observe_native_inventory(manifest_path, manifest, dumpbin, environment)

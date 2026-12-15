@@ -260,7 +260,17 @@ This check does not add Workbench capabilities to the standalone allowlist.
 
 For `windows-dispatch`, the provider prepares the upstream CPU backend variants
 and retains the baseline x64 variant. All native files have exact inventory
-entries. Existing MSVC tooling inspects the executable and each bundled DLL's
+entries. This recipe also applies one exact-source startup patch to the pinned
+CLI, calling the maintained backend initialization API before model use and
+checking its result. The upstream CLI's separate device-list command already
+initializes backends, but its ordinary transcription path omits the call needed
+by dynamic builds. The provider verifies original and patched file hashes and
+records the canonical patch hash in `provenance.source_patches`; packaging
+requires that exact declaration. The conservative recipe remains unpatched.
+The model and upstream source lock are unchanged. The candidate README and
+receipts distinguish the upstream base revision from this local build patch.
+
+Existing MSVC tooling inspects the executable and each bundled DLL's
 declared imports. The runner must account for those import names before the
 candidate can be retained; this is not proof of transitive dependency closure on
 another Windows installation. The backend probe reports one CPU device, without
@@ -270,7 +280,9 @@ The workflow also prepares a fresh conservative build with the identical model
 and runs `scripts/compare_dictation_cpu.py` on the same runner and packaged Python.
 It makes one conservative call followed by one dispatch call using the same
 public recording, English language, automatic timestamps, two threads and a
-300-second timeout. Timing includes the full packaged CLI, inventory checks and
+300-second timeout. The receipt discloses each recipe's source patches; this is
+a comparison of the two preparation recipes, not an isolated instruction-set
+effect. Timing includes the full packaged CLI, inventory checks and
 model loading. The receipt records failures, output hashes and the observed time
 difference; it sets no performance or clinical threshold. The selected candidate
 has already run during native/browser qualification, which can warm caches.

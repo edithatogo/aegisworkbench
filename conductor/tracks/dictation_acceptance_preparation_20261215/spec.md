@@ -32,7 +32,10 @@ candidate preparation, not a software release or clinical deployment approval.
   An optional Windows profile may use the pinned upstream's existing CPU
   variant selection, with baseline compatibility, a closed native dependency
   inventory and a clean CPU-only child environment. The conservative default
-  remains unchanged. Actual imports and execution must qualify the new payload.
+  remains unchanged. The observed pinned CLI initialization omission may be
+  repaired by a dispatch-only preparation patch using the maintained backend
+  API, bound to exact original/patched/diff hashes and declared in provenance.
+  Actual imports and execution must qualify the new payload.
 - AC3: The existing builders can supply matching standalone and core Workbench
   evaluation packages with one shared speech payload. Actual hosted checks bind
   source, archives, manifests and the Workbench transcription dispatch. Candidate

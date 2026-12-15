@@ -87,7 +87,10 @@ class DictationDistribution(unittest.TestCase):
         self.files[new] = self.files.pop(old)
         self.manifest['assets']['transcribe']['path'] = new
         self.manifest['target'] = 'windows-amd64'
-        self.manifest['provenance'] = {'cpu_profile': 'windows-dispatch'}
+        self.manifest['provenance'] = {
+            'cpu_profile': 'windows-dispatch',
+            'source_patches': builder.transcribe_provider.source_patch_records('windows-dispatch'),
+        }
         for name in builder.transcribe_provider.WINDOWS_DISPATCH_DLLS:
             relative = 'transcribe/bin/' + name
             path = self.provider_root / relative
@@ -124,6 +127,18 @@ class DictationDistribution(unittest.TestCase):
         self.reseal_provider()
         with self.assertRaisesRegex(ValueError, 'extra_payload_forbidden'):
             builder.speech_manifest(self.assets, self.expected, 'windows-amd64')
+
+    def test_dispatch_cannot_omit_or_relabel_its_reviewed_source_patch(self):
+        self.windows_dispatch_fixture()
+        for patches in ([], [{'id': 'unreviewed'}], None):
+            with self.subTest(patches=patches):
+                self.manifest['provenance']['source_patches'] = patches
+                self.reseal_provider()
+                with patch.object(builder.portable, 'build_package') as existing:
+                    with self.assertRaisesRegex(ValueError, 'native_source_patch_mismatch'):
+                        builder.build_package('windows-amd64', 'unused', 'unused', self.assets,
+                                              self.expected, self.root / 'unreviewed')
+                    existing.assert_not_called()
 
     def test_dispatch_profile_cannot_be_omitted_or_used_for_another_platform(self):
         self.windows_dispatch_fixture()

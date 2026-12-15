@@ -311,6 +311,8 @@ jobs:
               (Get-FileHash $core.archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne $core.archive_sha256) {
             throw 'Qualified candidate archive changed'
           }
+          $sourcePatches = @($speech.provenance.source_patches)
+          $sourcePatchJson = ConvertTo-Json -InputObject $sourcePatches -Depth 8 -Compress
           $delivery = Join-Path $env:DICTATION_SCRATCH 'candidate'
           New-Item -ItemType Directory $delivery | Out-Null
           Move-Item -LiteralPath $env:DICTATION_ARCHIVE -Destination "$delivery/dictate-windows.zip"
@@ -328,6 +330,8 @@ jobs:
           Source: $env:AEGIS_QUALIFICATION_REVISION
           Speech recipe: $env:AEGIS_CANDIDATE_MODEL / $env:AEGIS_CANDIDATE_CPU_PROFILE
           Speech manifest SHA256: $speechSha
+          Upstream engine base revision: $($speech.engine.revision)
+          Prepared-source patches: $sourcePatchJson
 
           Extract dictate-windows.zip into a new writable folder named dictate.
           START_WINDOWS.cmd opens the standalone transcription-only interface.
@@ -350,6 +354,7 @@ jobs:
           @{ schema_version=1; status='software_candidate'; source_revision=$env:AEGIS_QUALIFICATION_REVISION;
              trigger_revision=$env:AEGIS_TRIGGER_REVISION; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT;
              model=$env:AEGIS_CANDIDATE_MODEL; cpu_profile=$env:AEGIS_CANDIDATE_CPU_PROFILE;
+             upstream_engine_base_revision=$speech.engine.revision; source_patches=$sourcePatches;
              shared_speech_manifest_sha256=$speechSha; files=$files; cpu_comparison=$comparison;
              windows_runtime_licence=@{path='runtime/python/LICENSE.txt'; sha256=$expectedLicence; pinned_archive_bytes_preserved=$true; microsoft_notice_present=$true};
              physical_microphone='not_tested'; managed_device_policy='not_tested'; domain_accuracy='not_evaluated';

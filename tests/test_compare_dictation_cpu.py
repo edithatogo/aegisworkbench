@@ -19,6 +19,7 @@ class ComparisonContract(unittest.TestCase):
                     'assets': {'transcription_model': {'sha256': 'c' * 64}}}
         candidate = copy.deepcopy(baseline)
         candidate['provenance']['cpu_profile'] = 'windows-dispatch'
+        candidate['provenance']['source_patches'] = comparison.bundle.transcribe_provider.source_patch_records('windows-dispatch')
         return baseline, candidate
 
     def test_different_model_source_target_or_profile_cannot_be_a_cpu_comparison(self):
@@ -38,6 +39,13 @@ class ComparisonContract(unittest.TestCase):
         candidate['target'] = 'linux-x86_64'
         with self.assertRaises(ValueError):
             comparison.require_comparable(baseline, candidate)
+
+    def test_source_patch_declarations_cannot_hide_a_different_prepared_recipe(self):
+        for selected, declaration in ((0, [{'id': 'unexpected'}]), (1, []), (1, [{'id': 'unreviewed'}])):
+            pair = self.pair()
+            pair[selected]['provenance']['source_patches'] = declaration
+            with self.subTest(selected=selected, declaration=declaration), self.assertRaisesRegex(ValueError, 'source_patch_mismatch'):
+                comparison.require_comparable(*pair)
 
     def test_non_windows_failure_preserves_receipt_without_starting_inference(self):
         with tempfile.TemporaryDirectory() as directory:

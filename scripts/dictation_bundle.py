@@ -82,6 +82,8 @@ def speech_manifest(path, expected, target):
         raise ValueError('dictation_asset_provenance_missing')
     cpu_profile = provenance.get('cpu_profile', 'conservative')
     native = {'transcribe/bin/' + name for name in transcribe_provider.native_filenames(target, cpu_profile)}
+    if provenance.get('source_patches', []) != transcribe_provider.source_patch_records(cpu_profile):
+        raise ValueError('dictation_native_source_patch_mismatch')
     if not native.issubset(files):
         raise ValueError('dictation_native_inventory_missing')
     allowed = {*native, model_path}

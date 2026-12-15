@@ -1,7 +1,12 @@
 # Windows CPU comparison protocol
 
-Frozen before execution on 15 December 2026. This is one ordered software
-comparison, not representative dictation evaluation or a G2 acceptance score.
+Revision 2, frozen before the first timed-pair execution on 15 December 2026.
+The first candidate operation (`49532471033`) failed its prerequisite native
+transcription and never entered the pair. This revision discloses the necessary
+dispatch-only CLI startup patch; it changes no fixture, model, timing order,
+settings or thresholds. The original protocol and failed operation are retained.
+This is one ordered software comparison, not representative dictation evaluation
+or a G2 acceptance score.
 
 ## Inputs and order
 
@@ -13,10 +18,14 @@ existing 11-second public JFK WAV
 The script accepts only that public fixture. No clinical data is involved.
 
 1. Prepare the optional Windows CPU-dispatch build using upstream's maintained
-   variant-selection mechanism, retaining the x64 fallback. Complete its separate
-   native/browser qualification before preparing the comparison baseline.
-2. Prepare a fresh conservative build from the same source with the current
-   pinned flags, reusing the verified model bytes as a preparation cache.
+   variant-selection mechanism, retaining the x64 fallback. Its hash-bound CLI
+   startup patch calls the documented backend initialization API before model
+   use and checks the result. Bind the exact original, patched and patch bytes
+   through `provenance.source_patches`. Complete its separate native/browser
+   qualification before preparing the comparison baseline.
+2. Prepare a fresh conservative build from the same pinned upstream source,
+   without the dispatch-only patch, using the current pinned flags and reusing
+   the verified model bytes as a preparation cache.
 3. Verify exact native inventories and every EXE/DLL's declared import names.
 4. Invoke the same packaged Dictate Python entrypoint, first with the conservative
    manifest, then the dispatch manifest, each once. Both use English, automatic
@@ -31,7 +40,12 @@ cold-start or controlled-cache interpretation. Preserve the historical
 
 ## Observations and disposition
 
+The recipes share the upstream pin and model; their prepared native source is
+not identical. This measures the two disclosed build recipes, not an isolated
+instruction-set effect.
+
 Record full CLI elapsed time, source/package/manifest/native/model identities,
+each recipe's source-patch declarations,
 fixture identity, raw text digest, timestamp validity, actual settings and
 failure stage. The time includes application startup, inventory verification,
 model loading and inference. It is not a pure model-compute metric. Verify both

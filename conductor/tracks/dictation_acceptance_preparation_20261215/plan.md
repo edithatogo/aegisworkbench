@@ -22,7 +22,11 @@
     maintained build option only under a frozen public-fixture protocol. Add an
     explicit `windows-dispatch` provider profile reusing upstream CPU variant
     selection and verify every shipped native binary; preserve the conservative
-    default, fixed lock and private CPU-only process environment.
+    default, fixed lock and private CPU-only process environment. The first
+    actual dispatch failure exposed missing CLI backend initialization in the
+    pinned upstream source. Apply a minimal dispatch-only preparation patch
+    invoking the maintained initialization API, with exact original/patched
+    file hashes and explicit patch provenance; retain the failed operation.
   - **Verify**: Match build/source/model/fixture/settings, retain the baseline and
     observed failures, and distinguish timing from clinical accuracy.
   - **Done when**: the evidenced cause, comparison result or concrete remaining

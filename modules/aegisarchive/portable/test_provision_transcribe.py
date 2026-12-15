@@ -1,4 +1,6 @@
 """Pinned input, extraction and complete standalone speech inventory checks."""
+import difflib
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -12,6 +14,32 @@ from unittest.mock import patch
 
 from portable import provision_transcribe as provider
 from portable.transcription import Transcriber
+
+
+CLI_SOURCE = b"int main() {\n    std::ofstream   output_file;\n}\n"
+CLI_PATCHED = b'''int main() {
+    // Dynamic modules must be registered before model/device selection.
+    const transcribe_status backend_st = transcribe_init_backends_default();
+    if (backend_st != TRANSCRIBE_OK) {
+        std::fprintf(stderr, "backend initialization: %s\\n", transcribe_status_string(backend_st));
+        return EXIT_FAILURE;
+    }
+
+    std::ofstream   output_file;
+}
+'''
+
+
+def fixture_patch_record():
+    """Synthetic source identity for exercising guards without bundling upstream."""
+    record = dict(provider.DISPATCH_CLI_PATCH)
+    change = "".join(difflib.unified_diff(
+        CLI_SOURCE.decode().splitlines(keepends=True), CLI_PATCHED.decode().splitlines(keepends=True),
+        fromfile="a/" + record["path"], tofile="b/" + record["path"])).encode()
+    record.update(before_sha256=hashlib.sha256(CLI_SOURCE).hexdigest(),
+                  after_sha256=hashlib.sha256(CLI_PATCHED).hexdigest(),
+                  patch_sha256=hashlib.sha256(change).hexdigest())
+    return record
 
 
 class TranscribeProvisionTests(unittest.TestCase):
@@ -33,6 +61,49 @@ class TranscribeProvisionTests(unittest.TestCase):
                         provider.provision(destination, cpu_profile=profile)
                     self.assertEqual(list(Path(directory).iterdir()), [])
                     fetch.assert_not_called()
+
+    def test_source_patch_records_are_profile_bound_and_independent(self):
+        self.assertEqual(provider.source_patch_records("conservative"), [])
+        records = provider.source_patch_records("windows-dispatch")
+        self.assertEqual(records, [provider.DISPATCH_CLI_PATCH])
+        records[0]["after_sha256"] = "0" * 64
+        self.assertEqual(provider.source_patch_records("windows-dispatch"), [provider.DISPATCH_CLI_PATCH])
+        with self.assertRaisesRegex(ValueError, "Unknown transcription CPU profile"):
+            provider.source_patch_records("native")
+
+    def test_source_patch_refuses_unknown_or_already_patched_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            target = source / provider.DISPATCH_CLI_PATCH["path"]
+            target.parent.mkdir(parents=True)
+            target.write_bytes(CLI_SOURCE)
+            with self.assertRaisesRegex(ValueError, "source_patch_input_mismatch"):
+                provider.apply_source_patches(source, "windows-dispatch")
+            self.assertEqual(target.read_bytes(), CLI_SOURCE)
+            self.assertEqual(provider.apply_source_patches(source, "conservative"), [])
+            self.assertEqual(target.read_bytes(), CLI_SOURCE)
+            with patch.object(provider, "DISPATCH_CLI_PATCH", fixture_patch_record()):
+                records = provider.apply_source_patches(source, "windows-dispatch")
+                self.assertEqual(target.read_bytes(), CLI_PATCHED)
+                self.assertEqual(records, provider.source_patch_records("windows-dispatch"))
+                with self.assertRaisesRegex(ValueError, "source_patch_input_mismatch"):
+                    provider.apply_source_patches(source, "windows-dispatch")
+                self.assertEqual(target.read_bytes(), CLI_PATCHED)
+
+    def test_source_patch_requires_expected_output_and_diff_before_write(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            target = source / provider.DISPATCH_CLI_PATCH["path"]
+            target.parent.mkdir(parents=True)
+            target.write_bytes(CLI_SOURCE)
+            for field in ("after_sha256", "patch_sha256"):
+                with self.subTest(field=field):
+                    record = fixture_patch_record()
+                    record[field] = "0" * 64
+                    with patch.object(provider, "DISPATCH_CLI_PATCH", record), \
+                         self.assertRaisesRegex(ValueError, "source_patch_output_mismatch"):
+                        provider.apply_source_patches(source, "windows-dispatch")
+                    self.assertEqual(target.read_bytes(), CLI_SOURCE)
 
     def test_windows_dispatch_rejects_missing_extra_or_non_release_binaries(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -124,6 +195,7 @@ class TranscribeProvisionTests(unittest.TestCase):
             files["examples/common/dr_wav.h"] = (
                 b"header\nThis software is available as a choice of the following licenses.\nMIT-0")
             files["ggml/src/ggml-cpu/llamafile/sgemm.cpp"] = b"// Copyright 2024 Mozilla Foundation\n// MIT\n\ncode"
+            files[provider.DISPATCH_CLI_PATCH["path"]] = CLI_SOURCE
             with tarfile.open(archive, "w:gz") as output:
                 for name, body in files.items():
                     entry = tarfile.TarInfo("source/" + name)
@@ -143,6 +215,10 @@ class TranscribeProvisionTests(unittest.TestCase):
             def run(command, log):
                 command = list(map(str, command))
                 calls.append(command)
+                if "-S" in command:
+                    source = Path(command[command.index("-S") + 1])
+                    self.assertEqual((source / provider.DISPATCH_CLI_PATCH["path"]).read_bytes(),
+                                     CLI_PATCHED if cpu_profile == "windows-dispatch" else CLI_SOURCE)
                 with Path(log).open("a", encoding="utf-8") as stream:
                     stream.write(json.dumps(command) + "\n")
                 if "--build" in command:
@@ -166,9 +242,11 @@ class TranscribeProvisionTests(unittest.TestCase):
                     with patch.object(provider, "materialize", side_effect=materialize), \
                          patch.object(provider, "run", side_effect=run), \
                          patch.object(provider, "run_tool", return_value="name=CPU kind=cpu") as native_probe, \
+                         patch.object(provider, "DISPATCH_CLI_PATCH", fixture_patch_record()), \
                          patch.object(provider, "native_target", return_value=target):
                         options = {"cpu_profile": cpu_profile} if cpu_profile != "conservative" else {}
                         receipt = provider.provision(destination, "cmake", 2, model_id=preset, **options)
+                        expected_patches = provider.source_patch_records(cpu_profile)
                         with self.assertRaisesRegex(ValueError, "new transcription"):
                             provider.provision(destination, "cmake", 2)
                     manifest_path = Path(receipt["manifest"])
@@ -182,6 +260,7 @@ class TranscribeProvisionTests(unittest.TestCase):
                     self.assertEqual(manifest["model"]["qualification"], qualification)
                     self.assertEqual(manifest["provenance"]["model_preset"], preset)
                     self.assertEqual(manifest["provenance"]["cpu_profile"], cpu_profile)
+                    self.assertEqual(manifest["provenance"]["source_patches"], expected_patches)
                     self.assertEqual(receipt["cpu_profile"], cpu_profile)
                     self.assertEqual(bundle.asset("transcription_model").name, filename)
                     self.assertEqual(manifest["qualification"]["status"], "provisioned-unqualified")

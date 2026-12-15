@@ -53,7 +53,7 @@ The UI implementation agent independently read the integrator's
 provider profile and packaging validation changes. No material correctness
 finding remained in that reviewed diff.
 
-The comparison binds both provider manifests, identical engine source and model,
+The comparison binds both provider manifests, the same upstream source and model,
 the fixed public fixture and settings, and each native executable identity. It
 retains attempt failures, rechecks package/provider inventories and assigns a
 passed result only after scratch cleanup. The exact Windows DLL inventory is
@@ -160,3 +160,44 @@ observations for all thirteen native images passed. No candidate was retained
 and no CPU comparison or Workbench dispatch ran. The original launcher wrapper
 does not preserve the nested cause; this failure is distinct from the ordinary
 browser harness failure and remains under investigation.
+
+## Dispatch startup repair
+
+Two independent source reviews traced the pinned CLI's normal batch path to
+model loading without the dynamic-backend initialization required by its own
+public API. The device-list command initializes backends in a separate process;
+its success does not initialize a later transcription process. The dynamic
+build disables static CPU registration, explaining the incompatibility.
+Windows default discovery resolves the containing native DLL's directory, so
+changing the private audio working directory or inheriting backend search
+paths is neither needed nor justified. The old receipt's discarded native
+error remains unknown; the source defect is independently established.
+
+The repair applies only when preparing `windows-dispatch`: one checked call to
+the maintained `transcribe_init_backends_default()` after normal logging setup
+and before model/device use. The original upstream archive and model locks stay
+unchanged. Exact source identity is:
+
+| Item | SHA-256 |
+| --- | --- |
+| Original `examples/cli/main.cpp` | `10ff49ba19f8f42abbb0f71d3fd32ba6198d3e1c2dce7d2870c35e01552549eb` |
+| Prepared CLI source | `61435000a07dd87be5cb3421abb37478fccedd7c9e2eb313241b91daecbfcfe3` |
+| Canonical unified diff | `c0b30281ed03269a1e1236c631720b65f06828027af9bc8fa07884b8bd75f7b6` |
+
+The provider records `transcribe-cli-dynamic-backend-init-v1` in
+`provenance.source_patches`; conservative preparation records no patch.
+Preparation refuses unexpected input or patch output, and packaging/comparison
+require the exact profile declaration. Receipts and the candidate README expose
+the patch alongside the base upstream revision. The comparison protocol now
+describes both prepared recipes explicitly before the first timed pair, which
+has not yet run. No inference or compatibility pass follows from source review
+alone; the corrected native operation remains required.
+
+Independent review of the final patch found no material issue. Exact-archive
+offline checks matched all three hashes, refused repeated application and kept
+conservative bytes unchanged. Eleven provider tests and 48 root focused
+contracts passed (13 package, 23 standalone qualification, nine Workbench
+qualification and three comparison tests). YAML structure and whitespace checks
+passed. The previous benchmark and scanner repairs also passed their hosted
+checks at `61f49e3b795c830fdec12d270e109dfd77335169`; these are separate from
+the still-pending corrected dispatch operation.

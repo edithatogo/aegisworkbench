@@ -87,7 +87,8 @@ def qualify(workbench_archive, archive_sha256, workbench_sha256, dictation_packa
                        model_sha256=manifest['assets']['transcription_model']['sha256'],
                        executable_sha256=manifest['assets']['transcribe']['sha256'],
                        engine_revision=manifest['engine']['revision'],
-                       cpu_profile=manifest.get('provenance', {}).get('cpu_profile', 'conservative'))
+                       cpu_profile=manifest.get('provenance', {}).get('cpu_profile', 'conservative'),
+                       source_patches=manifest.get('provenance', {}).get('source_patches', []))
         with tempfile.TemporaryDirectory(prefix='workbench dictation ', dir=output.parent) as directory:
             scratch = Path(directory).resolve()
             stage = 'archive_extraction'

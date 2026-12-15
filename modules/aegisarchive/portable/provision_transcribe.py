@@ -7,6 +7,7 @@ a software smoke baseline; documentation accuracy needs separate evaluation.
 from __future__ import annotations
 
 import argparse
+import difflib
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
@@ -34,6 +35,53 @@ WINDOWS_DISPATCH_DLLS = (
     "transcribe.dll", "ggml.dll", "ggml-base.dll",
     *("ggml-cpu-" + variant + ".dll" for variant in WINDOWS_DISPATCH_VARIANTS),
 )
+DISPATCH_CLI_PATCH = {
+    "id": "transcribe-cli-dynamic-backend-init-v1",
+    "path": "examples/cli/main.cpp",
+    "before_sha256": "10ff49ba19f8f42abbb0f71d3fd32ba6198d3e1c2dce7d2870c35e01552549eb",
+    "after_sha256": "61435000a07dd87be5cb3421abb37478fccedd7c9e2eb313241b91daecbfcfe3",
+    "patch_sha256": "c0b30281ed03269a1e1236c631720b65f06828027af9bc8fa07884b8bd75f7b6",
+}
+_CLI_BACKEND_ANCHOR = b"    std::ofstream   output_file;\n"
+_CLI_BACKEND_INIT = b'''    // Dynamic modules must be registered before model/device selection.
+    const transcribe_status backend_st = transcribe_init_backends_default();
+    if (backend_st != TRANSCRIBE_OK) {
+        std::fprintf(stderr, "backend initialization: %s\\n", transcribe_status_string(backend_st));
+        return EXIT_FAILURE;
+    }
+
+'''
+
+
+def source_patch_records(cpu_profile="conservative"):
+    """Exact prepared-source changes; upstream engine/model pins stay separate."""
+    if cpu_profile not in CPU_PROFILES:
+        raise ValueError("Unknown transcription CPU profile")
+    return [dict(DISPATCH_CLI_PATCH)] if cpu_profile == "windows-dispatch" else []
+
+
+def apply_source_patches(source, cpu_profile):
+    """Patch only the exact pinned CLI, before configuring the dispatch build."""
+    records = source_patch_records(cpu_profile)
+    for record in records:
+        path = Path(source) / record["path"]
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("source_patch_input_mismatch")
+        original = path.read_bytes()
+        if hashlib.sha256(original).hexdigest() != record["before_sha256"]:
+            raise ValueError("source_patch_input_mismatch")
+        if original.count(_CLI_BACKEND_ANCHOR) != 1:
+            raise ValueError("source_patch_anchor_mismatch")
+        updated = original.replace(_CLI_BACKEND_ANCHOR, _CLI_BACKEND_INIT + _CLI_BACKEND_ANCHOR, 1)
+        change = "".join(difflib.unified_diff(
+            original.decode("utf-8").splitlines(keepends=True),
+            updated.decode("utf-8").splitlines(keepends=True),
+            fromfile="a/" + record["path"], tofile="b/" + record["path"])).encode("utf-8")
+        if (hashlib.sha256(updated).hexdigest() != record["after_sha256"]
+                or hashlib.sha256(change).hexdigest() != record["patch_sha256"]):
+            raise ValueError("source_patch_output_mismatch")
+        path.write_bytes(updated)
+    return records
 
 
 def native_filenames(target, cpu_profile="conservative"):
@@ -175,6 +223,9 @@ def provision(destination, cmake="cmake", jobs=2, cache=None, model_id="referenc
         source_root = work / "source"
         source_root.mkdir()
         source = extract_source(archive, source_root)
+        source_patches = apply_source_patches(source, cpu_profile)
+        with log.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps({"source_patches": source_patches}) + "\n")
         build = work / "build"
         run([cmake, "-S", source, "-B", build, *flags], log)
         run([cmake, "--build", build, "--config", "Release", "--target", "transcribe-cli",
@@ -222,6 +273,7 @@ def provision(destination, cmake="cmake", jobs=2, cache=None, model_id="referenc
                 "provenance": {"build_flags": flags, "build_log_sha256": digest(log),
                                "build_platform": platform.platform(),
                                "model_preset": model_id, "cpu_profile": cpu_profile,
+                               "source_patches": source_patches,
                                "downloads": [lock["engine"]["source"], *selected_model["artifacts"].values()]}}
     if backend_probe is not None:
         manifest["provenance"]["backend_probe"] = backend_probe

@@ -300,6 +300,7 @@ def qualify(archive, archive_sha256, manifest_sha256, output, *, audio=None,
             speech = package / bundle.SPEECH_MANIFEST
             manifest = json.loads(speech.read_text(encoding='utf-8'))
             receipt['cpu_profile'] = manifest.get('provenance', {}).get('cpu_profile', 'conservative')
+            receipt['source_patches'] = manifest.get('provenance', {}).get('source_patches', [])
             if receipt['cpu_profile'] == 'windows-dispatch' and dumpbin is None:
                 raise ValueError('dispatch_profile_requires_native_import_observation')
             stage = 'fixture'
