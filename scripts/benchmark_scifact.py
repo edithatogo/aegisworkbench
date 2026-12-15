@@ -33,15 +33,25 @@ def normal(text):return ' '.join(text.split())
 
 
 def read_journal(path,expected,identity,query_ids):
-    if not expected or not path.is_file() or w.sha256(path)!=expected:
+    if not expected or path.is_symlink() or not path.is_file():
         raise ValueError('reviewed_journal_digest_required')
-    with path.open(encoding='utf-8') as f:
-        entries=[json.loads(line) for line in f]
+    content=w.checked_file(path.resolve())
+    if hashlib.sha256(content).hexdigest()!=expected:
+        raise ValueError('reviewed_journal_digest_required')
+    entries=[json.loads(line) for line in content.splitlines()]
     if not entries or entries[0]!={'identity':identity}:raise ValueError('journal_identity_mismatch')
     rows=entries[1:]
     if any(not isinstance(row,dict) or row.get('id') not in query_ids for row in rows) or len({row['id'] for row in rows})!=len(rows):
         raise ValueError('invalid_journal_cases')
     return rows
+
+
+def checkpoint_digest(path,identity,query_ids,rows):
+    digest=w.sha256(path)
+    saved=read_journal(path,digest,identity,query_ids)
+    if w.canonical_hash(saved)!=w.canonical_hash(rows):
+        raise ValueError('journal_results_changed')
+    return digest
 
 
 def scores(hits,gold):
@@ -165,7 +175,8 @@ def main():
                     if len(rows)%10==0:print(f'evaluated {len(rows)}/{len(query_ids)}',file=sys.stderr,flush=True)
                     if args.stop_after is not None and new_count>=args.stop_after and len(rows)<len(query_ids):
                         print(json.dumps({'status':'paused_at_requested_checkpoint','completed':len(rows),'journal':str(journal),
-                                          'journal_sha256':w.sha256(journal)}));return
+                                          'journal_sha256':checkpoint_digest(journal,identity,query_ids,rows)}));return
+        journal_sha256=checkpoint_digest(journal,identity,query_ids,rows)
         rows.sort(key=lambda row:row['id'])
         oracle=[]
         for qid in query_ids:
@@ -197,11 +208,11 @@ def main():
     for key in ('lexical','hybrid','reranked_total'):
         ordered=sorted(row['seconds'][key] for row in rows)
         aggregate['seconds'][key]={'median':statistics.median(ordered),'p95':ordered[math.ceil(.95*len(ordered))-1]}
-    model_assets=json.loads(manifest.read_text())
+    model_assets=json.loads(manifest.content)
     asset_sha={a['id']:model_assets['files']['runtime/'+a['id']+'/'+a['entrypoint']]['sha256'] for a in model_assets['assets']}
     report={'schema_version':1,'created_at':datetime.now(timezone.utc).isoformat(),'beir_sha256':BEIR,'original_sha256':ORIGINAL,
             'model_fingerprint':fingerprint,'manifest_sha256':args.expect_manifest,'source_commit':identity['source_commit'],
-            'journal_sha256':w.sha256(journal),'asset_sha256':asset_sha,
+            'journal_sha256':journal_sha256,'asset_sha256':asset_sha,
             'runtime':{'system':platform.platform(),'machine':platform.machine(),'python':sys.version.split()[0],
                        'threads_per_model':args.threads,'embedding_device':args.embedding_device,'reranker_device':args.device,
                        'embedding_result':embedding,'embedding_seconds_this_invocation':embedding_seconds},

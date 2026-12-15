@@ -381,12 +381,12 @@ def verified_model_bundle(bundle, expected):
     package = archive_import('packaging').verify(root)
     if not package.get('files') or not isinstance(package.get('assets'), list) or not package['assets']:
         raise ValueError('complete_model_asset_manifest_required')
-    if checked_file(manifest, limit=16*1024*1024) != content:
+    if package != json.loads(content) or checked_file(manifest, limit=16*1024*1024) != content:
         raise ValueError('model_manifest_changed')
     # Include adapter bytes/config in the model identity; relocation does not invalidate it.
     fingerprint = canonical_hash({'manifest_sha256':expected,'adapter':sha256(archive_root()/'portable/gguf_embeddings.py'),
                                   'normalization':sha256(archive_root()/'portable/intelligence.py'), 'profile':'bge_gguf_cls_v1'})
-    return manifest, fingerprint
+    return archive_import('intelligence').ManifestSnapshot(manifest, content), fingerprint
 
 
 def models(bundle=None, expected=None):
@@ -395,8 +395,8 @@ def models(bundle=None, expected=None):
               'bundle_status':'not_selected','native_inference':'not_run','native_qualification':'not_established',
               'model_downloads':0,'shared_consumers':['archive','knowledge','motion','forge']}
     if bundle is not None:
-        path, fingerprint = verified_model_bundle(bundle, expected)
-        manifest=json.loads(path.read_text());assets=manifest['assets']
+        snapshot, fingerprint = verified_model_bundle(bundle, expected)
+        manifest=json.loads(snapshot.content);assets=manifest['assets']
         if len({a['id'] for a in assets})!=len(assets):raise ValueError('duplicate_model_assets')
         result.update(bundle_status='inventory_verified_not_native_qualified',model_sha256=fingerprint,
                       available_asset_ids=sorted(a['id'] for a in assets),
@@ -513,11 +513,16 @@ def model_search(data, query, collections, bundle, expected, limit=10, threads=N
     return {'scopes':scopes,'model_sha256':fingerprint,'embedding_device':device,'ranking':'per_scope_not_cross_corpus_calibrated','external_effects':False}
 
 
+def validate_rerank_request(query, min_score):
+    if (not isinstance(query,str) or not query.strip() or len(query)>4096
+            or (min_score is not None and (type(min_score) not in (int,float) or not math.isfinite(min_score)))):
+        raise ValueError('invalid_rerank_request')
+
+
 def rerank_candidates(collection, query, hits, reranker, *, limit=10, min_score=None):
     """Reorder current search candidates only, retaining their Knowledge identities."""
-    if (not isinstance(query,str) or not query.strip() or len(query)>4096
-            or type(limit) is not int or not 1 <= limit <= 50 or not isinstance(hits,list) or len(hits)>50
-            or (min_score is not None and (type(min_score) not in (int,float) or not math.isfinite(min_score)))):
+    validate_rerank_request(query,min_score)
+    if type(limit) is not int or not 1 <= limit <= 50 or not isinstance(hits,list) or len(hits)>50:
         raise ValueError('invalid_rerank_request')
     before = collection.active()
     if len({h['id'] for h in hits}) != len(hits): raise ValueError('duplicate_rerank_candidate')
@@ -554,6 +559,7 @@ def rerank_candidates(collection, query, hits, reranker, *, limit=10, min_score=
 def model_rerank(data, query, collection, bundle, expected, limit=10, candidate_limit=20, threads=None, min_score=None, device='cpu', embedding_device='cpu'):
     if type(candidate_limit) is not int or not 1 <= candidate_limit <= 50 or type(limit) is not int or not 1 <= limit <= candidate_limit:
         raise ValueError('invalid_rerank_limits')
+    validate_rerank_request(query,min_score)
     if device not in ('cpu','metal'):raise ValueError('unsupported_model_device')
     manifest, fingerprint = verified_model_bundle(bundle, expected)
     fingerprint=embedding_fingerprint(fingerprint,embedding_device)
@@ -638,14 +644,17 @@ def graph(data, collections, archive_catalogues=(), archive_query=None, links=No
         if hashlib.sha256(content).hexdigest()!=expected:
             raise ValueError('reviewed_links_digest_mismatch')
         doc = json.loads(content)
-        if doc.get('schema_version')!=1 or not isinstance(doc.get('links'),list) or len(doc['links'])>1000:
+        if not isinstance(doc,dict) or doc.get('schema_version')!=1 or not isinstance(doc.get('links'),list) or len(doc['links'])>1000:
             raise ValueError('invalid_reviewed_links')
         def endpoint(ref):
-            if not isinstance(ref,dict) or set(ref)!={'id','revision'} or nodes.get(ref['id'],{}).get('revision')!=ref['revision']:
+            if (not isinstance(ref,dict) or set(ref)!={'id','revision'}
+                    or any(not isinstance(value,str) or not value.strip() for value in ref.values())
+                    or ref['id'] not in nodes or nodes[ref['id']]['revision']!=ref['revision']):
                 raise ValueError('reviewed_link_endpoint_not_current')
             return ref['id']
         for link in doc['links']:
-            if set(link)!={'source','target','relation','evidence'} or not isinstance(link['relation'],str) or not re.fullmatch(r'[a-z][a-z0-9_-]{0,63}',link['relation']):
+            if (not isinstance(link,dict) or set(link)!={'source','target','relation','evidence'}
+                    or not isinstance(link['relation'],str) or not re.fullmatch(r'[a-z][a-z0-9_-]{0,63}',link['relation'])):
                 raise ValueError('invalid_reviewed_link')
             relationships.append({'source':endpoint(link['source']),'target':endpoint(link['target']),'relation':link['relation'],
                                   'evidence':endpoint(link['evidence']),'basis':'explicit_reviewed_manifest','manifest_sha256':expected})

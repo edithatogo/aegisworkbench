@@ -48,13 +48,15 @@ def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=Non
                 records['urn:aegis:knowledge:'+name+':'+key]=row
     if any(nodes.get(key,{}).get('revision')!=row['revision'] for key,row in records.items()):
         raise ValueError('graph_source_changed')
-    chosen=list(dict.fromkeys(seeds));linked=[]
+    chosen=list(dict.fromkeys(seeds));reviewed=[];source_links=[]
     # One-hop expansion only. All evidence is selected current source metadata or reviewed links.
     for link in before['links']:
         if set(seeds).intersection((link['source'],link['target'])):
             for key in (link['source'],link['target'],link['evidence']):
                 if key in records and key not in chosen and len(chosen)<len(seeds)+limit:chosen.append(key)
-            if all(key in chosen for key in (link['source'],link['target'],link['evidence'])):linked.append(link)
+            if all(key in chosen for key in (link['source'],link['target'],link['evidence'])):
+                if link['basis']=='explicit_reviewed_manifest':reviewed.append(link)
+                else:source_links.append(link)
     evidence=[]
     for key in chosen:
         row=records.get(key)
@@ -75,7 +77,8 @@ def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=Non
     if any(before[k]!=after[k] for k in ('nodes','links','unresolved_source_edges')):
         raise ValueError('graph_source_changed')
     summary=[{'text':e['quote'],'citation':{k:e[k] for k in ('id','revision','field','start','end','quote_sha256')}} for e in evidence]
-    return {'evidence':evidence,'summary':summary,'abstained':not summary,'reviewed_links':linked,'identity_candidates':identity,'relationship_candidates':mentions,
+    return {'evidence':evidence,'summary':summary,'abstained':not summary,'reviewed_links':reviewed,'source_links':source_links,
+            'identity_candidates':identity,'relationship_candidates':mentions,
             'basis':'extractive_current_scoped_evidence_not_generative_answer','retrieval':'shared_model_hybrid' if bundle else 'lexical','automatic_merge':False,'cross_scope_rank_calibration':False}
 
 
@@ -88,8 +91,10 @@ def reviewed_entities(data,collections,links,expected):
     parent={}
     def find(item):
         parent.setdefault(item,item)
-        if parent[item]!=item:parent[item]=find(parent[item])
-        return parent[item]
+        while parent[item]!=item:
+            parent[item]=parent[parent[item]]
+            item=parent[item]
+        return item
     for edge in assertions:
         a,b=find(edge['source']),find(edge['target'])
         if a!=b:parent[max(a,b)]=min(a,b)

@@ -28,6 +28,78 @@ class LocalIntelligence(unittest.TestCase):
     def record(self,identifier,text):
         return {'id':identifier,'kind':'note','uri':'urn:test:'+identifier,'title':'Water '+identifier,'text':text}
 
+    def test_invalid_rerank_request_stops_before_model_selection(self):
+        with patch.object(w,'verified_model_bundle',side_effect=AssertionError('bundle requested')):
+            for query,threshold in [(' ',None),('q'*4097,None),('water',float('nan')),('water',True)]:
+                with self.subTest(length=len(query),threshold=threshold),self.assertRaisesRegex(ValueError,'invalid_rerank_request'):
+                    w.model_rerank(self.data,query,'fixture',self.root,'b'*64,min_score=threshold)
+
+    def test_inventory_and_provider_use_the_reviewed_manifest(self):
+        package=w.archive_import('packaging')
+        for folder in ('app','runtime','licenses'):
+            (self.root/folder).mkdir()
+        directory=self.root/'runtime/bge'
+        directory.mkdir()
+        weight=directory/'model'
+        weight.write_bytes(b'original')
+        (directory/'license').write_text('fixture')
+        item={'schema_version':1,'assets':[{'id':'bge','entrypoint':'model','license_file':'license'}],
+              'files':package.files(self.root)}
+        path=self.root/'manifest.json'
+        path.write_text(json.dumps(item))
+        digest=w.sha256(path)
+        verified=w.verified_model_bundle(self.root,digest)
+        weight.write_bytes(b'changed')
+        replacement={**item,'files':package.files(self.root)}
+        path.write_text(json.dumps(replacement))
+        with patch.object(w,'verified_model_bundle',return_value=verified):
+            inventory=w.models(self.root,digest)
+            self.assertEqual(inventory['available_asset_sha256']['bge'],hashlib.sha256(b'original').hexdigest())
+        tools=w.archive_import('intelligence').LocalTools(verified[0])
+        with self.assertRaisesRegex(ValueError,'digest mismatch'):
+            tools.asset('bge')
+        path.write_text(json.dumps(item))
+        with patch.object(package,'verify',return_value=replacement),self.assertRaisesRegex(ValueError,'model_manifest_changed'):
+            w.verified_model_bundle(self.root,digest)
+
+    def test_all_reviewed_link_endpoints_require_current_nonempty_revisions(self):
+        self.ingest([self.record('a','Water.'),self.record('b','Stream.')])
+        refs=[{k:n[k] for k in ('id','revision')} for n in w.graph(self.data,['fixture'])['nodes']]
+        link={'source':refs[0],'target':refs[1],'relation':'same_entity','evidence':refs[0]}
+        path=self.root/'links.json'
+        for key in ('source','target','evidence'):
+            for ref in ({'id':'missing','revision':None},{'id':[],'revision':'r'},{**refs[0],'revision':''}):
+                path.write_text(json.dumps({'schema_version':1,'links':[{**link,key:ref}]}))
+                with self.subTest(key=key,ref=ref),self.assertRaisesRegex(ValueError,'reviewed_link_endpoint_not_current'):
+                    ext.grounded(self.data,'water',['fixture'],links=path,expected=w.sha256(path))
+
+    def test_metadata_is_distinct_from_reviewed_assertions(self):
+        a=self.record('a','Water.')
+        a['edges']=[{'source':'a','target':'b','relation':'same_entity'}]
+        self.ingest([a,self.record('b','River.')])
+        result=ext.grounded(self.data,'water',['fixture'])
+        self.assertEqual(result['reviewed_links'],[])
+        self.assertEqual([edge['basis'] for edge in result['source_links']],['source_metadata'])
+        refs=[{k:n[k] for k in ('id','revision')} for n in w.graph(self.data,['fixture'])['nodes']]
+        link={'source':refs[0],'target':refs[1],'relation':'same_entity','evidence':refs[0]}
+        path=self.root/'links.json'
+        path.write_text(json.dumps({'schema_version':1,'links':[link]}))
+        result=ext.grounded(self.data,'water',['fixture'],links=path,expected=w.sha256(path))
+        self.assertEqual([edge['manifest_sha256'] for edge in result['reviewed_links']],[w.sha256(path)])
+        self.assertEqual(len(result['source_links']),1)
+
+    def test_reviewed_projection_handles_the_full_descending_chain(self):
+        self.ingest([self.record(str(i),'Water.') for i in range(1001)])
+        nodes=sorted(w.graph(self.data,['fixture'])['nodes'],key=lambda n:n['id'],reverse=True)
+        refs=[{k:n[k] for k in ('id','revision')} for n in nodes]
+        links=[{'source':a,'target':b,'relation':'same_entity','evidence':a} for a,b in zip(refs,refs[1:])]
+        path=self.root/'links.json'
+        path.write_text(json.dumps({'schema_version':1,'links':links}))
+        groups=ext.reviewed_entities(self.data,['fixture'],path,w.sha256(path))['groups']
+        self.assertEqual(len(groups),1)
+        self.assertEqual(len(groups[0]['members']),1001)
+        self.assertEqual(len(groups[0]['assertions']),1000)
+
     def test_rerank_is_scoped_and_threshold_is_explicit(self):
         self.ingest([self.record('a','Water in river.'),self.record('b','Water in sea.')])
         hits=self.collection.search('water',10,graph=False)['hits']
@@ -94,8 +166,8 @@ class LocalIntelligence(unittest.TestCase):
               'files':{'runtime/bge/model.gguf':{'sha256':'0'*64},
                        'runtime/llama_server/server':{'sha256':'1'*64}}}
         manifest.write_text(json.dumps(item))
-        with patch.object(w,'physical_memory_gib',return_value=8),patch.object(w,'verified_model_bundle',return_value=(manifest,'a'*64)):
-            candidate=lambda:next(row for row in w.model_plan(2,2,self.root,'b'*64)['models'] if row['role']=='embeddings')
+        with patch.object(w,'physical_memory_gib',return_value=8),patch.object(w.archive_import('packaging'),'verify',return_value=item):
+            candidate=lambda:next(row for row in w.model_plan(2,2,self.root,w.sha256(manifest))['models'] if row['role']=='embeddings')
             self.assertIn('model_asset_does_not_match_lock',candidate()['reasons'])
             locked=next(row for row in w.models()['locked_models'] if row['role']=='embeddings')
             item['files']['runtime/bge/model.gguf']['sha256']=next(f['sha256'] for f in locked['files'] if f['path'].endswith('.gguf'))

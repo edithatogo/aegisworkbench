@@ -5,6 +5,7 @@ portable bundle; optional embedding dependencies are imported only on use.
 """
 import argparse
 from collections import Counter
+from dataclasses import dataclass
 import hashlib
 import json
 import math
@@ -33,12 +34,25 @@ def run_tool(executable, arguments, *, text=None, timeout=300, cwd=None):
                           "PYTHONNOUSERSITE": "1"}).stdout
 
 
+@dataclass(frozen=True)
+class ManifestSnapshot:
+    """Bytes bound to the reviewed bundle root, shared across provider starts."""
+    path: Path
+    content: bytes
+
+
 class LocalTools:
     """Adapters for llama-cli, whisper-cli and Piper's documented CLI forms."""
     def __init__(self, manifest):
-        self.manifest_path = _file(manifest)
-        self.root = self.manifest_path.parent.resolve()
-        self.config = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        if isinstance(manifest, ManifestSnapshot):
+            self.manifest_path = manifest.path
+            if self.manifest_path.resolve() != self.manifest_path:
+                raise ValueError("Model manifest path changed")
+            self.config = json.loads(manifest.content)
+        else:
+            self.manifest_path = _file(manifest)
+            self.config = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        self.root = self.manifest_path.parent
 
     def asset(self, name):
         assets = self.config["assets"]
