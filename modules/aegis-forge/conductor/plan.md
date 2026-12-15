@@ -27,7 +27,7 @@ tree and owns cross-module acceptance. See [verification](verification.md).
   skips on Linux / Python 3.12.14. No new provider or native qualification is
   claimed.
 
-- [x] [Reviewed Automation](../../../conductor/tracks/reviewed_automation_20261215/index.md) completed locally on 15 December 2026. The single-file profile checks planning destinations, simulated transitions, prior receipts, workflow holds, recovery and compensation. All 40 Forge tests passed. One macOS sandbox profile enforced the selected file restriction.
+- [x] [Reviewed Automation](../../../conductor/archive/reviewed_automation_20261215/index.md) completed locally on 15 December 2026. The single-file profile checks planning destinations, simulated transitions, prior receipts, workflow holds, recovery and compensation. All 40 Forge tests passed. One macOS sandbox profile enforced the selected file restriction.
 
 ## Open acceptance
 

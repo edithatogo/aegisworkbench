@@ -239,7 +239,7 @@ real valuation and process-model simulation open.
 ## Reviewed Automation, 15 December 2026
 
 The 9 December implementation reached main through PR #146. The
-[local review](./tracks/reviewed_automation_20261215/review.md) covers
+[local review](./archive/reviewed_automation_20261215/review.md) covers
 one declared file effect, its simulation and postcondition, separate
 recovery or compensation, and workflow receipts. Workbench now shares
 Forge's preflight checks. A macOS fixture verified one allowed file write

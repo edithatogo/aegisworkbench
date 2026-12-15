@@ -88,7 +88,7 @@ ledger receipts; a source rollback must not erase evidence of attempted effects.
 
 ## Reviewed Automation, 15 December 2026
 
-[Local review](../../../conductor/tracks/reviewed_automation_20261215/review.md)
+[Local review](../../../conductor/archive/reviewed_automation_20261215/review.md)
 started at `d3a6a3e` with Forge tree `985b808347512871f99d63b271a64b435ab702a4`.
 The implementation and test corrections are in `6d0ff76`. Workbench
 `f7a52e36e1b0a614b074453657a2bfd766d5b7fa` verified Forge tree

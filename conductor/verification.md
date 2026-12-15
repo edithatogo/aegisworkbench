@@ -906,7 +906,7 @@ and rollback. This local review does not qualify hosted or target devices.
 
 ## Reviewed Automation, 15 December 2026
 
-[Review and fixes](./tracks/reviewed_automation_20261215/review.md) at
+[Review and fixes](./archive/reviewed_automation_20261215/review.md) at
 `6d0ff76` cover local file plans, workflow outcomes, recovery history and
 the Workbench review queue. On clean `f7a52e36e1b0a614b074453657a2bfd766d5b7fa`,
 `workbench.py verify` passed and `python -B -m unittest discover -s tests -v`
