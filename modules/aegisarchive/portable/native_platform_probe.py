@@ -21,14 +21,14 @@ import tarfile
 import tempfile
 import urllib.request
 
-RELEASE = "20261124"
-VERSION = "3.15.2"
+RELEASE = "20261211"
+VERSION = "3.15.3"
 ASSETS = {
-    ("Darwin", "arm64"): ("aarch64-apple-darwin", "ca5a25ce351817d7c6fcc7c2f2c327ec28c540f728d2a5c8b4e380ed92c68936"),
-    ("Darwin", "x86_64"): ("x86_64-apple-darwin", "3b02a3d29d7ca1260228b644a04c19ee1e22d26e69133365db8b94ebacfef4b7"),
-    ("Linux", "aarch64"): ("aarch64-unknown-linux-gnu", "f0d81c7a7490c51676e44462c9630ceb9bed6298af6cfcdb0c05c1c798c971e6"),
-    ("Linux", "x86_64"): ("x86_64-unknown-linux-gnu", "9fbcb18c390909c3f30542d097a14443bee7a5c678d4b06b5b63cc7a9af624d3"),
-    ("Windows", "AMD64"): ("x86_64-pc-windows-msvc", "7e46b25f73bda26d6e9f4b711e2a51bb7fcd0f6798d76ba07d37655e308c3346"),
+    ("Darwin", "arm64"): ("aarch64-apple-darwin", "6481800a99099ac2ec9fb995eb5ac4e44fd978d810219dfcce38a44e1cf20927"),
+    ("Darwin", "x86_64"): ("x86_64-apple-darwin", "8605476470d3fedd34330aa4f4180aed2a4202357148b50feb7827382e574c1f"),
+    ("Linux", "aarch64"): ("aarch64-unknown-linux-gnu", "786cb313810cb278545221609c69a71f199291d39e3ffa34101d6d739fb9ac31"),
+    ("Linux", "x86_64"): ("x86_64-unknown-linux-gnu", "26f40486b03841eb86fe056e5e8d264b6f54d9ce7f6159dd50f81e37b5a7684d"),
+    ("Windows", "AMD64"): ("x86_64-pc-windows-msvc", "4566af6eac19d795c01edaec471969b99bf765ea7a25c15927c859ea62d9ee04"),
 }
 
 

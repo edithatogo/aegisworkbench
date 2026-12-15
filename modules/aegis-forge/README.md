@@ -125,7 +125,7 @@ visible browser when the portal requires it. [Model card](https://huggingface.co
 
 For Windows x64, Forge can assemble a copyable folder containing Playwright's
 Firefox build, OpenCode, CPU-only llama.cpp, Node, Playwright MCP, the GGUF and
-Python 3.15.2. It includes a [SmolLM3 tool template](examples/smollm3-tools.jinja)
+Python 3.15.3. It includes a [SmolLM3 tool template](examples/smollm3-tools.jinja)
 adapted from the model author's Apache-2.0 template. Stage the filenames in the [input catalogue](browser-bundle-inputs.json)
 on the connected preparation computer. The assembler verifies the inputs,
 keeps the licences, writes a full file inventory and selects Firefox in the

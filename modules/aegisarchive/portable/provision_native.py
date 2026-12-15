@@ -51,8 +51,12 @@ PYTHON_LICENSES = {'LICENSE': '1f256ecad192880510e84ad60474eab7589218784b9a50bc7
  'LICENSE.bzip2.txt': '1f38bbc7caacafd65169276d759c0d88c991b753b643ce35d0e45ea1971dd441',
  'LICENSE.cpython.txt': '86e61415828a8b5b06ec8d024e6f086ce155a8b85fd0c419c0ba4dc004e74fdd',
  'LICENSE.expat.txt': '122f2c27000472a201d337b9b31f7eb2b52d091b02857061a8880371612d9534',
+ 'LICENSE.fontconfig.txt': '51a51aa9823704fd90bccc616cdd17ebabb5b2b3e9cbde886ca02c7002288067',
+ 'LICENSE.freetype.txt': '5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f',
  'LICENSE.libX11.txt': '2daec087a88e7c9b8082557cdeebad5bbb8155a4137472f0b22e269cd99d0c1e',
  'LICENSE.libXau.txt': '56abe29bb1d9806a9e04fa9f80fed2c0f18027594df3f098148d814aef6bddfa',
+ 'LICENSE.libXft.txt': '7cda22286b1379b9b73df695f72cbad36595e65b039a5fbc5c89b69ecc44438c',
+ 'LICENSE.libXrender.txt': 'bbe1db89c48816c48248796adac91defd8fbde1141b145f01511781ab87f29a1',
  'LICENSE.libedit.txt': '29cea33c32bbc9785142386377915612a2fa786482c46843383384aded2e09b1',
  'LICENSE.libffi.txt': 'deaf3a42effb551a5b140fa9afefed183a27f1341c6d1bf430d106a5e6931fc0',
  'LICENSE.liblzma.txt': '9a4062de0a2c388a98cf35a35d348b62fa97c838a71c3c28ee1a2d7d0a565b02',
@@ -68,7 +72,7 @@ PYTHON_LICENSES = {'LICENSE': '1f256ecad192880510e84ad60474eab7589218784b9a50bc7
  'LICENSE.zlib.txt': 'e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2',
  'LICENSE.zstd.txt': '7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8'}
 QUALIFIED_PYTHON = (('Darwin', 'arm64'), ('Linux', 'x86_64'), ('Windows', 'AMD64'))
-PYTHON_LICENSE_BASE = 'https://raw.githubusercontent.com/astral-sh/python-build-standalone/48d61fcd7d85d7013b95576f62f779008c316a63/'
+PYTHON_LICENSE_BASE = 'https://raw.githubusercontent.com/astral-sh/python-build-standalone/8e4de408f39222dad5101bdc04cf8bab9e8e49b5/'
 WHEEL_PLATFORM_MARKERS = (
     'macosx_14_0_arm64', 'macosx_11_0_arm64', 'macosx_10_9_x86_64',
     'manylinux_2_28_x86_64', 'manylinux_2_27_x86_64', 'manylinux_2_17_x86_64',

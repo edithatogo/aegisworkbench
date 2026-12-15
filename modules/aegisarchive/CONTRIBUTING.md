@@ -5,7 +5,7 @@ Thank you for helping. Follow these steps to run the local checks and prepare a 
 ## Local setup
 
 1. Clone the repository and change into its directory.
-2. Create and activate a repo-local `.venv` from a qualified Python 3.15.2 interpreter. Confirm `python -VV` reports 3.15.2.
+2. Create and activate a repo-local `.venv` from a qualified Python 3.15.3 interpreter. Confirm `python -VV` reports 3.15.3.
 3. Run `python scripts/gate.py test` for the test suites and `python scripts/gate.py leak` for the private identifier check.
 4. Try the app by double-clicking `START_MAC.command` or `START_WINDOWS.cmd`, or running `./START_LINUX.sh`.
 

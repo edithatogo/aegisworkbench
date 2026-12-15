@@ -89,7 +89,7 @@ class SpeechProvisioningTests(unittest.TestCase):
                 wheel_name: hashlib.sha256(wheel_bytes).hexdigest()}}}
             with patch.object(speech, "download", side_effect=download), \
                  patch.object(speech, "run", side_effect=run), \
-                 patch.object(speech.subprocess, "check_output", return_value="3.15.2\n"), \
+                 patch.object(speech.subprocess, "check_output", return_value="3.15.3\n"), \
                  patch.object(speech, "stage_onnx_runtime", autospec=True) as stage_runtime, \
                  patch.object(speech, "WHEEL_PINS", wheel_pins), \
                  patch.object(speech.platform, "platform", return_value="test native platform"):

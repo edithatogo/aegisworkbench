@@ -208,8 +208,8 @@ async function buildProfile(request, python, station) {
     'spec = importlib.util.spec_from_file_location("aegis_profile_schema", sys.argv[1])',
     'module = importlib.util.module_from_spec(spec)',
     'spec.loader.exec_module(module)',
-    'if not (3, 15, 2) <= sys.version_info[:3] < (3, 16, 0):',
-    '    raise ValueError("Use the qualified Python 3.15.2 or later 3.15 interpreter")',
+    'if not (3, 15, 3) <= sys.version_info[:3] < (3, 16, 0):',
+    '    raise ValueError("Use the qualified Python 3.15.3 or later 3.15 interpreter")',
     'with open(sys.argv[2], encoding="utf-8") as f:',
     '    module.validate(json.load(sys.stdin), json.load(f))',
   ].join('\n');

@@ -22,7 +22,7 @@ if ($Child) {
         $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
         $runtime = Join-Path $bundle 'runtime\python\python.exe'
         $version = & $runtime -I -B -c 'import platform; print(platform.python_version())' 2>&1
-        if ($LASTEXITCODE -ne 0 -or $version -ne '3.15.2') {
+        if ($LASTEXITCODE -ne 0 -or $version -ne '3.15.3') {
             throw "Bundled Python version probe exited $($LASTEXITCODE) with $version"
         }
         $checkOutput = Join-Path $scratch 'checker.json'
@@ -40,7 +40,7 @@ if ($Child) {
         $checkProcess = Start-Process @launch
         if ($checkProcess.ExitCode -ne 0) { throw "Bundle checker exited $($checkProcess.ExitCode)" }
         $check = Get-Content -Raw -LiteralPath $checkOutput | ConvertFrom-Json
-        if (-not $check.ok -or $check.manifest_sha256 -ne $ManifestHash -or $check.host.python -ne '3.15.2') {
+        if (-not $check.ok -or $check.manifest_sha256 -ne $ManifestHash -or $check.host.python -ne '3.15.3') {
             throw 'The relocated bundle checker did not match the prepared manifest and runtime'
         }
 
@@ -73,8 +73,8 @@ if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_EVENT_NAME -ne '
 if ((git rev-parse HEAD) -ne $Revision -or (Get-Service seclogon).StartType -eq 'Disabled') {
     throw 'Exact source and Windows Secondary Logon are required'
 }
-if ((& $Python -I -B -c 'import platform; print(platform.python_version())') -ne '3.15.2') {
-    throw 'Bundle preparation requires Python 3.15.2'
+if ((& $Python -I -B -c 'import platform; print(platform.python_version())') -ne '3.15.3') {
+    throw 'Bundle preparation requires Python 3.15.3'
 }
 
 $workspace = Split-Path $PSScriptRoot -Parent

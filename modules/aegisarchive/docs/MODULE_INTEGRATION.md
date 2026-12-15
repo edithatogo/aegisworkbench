@@ -35,7 +35,7 @@ Advertised tools are list_profiles, validate_profile, search_archive, job_start,
 
 ## Runtime and qualification boundaries
 
-The application, Windows USB runtime and optional full-native intelligence bundle use Python 3.15.2. The full-native runtime passed its 14 checks under network denial on Linux x64, Windows x64 and macOS arm64 in the standalone Archive tree. Use the receipt for the specific runtime and tree you ship. [Native qualification](https://github.com/edithatogo/aegisworkbench/actions/runs/46259764150)
+The application, Windows USB runtime and optional full-native intelligence bundle now select Python 3.15.3. The previous Python 3.15.2 full-native runtime passed its 14 checks under network denial on Linux x64, Windows x64 and macOS arm64 in the standalone Archive tree. Use the receipt for the specific runtime and tree you ship. [Native qualification](https://github.com/edithatogo/aegisworkbench/actions/runs/46259764150)
 
 The composition regression starts the actual packaged station after relocation, configures a synthetic capture without external requests, writes archive and debug state to the selected root, and verifies that immutable package files remain unchanged. The MCP regression starts a fresh isolated process from an unrelated working directory and checks resource discovery, advertised lifecycle calls, default CDX lookup and package integrity.
 

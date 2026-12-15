@@ -31,6 +31,7 @@ source_builder=load('aegis_source_builder',ROOT/'scripts/build_bundle.py')
 archive_packaging=load('aegis_archive_packaging',ROOT/'modules/aegisarchive/portable/packaging.py')
 native=load('aegis_native_pins',ROOT/'modules/aegisarchive/portable/native_platform_probe.py')
 MAX_EXPANDED=2*1024**3
+RUNTIME_SCOPE='core_python_only_optional_models_node_and_providers_not_included'
 
 
 def digest(path):
@@ -72,11 +73,11 @@ def licence_source_base():
     return values[0]
 
 
-def native_target():
+def native_target(system=None,machine=None):
     choices={('Darwin','arm64'):'macos-arm64',('Darwin','x86_64'):'macos-x86_64',
              ('Linux','aarch64'):'linux-arm64',('Linux','x86_64'):'linux-x86_64',
              ('Windows','AMD64'):'windows-amd64'}
-    try:return choices[(platform.system(),platform.machine())]
+    try:return choices[(platform.system() if system is None else system,platform.machine() if machine is None else machine)]
     except KeyError:raise ValueError('unsupported_native_platform') from None
 
 
@@ -131,32 +132,53 @@ def package_files(root):
             for name,record in archive_packaging.files(Path(root)).items()}
 
 
-def check_inventory(root,expected=None):
+def _inventory(root,expected):
     root=Path(root).absolute();manifest_path=root/'manifest.json'
     if (root.is_symlink() or not root.is_dir() or manifest_path.is_symlink() or not manifest_path.is_file()
             or any(path.is_symlink() for path in root.parents)):
         raise ValueError('portable_manifest_unavailable')
-    raw=manifest_path.read_bytes()
-    if len(raw)>16*1024*1024:raise ValueError('portable_manifest_size_limit')
+    raw=source_builder.workbench.checked_file(manifest_path,limit=16*1024*1024)
     actual=hashlib.sha256(raw).hexdigest()
     if expected is not None and actual!=expected:raise ValueError('portable_manifest_digest_mismatch')
-    manifest=json.loads(raw)
+    manifest=source_builder.workbench.evidence_json(raw)
     if not isinstance(manifest,dict) or type(manifest.get('schema_version')) is not int or manifest['schema_version']!=1 or not isinstance(manifest.get('files'),dict):
         raise ValueError('invalid_portable_manifest')
-    if package_files(root)!=manifest['files']:raise ValueError('portable_inventory_mismatch')
-    return {'ok':True,'manifest_sha256':actual,'files':len(manifest['files']),
-            'authentication':'manifest_hash_is_not_a_publisher_signature'}
+    if (any(not isinstance(row,dict) or type(row.get('size')) is not int for row in manifest['files'].values())
+            or package_files(root)!=manifest['files']):
+        raise ValueError('portable_inventory_mismatch')
+    return manifest,{'ok':True,'manifest_sha256':actual,'files':len(manifest['files']),
+                     'authentication':'manifest_hash_is_not_a_publisher_signature'}
+
+
+def check_inventory(root,expected=None):
+    return _inventory(root,expected)[1]
 
 
 def verify_package(root,expected=None):
-    root=Path(root).absolute();result=check_inventory(root,expected)
-    manifest=json.loads((root/'manifest.json').read_text())
+    root=Path(root).absolute();manifest,result=_inventory(root,expected)
     if manifest.get('format')!='aegis-workbench-portable/1' or manifest.get('runtime')!=runtime_spec(manifest.get('target')):
         raise ValueError('portable_runtime_pin_mismatch')
-    app=root/'application';workbench=load('aegis_packaged_workbench',app/'workbench.py')
-    verification=workbench.verify()
+    pin=manifest['runtime'];files=manifest['files']
+    licence='LICENSE.txt' if pin['format']=='windows-embed-zip' else 'lib/python3.15/LICENSE.txt'
+    required={'runtime/python/'+pin['entrypoint'],'runtime/python/'+licence,'aegis.sh','aegis.cmd',
+              'application/workbench.py','application/LICENSE','application/NOTICE',
+              'application/scripts/portable_bundle.py','application/release-manifest.json'}
+    if any(files.get(name,{}).get('size',0)<=0 for name in required):
+        raise ValueError('portable_payload_missing')
+    if any(files.get('runtime/python/licenses/'+name,{}).get('sha256')!=sha for name,sha in licence_pins().items()):
+        raise ValueError('python_licence_digest_mismatch')
+    tools=manifest.get('builder')
+    if (manifest.get('release_state')!='not_asserted_by_builder' or manifest.get('runtime_scope')!=RUNTIME_SCOPE or
+            not isinstance(tools,dict) or any(not isinstance(tools.get(k),str) or not tools[k]
+                                             for k in ('python','zlib','system','machine'))):
+        raise ValueError('portable_metadata_mismatch')
+    app=root/'application'
+    verification=source_builder.workbench.verify(export_root=app)
     if not verification['ok'] or verification['revisions']!=manifest['revisions']:
         raise ValueError('portable_application_integrity_failed')
+    metadata=source_builder.workbench.evidence_json((app/'release-metadata.json').read_bytes())
+    if metadata['build_python']!=tools['python'] or metadata['build_zlib']!=tools['zlib']:
+        raise ValueError('portable_metadata_mismatch')
     return {**result,'target':manifest['target'],'version':manifest['runtime']['version'],
             'revisions':manifest['revisions'],'native_qualification':'not_established_by_inventory'}
 
@@ -178,7 +200,11 @@ def create_launchers(root):
     posix=('#!/bin/sh\nset -eu\n'
            'root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'
            'python="$root/runtime/python/bin/python3"\n'
-           'if [ "${1-}" = "--verify-package" ]; then shift; exec "$python" -I -B "$root/application/scripts/portable_bundle.py" verify --package "$root" "$@"; fi\n'
+           'if [ "${1-}" = "--verify-package" ]; then\n'
+           '  shift\n'
+           '  if [ "$#" -ne 0 ] && { [ "$#" -ne 2 ] || [ "$1" != "--expect-manifest" ]; }; then exit 2; fi\n'
+           '  exec "$python" -I -B "$root/application/scripts/portable_bundle.py" verify --package "$root" "$@"\n'
+           'fi\n'
            'if [ "$#" -eq 0 ]; then set -- doctor; fi\n'
            'exec "$python" -I -B "$root/application/workbench.py" "$@"\n')
     (root/'aegis.sh').write_text(posix);(root/'aegis.sh').chmod(0o755)
@@ -197,10 +223,10 @@ def create_launchers(root):
 
 
 def build_package(target,archive,licences,destination,output=None):
-    if sys.version_info[:2]!=(3,15) or sys.version_info[:3]<(3,15,2):raise ValueError('python_3_15_2_required')
+    if sys.version_info[:2]!=(3,15) or sys.version_info[:3]<(3,15,3):raise ValueError('python_3_15_3_required')
     pin=runtime_spec(target);archive=Path(archive).absolute();destination=Path(destination).absolute()
-    if (not archive.is_file() or any(part.is_symlink() for part in (archive,*archive.parents)) or
-            digest(archive)!=pin['source_sha256']):raise ValueError('runtime_archive_digest_mismatch')
+    if not archive.is_file() or any(part.is_symlink() for part in (archive,*archive.parents)):
+        raise ValueError('runtime_archive_digest_mismatch')
     if (destination.exists() or destination.is_symlink() or destination.resolve().is_relative_to(ROOT) or
             any(part.is_symlink() for part in destination.parents)):
         raise ValueError('choose_new_portable_destination')
@@ -210,33 +236,29 @@ def build_package(target,archive,licences,destination,output=None):
         if (output.exists() or output.is_symlink() or output.resolve().is_relative_to(destination) or
                 output.resolve().is_relative_to(ROOT) or any(part.is_symlink() for part in output.parents)):
             raise ValueError('choose_new_portable_archive')
-    pins=licence_pins()
-    if licences is None:raise ValueError('pinned_python_licences_required')
-    licences=Path(licences).absolute()
-    for name,sha in pins.items():
-        path=licences/name
-        if (not path.is_file() or any(part.is_symlink() for part in (path,*path.parents)) or digest(path)!=sha):
-            raise ValueError('python_licence_digest_mismatch')
     with tempfile.TemporaryDirectory(prefix='.workbench-package-',dir=destination.parent) as directory:
+        staged=Path(directory)/'runtime-input'
+        shutil.copyfile(archive,staged)
+        if digest(staged)!=pin['source_sha256']:raise ValueError('runtime_archive_digest_mismatch')
+        if licences is None:raise ValueError('pinned_python_licences_required')
+        licences=Path(licences).absolute()
         package=Path(directory)/'package';package.mkdir();app=package/'application'
         source_builder.build_source(app)
         runtime=package/'runtime'/'python'
-        if pin['format']=='windows-embed-zip':extract_windows_python(archive,runtime)
-        else:extract_standalone_python(archive,runtime,linux=target.startswith('linux-'))
-        if not (runtime/pin['entrypoint']).is_file():raise ValueError('runtime_entrypoint_missing')
-        if pin['format']=='windows-embed-zip' and not (runtime/'LICENSE.txt').is_file():
-            raise ValueError('runtime_licence_missing')
-        if pin['format']=='python-build-standalone-tar' and not (runtime/'lib'/('python'+'.'.join(pin['version'].split('.')[:2]))/'LICENSE.txt').is_file():
-            raise ValueError('runtime_licence_missing')
+        if pin['format']=='windows-embed-zip':extract_windows_python(staged,runtime)
+        else:extract_standalone_python(staged,runtime,linux=target.startswith('linux-'))
         (runtime/'licenses').mkdir()
-        for name in sorted(pins):shutil.copyfile(licences/name,runtime/'licenses'/name)
+        for name,sha in licence_pins().items():
+            content=source_builder.workbench.checked_file(licences/name,limit=1024*1024)
+            if hashlib.sha256(content).hexdigest()!=sha:raise ValueError('python_licence_digest_mismatch')
+            (runtime/'licenses'/name).write_bytes(content)
         create_launchers(package)
         app_manifest=json.loads((app/'release-manifest.json').read_text())
         manifest={'schema_version':1,'format':'aegis-workbench-portable/1','target':target,'runtime':pin,
                   'revisions':app_manifest['revisions'],'release_state':'not_asserted_by_builder',
                   'builder':{'python':platform.python_version(),'zlib':zlib.ZLIB_RUNTIME_VERSION,
                              'system':platform.system(),'machine':platform.machine()},
-                  'runtime_scope':'core_python_only_optional_models_node_and_providers_not_included',
+                  'runtime_scope':RUNTIME_SCOPE,
                   'files':package_files(package)}
         (package/'manifest.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\n')
         verification=verify_package(package)

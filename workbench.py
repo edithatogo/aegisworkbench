@@ -68,16 +68,32 @@ def valid_metric(value, maximum=sys.float_info.max):
     return type(value) in (int, float) and 0 <= value <= maximum
 
 
-def verify():
-    """Committed module trees for a checkout; complete hash inventory for an export."""
-    manifest = ROOT / 'release-manifest.json'
-    if manifest.exists():
+SOURCE_FORMAT = {'schema_version': 1, 'revision_kind': 'git_tree', 'workbench_revision_kind': 'git_commit',
+                 'runtime_included': False}
+SOURCE_METADATA = {'schema_version': 1, 'product': 'Aegis Workbench', 'version': None,
+                   'release_state': 'not_asserted_by_builder', 'project_license': 'Apache-2.0',
+                   'runtime_included': False, 'publisher_signature': 'not_supplied',
+                   'platform_qualification': 'not_established_by_export'}
+
+
+def verify(*, export_root=None):
+    """Inspect exported files as data using this verifier, or check the current Git trees."""
+    root = ROOT if export_root is None else Path(export_root)
+    manifest = root / 'release-manifest.json'
+    if export_root is not None or manifest.exists():
+        if root.is_symlink() or manifest.is_symlink() or not manifest.is_file():
+            raise ValueError('invalid_export_root')
         expected = evidence_json(manifest.read_bytes())
         failures = []
-        inventory = list(ROOT.rglob('*'))
-        failures.extend({'file': path.relative_to(ROOT).as_posix(), 'reason': 'symlink_refused'}
+        if not isinstance(expected.get('files'),dict):
+            raise ValueError('invalid_export_inventory')
+        if (type(expected.get('schema_version')) is not int or expected.get('runtime_included') is not False or
+                any(expected.get(k)!=v for k,v in SOURCE_FORMAT.items())):
+            failures.append({'reason':'invalid_export_format'})
+        inventory = list(root.rglob('*'))
+        failures.extend({'file': path.relative_to(root).as_posix(), 'reason': 'symlink_refused'}
                         for path in inventory if path.is_symlink())
-        actual = {path.relative_to(ROOT).as_posix() for path in inventory if path.is_file()}
+        actual = {path.relative_to(root).as_posix() for path in inventory if path.is_file()}
         listed = set(expected['files']) | {'release-manifest.json'}
         for relative, record in expected['files'].items():
             parts = PurePosixPath(relative)
@@ -85,20 +101,26 @@ def verify():
                     or '\\' in relative or ':' in relative):
                 failures.append({'file': relative, 'reason': 'invalid_manifest_path'})
                 continue
-            path = ROOT / relative
-            if (not path.resolve().is_relative_to(ROOT) or
-                    any(item.is_symlink() for item in (path, *path.parents) if item != ROOT and ROOT in item.parents)
+            path = root / relative
+            if (not path.resolve().is_relative_to(root) or
+                    any(item.is_symlink() for item in (path, *path.parents) if item != root and root in item.parents)
+                    or not isinstance(record,dict) or type(record.get('bytes')) is not int
                     or not path.is_file() or path.stat().st_size != record['bytes']
-                    or sha256(path) != record['sha256']):
+                    or sha256(path) != record.get('sha256')):
                 failures.append({'file': relative, 'reason': 'missing_or_changed'})
         failures.extend({'file': relative, 'reason': 'unexpected_file'} for relative in sorted(actual - listed))
         revisions = {}
         if not failures:
             # The manifest cannot hash itself. Cross-check its claims against the inventoried files.
             try:
-                metadata = evidence_json((ROOT / 'release-metadata.json').read_bytes())
+                metadata = evidence_json((root / 'release-metadata.json').read_bytes())
+                if (type(metadata.get('schema_version')) is not int or metadata.get('runtime_included') is not False or
+                        any(k not in metadata or metadata[k]!=v for k,v in SOURCE_METADATA.items()) or
+                        any(not isinstance(metadata.get(k),str) or not metadata[k] for k in ('build_python','build_zlib'))):
+                    raise ValueError('invalid_release_metadata')
                 modules = metadata['module_revisions']
-                if not isinstance(modules, dict) or modules.keys() != config()['modules'].keys():
+                owners = evidence_json((root / 'suite.json').read_bytes())['modules']
+                if not isinstance(owners,dict) or not isinstance(modules,dict) or modules.keys()!=owners.keys() or modules.keys()!=config()['modules'].keys():
                     raise ValueError('invalid_module_set')
                 recorded = {'workbench': metadata['source_revision'], **modules}
                 if (expected['revisions'] != recorded or
@@ -138,7 +160,8 @@ def verify():
 
 def data_root(value):
     path = Path(value).expanduser().resolve()
-    if path == ROOT or ROOT in path.parents:
+    portable = ROOT.name.casefold() == 'application' and (ROOT.parent / 'manifest.json').is_file()
+    if path.is_relative_to(ROOT.parent if portable else ROOT):
         raise ValueError('data_root_must_be_outside_application')
     return path
 
@@ -922,8 +945,8 @@ def intervention_evaluate(data, proposal_file, expected, after_receipt, after_ta
 
 
 def main(argv=None):
-    if sys.version_info[:2] != (3, 15) or sys.version_info[:3] < (3, 15, 2):
-        print(json.dumps({'error': 'python_3_15_required', 'minimum': '3.15.2'}), file=sys.stderr)
+    if sys.version_info[:2] != (3, 15) or sys.version_info[:3] < (3, 15, 3):
+        print(json.dumps({'error': 'python_3_15_required', 'minimum': '3.15.3'}), file=sys.stderr)
         return 2
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data-root', default=os.environ.get('AEGIS_DATA_ROOT', str(Path.home() / '.aegis-workbench')))

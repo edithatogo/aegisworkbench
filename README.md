@@ -32,7 +32,7 @@ This is development-stage software. The core workflows have implemented local pa
 
 ## Install
 
-Use a source checkout of this edition with Python 3.15.2 (or a qualified later 3.15 patch) and a modern browser. No Docker, Node.js or database server is required for the core runtime. Python, model weights and optional native providers are not bundled in the source.
+Use a source checkout of this edition with Python 3.15.3 (or a qualified later 3.15 patch) and a modern browser. No Docker, Node.js or database server is required for the core runtime. Python, model weights and optional native providers are not bundled in the source.
 
 ```sh
 git clone https://github.com/edithatogo/aegisworkbench.git

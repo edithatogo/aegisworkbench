@@ -2,7 +2,7 @@
 
 Archive provides two command paths. `cli/aegis_cli.py --profile PROFILE --output-dir DIR` runs a standalone static capture and produces WARC, CDX and coverage. The optional console adapter exposes the web console's capture, recovery and offline record operations using the same crawler, storage and WARC reader.
 
-The console requires Python 3.15.2 or later in the 3.15 series and Node 24 or
+The console requires Python 3.15.3 or later in the 3.15 series and Node 24 or
 later on `PATH`; the local checks used Python 3.15.2 and Node 24.22.3. It uses
 Node's built-in modules and opens no browser window. The Python package has no
 Python runtime dependencies. Choose one of the installed or source layouts

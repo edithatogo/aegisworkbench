@@ -117,17 +117,25 @@ class Improvement(unittest.TestCase):
 
     def test_exported_revision_map_must_match_inventoried_metadata(self):
         modules={owner:'a'*40 for owner in w.config()['modules']}
-        metadata={'source_revision':'b'*40,'module_revisions':modules}
+        metadata={**w.SOURCE_METADATA,'source_revision':'b'*40,'module_revisions':modules,
+                  'build_python':'3.15.3','build_zlib':'fixture'}
         self.save('suite.json',w.config());self.save('release-metadata.json',metadata)
         files={p.name:{'bytes':p.stat().st_size,'sha256':w.sha256(p)} for p in self.base.iterdir()}
         revisions={'workbench':'b'*40,**modules}
         with patch.object(w,'ROOT',self.base):
             for change in ({},{'forge':'c'*40},{'workbench':'c'*40},{'archive':'/private/SECRET'},{'extra':'a'*40}):
-                self.save('release-manifest.json',{'files':files,'revisions':{**revisions,**change}})
+                self.save('release-manifest.json',{**w.SOURCE_FORMAT,'files':files,'revisions':{**revisions,**change}})
                 result=w.verify()
                 with self.subTest(change=change):
                     self.assertEqual(result['ok'],not change)
                     self.assertNotIn('SECRET',json.dumps(result))
+            for change in ({'revision_kind':'commit'},{'runtime_included':True},{'schema_version':True}):
+                self.save('release-manifest.json',{**w.SOURCE_FORMAT,'files':files,'revisions':revisions,**change})
+                self.assertFalse(w.verify()['ok'])
+            m,_=self.save('release-metadata.json',{**metadata,'publisher_signature':'supplied'})
+            files[m.name]={'bytes':m.stat().st_size,'sha256':w.sha256(m)}
+            self.save('release-manifest.json',{**w.SOURCE_FORMAT,'files':files,'revisions':revisions})
+            self.assertFalse(w.verify()['ok'])
 
     def test_balanced_average_cannot_hide_a_case_regression(self):
         before,_=self.save('before.json',self.report([1,0]));after,_=self.save('after.json',self.report([0,1]))

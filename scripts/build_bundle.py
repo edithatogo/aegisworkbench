@@ -17,10 +17,10 @@ spec = importlib.util.spec_from_file_location('workbench', ROOT / 'workbench.py'
 workbench = importlib.util.module_from_spec(spec); spec.loader.exec_module(workbench)
 
 
-def export(repository, destination):
-    archive = subprocess.run(['git', '-C', str(repository), 'archive', 'HEAD'],
+def export(repository, destination, revision):
+    archive = subprocess.run(['git', '-C', str(repository), 'archive', revision],
                              capture_output=True, check=True, timeout=120).stdout
-    destination.mkdir(parents=True, exist_ok=True)
+    destination.mkdir(mode=0o700, parents=True)
     with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
         for member in tree.getmembers():
             # Export only regular tracked source; do not materialize symbolic links.
@@ -30,7 +30,8 @@ def export(repository, destination):
             if member.isdir(): path.mkdir(parents=True, exist_ok=True)
             else:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(tree.extractfile(member).read())
+                with path.open('xb') as output:
+                    output.write(tree.extractfile(member).read())
                 path.chmod(member.mode & 0o777)
 
 
@@ -53,8 +54,8 @@ def deterministic_archive(source, target):
 
 
 def build_source(destination, archive=None):
-    if sys.version_info[:2] != (3,15) or sys.version_info[:3] < (3,15,2):
-        raise ValueError('python_3_15_2_required')
+    if sys.version_info[:2] != (3,15) or sys.version_info[:3] < (3,15,3):
+        raise ValueError('python_3_15_3_required')
     destination = Path(destination).absolute()
     if (destination.exists() or destination.is_symlink() or destination.resolve().is_relative_to(ROOT)
             or any(part.is_symlink() for part in destination.parents)):
@@ -64,26 +65,24 @@ def build_source(destination, archive=None):
         if (target.exists() or target.is_symlink() or target.resolve().is_relative_to(destination) or
                 target.resolve().is_relative_to(ROOT) or any(part.is_symlink() for part in target.parents)):
             raise ValueError('choose_new_archive_outside_source')
+    revision = workbench.git('rev-parse', 'HEAD')
     verification = workbench.verify()
     if not verification['ok'] or workbench.git('status', '--porcelain', '--untracked-files=no'):
         raise ValueError('source_must_match_clean_committed_tree')
-    export(ROOT, destination)
-    revision = workbench.git('rev-parse', 'HEAD')
-    metadata = {'schema_version': 1, 'product': 'Aegis Workbench', 'version': None,
-                'release_state': 'not_asserted_by_builder', 'source_revision': revision,
+    export(ROOT, destination, revision)
+    if workbench.git('rev-parse', 'HEAD') != revision or workbench.verify() != verification:
+        raise ValueError('source_revision_changed')
+    metadata = {**workbench.SOURCE_METADATA, 'source_revision': revision,
                 'module_revisions': verification['revisions'],
-                'project_license': 'Apache-2.0', 'runtime_included': False,
-                'build_python': platform.python_version(), 'build_zlib': zlib.ZLIB_RUNTIME_VERSION,
-                'publisher_signature': 'not_supplied', 'platform_qualification': 'not_established_by_export'}
+                'build_python': platform.python_version(), 'build_zlib': zlib.ZLIB_RUNTIME_VERSION}
     with (destination / 'release-metadata.json').open('x', encoding='utf-8') as output:
         output.write(json.dumps(metadata, indent=2) + '\n')
-    manifest = {'schema_version': 1, 'revisions': {'workbench': revision, **verification['revisions']},
-                'revision_kind': 'git_tree', 'workbench_revision_kind': 'git_commit', 'runtime_included': False, 'files': {}}
+    manifest = {**workbench.SOURCE_FORMAT, 'revisions': {'workbench': revision, **verification['revisions']}, 'files': {}}
     for path in sorted(destination.rglob('*')):
         if path.is_file():
             manifest['files'][path.relative_to(destination).as_posix()] = {'sha256': workbench.sha256(path), 'bytes': path.stat().st_size}
     (destination / 'release-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-    result={'destination': str(destination), 'files': len(manifest['files']), 'runtime_included': False}
+    result={'source_revision':revision, 'destination': str(destination), 'files': len(manifest['files']), 'runtime_included': False}
     if archive:
         deterministic_archive(destination,archive)
         result['archive_sha256']=workbench.sha256(Path(archive))

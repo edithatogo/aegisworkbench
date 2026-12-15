@@ -1,6 +1,6 @@
 """Provision pinned native speech into a portable bundle before network isolation.
 
-Requires the bundled CPython 3.15.2 interpreter and a native CMake C/C++ toolchain.
+Requires the bundled CPython 3.15.3 interpreter and a native CMake C/C++ toolchain.
 Optional third-party Python packages remain isolated under speech/piper-site.
 Output speech-assets.json is merged into the caller's LocalTools assets mapping.
 The piper entrypoint is Python: launch it with the manifest's bundled python asset.
@@ -194,8 +194,8 @@ def provision(destination, python, cmake="cmake", jobs=2):
     destination = Path(destination).resolve()
     python = Path(python).resolve(strict=True)
     version = subprocess.check_output([str(python), "-I", "-c", "import platform; print(platform.python_version())"], text=True).strip()
-    if version != "3.15.2":
-        raise ValueError("Pinned native speech packages require bundled Python 3.15.2")
+    if version != "3.15.3":
+        raise ValueError("Pinned native speech packages require bundled Python 3.15.3")
     target = CONDA_PLATFORMS[(platform.system(), platform.machine())]
     speech = destination / "speech"
     if speech.exists():
