@@ -99,7 +99,7 @@ the isolated provider, including DST, exceptions and withdrawal during a query.
 
 ## Knowledge review — 15 December 2026
 
-The [review and regression record](../../../conductor/tracks/knowledge_calendars_20261215/review.md)
+The [review and regression record](../../../conductor/archive/knowledge_calendars_20261215/review.md)
 covers the offline calendar and withdrawal milestone. Workbench's
 [hosted checks](https://github.com/edithatogo/aegisworkbench/actions/runs/49436823533)
 passed provider setup and Knowledge tests on Linux, macOS and Windows at

@@ -23,6 +23,7 @@ integration, shared workflows and acceptance across the four modules.
 - [Beta acceptance ledger](./beta-readiness.md)
 - [Archived Workbench integration, 15 December 2026](./archive/workbench_integration_20261215/index.md)
 - [Archived Workbench security, 15 December 2026](./archive/workbench_security_20261215/index.md)
+- [Archived Knowledge calendars and provenance, 15 December 2026](./archive/knowledge_calendars_20261215/index.md)
 
 ## Module planning
 

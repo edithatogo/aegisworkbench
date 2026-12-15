@@ -871,7 +871,7 @@ Verify the policy and workflow references before promoting the consumer.
 
 ## Knowledge calendars and provenance — 15 December 2026
 
-See the [Knowledge review](./tracks/knowledge_calendars_20261215/review.md)
+See the [Knowledge review](./archive/knowledge_calendars_20261215/review.md)
 for the UTC, daylight-saving and transactional withdrawal regressions.
 The CLI output remained identical while its source location moved
 from line 1370 to 1374. The final security review must bind the archived
