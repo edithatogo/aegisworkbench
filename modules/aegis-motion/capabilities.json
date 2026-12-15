@@ -155,7 +155,7 @@
       "version": "0.7.1",
       "license": "MIT OR Apache-2.0",
       "binary_sha256": "operator-supplied-required",
-      "status": "macos_fictional_only_chrono_maintenance_warning"
+      "status": "macos_fictional_only_other_platforms_unqualified"
     },
     {
       "name": "Dapane",

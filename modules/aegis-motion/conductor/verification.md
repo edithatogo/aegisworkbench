@@ -424,3 +424,38 @@ Keep human review and leave semantic task identification unqualified.
 External results remain under `~/.aegis-workbench/evaluations/process-intelligence-review-20261215/`.
 Retain session history during rollback. Revert the implementation and tests
 together as described in the review and requalify any changed binary.
+
+## 16 December 2026 — Optional Rust4PM bridge
+
+On macOS arm64 with Rust and Cargo 1.100.1, compared the locked bridge
+from Workbench `c77546d` against the same Rust sources with `sad-chrono`
+0.5.2. All 48 packaged Rust files matched the upstream
+[release source](https://github.com/sadco-io/sad-chrono/commit/a40aaf72cbd71a547b0837798a0de0b9fb89751b).
+The four original crate archives retain their registry hashes in `prepare.py`.
+Only the copies of their Cargo manifests change. No upstream code is vendored.
+
+Both builds passed `cargo build --locked --offline`. The new debug executable
+had SHA-256 `07fbde5d2fee7718e526a5f32094b66461542925bb2cad69cc90b0575267ec57`.
+The selected executables produced identical fictional results in
+`tests/qualify_rust4pm_bridge.py`, including costs 0, 1 and 2, XES and gzip,
+OCEL JSON, XML and SQLite, and the invalid input checks. Cargo's own harness
+contains zero tests. The Python 3.15.3 Motion suite passed 37 tests including
+manifest alias and tampered archive checks. Three tests initially rejected
+the macOS temporary directory symlink. A direct private path fixed the test
+environment with the same data-root checks.
+
+Cargo Audit 0.23.0 with RustSec database `e6a4960` and
+`--deny unmaintained` rejected the old lock for RUSTSEC-2026-0543 and
+reported zero vulnerabilities and zero warnings on the new one. No advisories
+were ignored. Repeat the audit and verify a fresh executable digest before use.
+Other systems, production data and the separate Rust4PM statistics workspace
+remain unqualified.
+
+Both reviewers identified a source-export boundary that the initial Git
+checkout check missed. The preparer now protects source exports and portable
+runtime directories. The documented shell sequence stops on failure.
+All 38 Motion tests passed after the change, including a new exported-package
+regression. The prepared inputs matched the first build byte for byte.
+A fresh offline debug build at a different path produced SHA-256
+`80797c491558d26263a54fc8c09479825f31d4d3b7479b148a0207e70b8f66db`
+and the same fictional results. Verify each selected binary independently.
