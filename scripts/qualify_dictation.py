@@ -51,6 +51,41 @@ BROWSER_WORKFLOW_CHECKS = frozenset({
     'unreviewed_raw_result_export_preserves_source_and_ignores_edits',
     'synthetic_empty_result_export_preserves_review_gate',
 })
+# The exact one-line error contract emitted by portable.dictation_server.main.
+# Unknown output is never copied into an exception or qualification receipt.
+CLI_ERROR_CODES = frozenset({
+    'audio_requires_16khz_mono_pcm16_wav', 'audio_duration_limit', 'truncated_audio',
+    'audio_size_limit', 'audio_is_digital_silence', 'audio_changed_during_read',
+    'transcription_timed_out', 'transcription_process_failed',
+    'provider_reported_incomplete_transcript', 'invalid_provider_json',
+    'unexpected_provider_result', 'invalid_provider_text', 'invalid_provider_segments',
+    'invalid_provider_segment', 'invalid_provider_timestamps', 'invalid_provider_speaker',
+    'invalid_provider_encoding', 'transcription_refused',
+})
+
+
+def safe_child_error_code(returncode, stdout, stderr):
+    if returncode == 2 and stdout == '' and isinstance(stderr, str) and len(stderr) <= 256:
+        match = re.fullmatch(r'Transcription failed: ([a-z0-9_]+)(?:\r?\n)?', stderr)
+        if match and match[1] in CLI_ERROR_CODES:
+            return match[1]
+    return 'unclassified_child_failure'
+
+
+class QualificationChildError(RuntimeError):
+    """A failed child invocation with no retained output, command or paths."""
+
+    def __init__(self, stage, exit_code, elapsed_seconds, child_error_code):
+        self.exit_code = exit_code
+        self.elapsed_seconds = elapsed_seconds
+        self.child_error_code = (child_error_code if child_error_code in CLI_ERROR_CODES
+                                 else 'unclassified_child_failure')
+        safe_stage = stage if re.fullmatch(r'[a-z][a-z0-9_]{0,63}', stage) else 'qualification_child'
+        super().__init__(safe_stage + '_failed_exit_' + str(exit_code))
+
+    def observation(self):
+        return {'exit_code': self.exit_code, 'elapsed_seconds': self.elapsed_seconds,
+                'child_error_code': self.child_error_code}
 
 
 def require_standard_user(observation, expected_sid):
@@ -215,10 +250,12 @@ def check_transcript(document, fixture_sha256, model_sha256):
 
 
 def run(command, environment, stage, *, timeout=600, parse=True):
+    started = time.monotonic()
     result = subprocess.run(command, env=environment, capture_output=True, text=True,
                             timeout=timeout, check=False)
     if result.returncode:
-        raise RuntimeError(stage + '_failed_exit_' + str(result.returncode))
+        raise QualificationChildError(stage, result.returncode, round(time.monotonic() - started, 3),
+            safe_child_error_code(result.returncode, result.stdout, result.stderr))
     return json.loads(result.stdout) if parse else result.stdout
 
 

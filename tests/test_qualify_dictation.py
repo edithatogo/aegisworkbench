@@ -18,6 +18,60 @@ qualify = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(qualify)
 
 
+class ChildFailureDiagnosticsTests(unittest.TestCase):
+    def test_exact_cli_error_retains_safe_category_exit_and_failed_elapsed(self):
+        for code, newline in (('transcription_timed_out', '\n'),
+                              ('audio_requires_16khz_mono_pcm16_wav', '\r\n')):
+            response = SimpleNamespace(returncode=2, stdout='',
+                                       stderr='Transcription failed: ' + code + newline)
+            with self.subTest(code=code), \
+                    patch.object(qualify.subprocess, 'run', return_value=response) as launch, \
+                    patch.object(qualify.time, 'monotonic', side_effect=[5.25, 305.75]), \
+                    self.assertRaises(qualify.QualificationChildError) as raised:
+                qualify.run(['synthetic-python'], {}, 'paired_cli_transcription')
+            self.assertIsInstance(raised.exception, RuntimeError)
+            self.assertEqual(raised.exception.observation(), {
+                'exit_code': 2, 'elapsed_seconds': 300.5, 'child_error_code': code})
+            self.assertEqual(str(raised.exception), 'paired_cli_transcription_failed_exit_2')
+            self.assertEqual(launch.call_args.kwargs['timeout'], 600)
+            self.assertFalse(launch.call_args.kwargs['check'])
+
+    def test_unknown_private_oversized_or_non_cli_output_is_redacted(self):
+        private = 'synthetic-private-marker'
+        line = 'Transcription failed: transcription_timed_out\n'
+        cases = [
+            ('unknown_code', 2, '', 'Transcription failed: ' + private + '\n'),
+            ('private_stdout', 2, private, line),
+            ('wrong_exit', 3, '', line),
+            ('extra_line', 2, '', line + private),
+            ('prefix', 2, '', private + '\n' + line),
+            ('extra_blank_line', 2, '', line + '\n'),
+            ('oversized', 2, '', private * 30),
+            ('json_is_not_cli_contract', 2, '', '{"error":"transcription_timed_out"}'),
+            ('startup_refusal', 2, '', 'Dictation could not start. Check the package integrity and selected local assets.\n'),
+        ]
+        for name, exit_code, stdout, stderr in cases:
+            response = SimpleNamespace(returncode=exit_code, stdout=stdout, stderr=stderr)
+            with self.subTest(case=name), \
+                    patch.object(qualify.subprocess, 'run', return_value=response), \
+                    patch.object(qualify.time, 'monotonic', side_effect=[1.0, 2.25]), \
+                    self.assertRaises(qualify.QualificationChildError) as raised:
+                qualify.run([private], {'SYNTHETIC_SECRET': private}, 'paired_cli_transcription')
+            self.assertEqual(raised.exception.observation(), {
+                'exit_code': exit_code, 'elapsed_seconds': 1.25,
+                'child_error_code': 'unclassified_child_failure'})
+            self.assertNotIn(private, str(raised.exception) + json.dumps(vars(raised.exception)))
+            self.assertFalse(hasattr(raised.exception, 'stdout'))
+            self.assertFalse(hasattr(raised.exception, 'stderr'))
+
+    def test_successful_json_and_unparsed_stdout_are_unchanged(self):
+        for parse, stdout, expected in ((True, '{"review_required":true}', {'review_required': True}),
+                                        (False, 'line one\nline two\n', 'line one\nline two\n')):
+            response = SimpleNamespace(returncode=0, stdout=stdout, stderr='ignored synthetic diagnostic')
+            with self.subTest(parse=parse), patch.object(qualify.subprocess, 'run', return_value=response):
+                self.assertEqual(qualify.run(['synthetic-python'], {}, 'bundled_runtime', parse=parse), expected)
+
+
 class QualificationReceiptTests(unittest.TestCase):
     def setUp(self):
         self.document = {'transcription': {'agentic': False, 'review_required': True,

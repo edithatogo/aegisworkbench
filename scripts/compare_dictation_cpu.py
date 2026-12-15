@@ -116,8 +116,13 @@ def compare(package, expected_package, baseline_manifest, expected_baseline, dum
                            '--manifest', manifest_path, '--expect-manifest', digest,
                            '--temp-root', temp, '--threads', '2', '--timeout', '300',
                            'transcribe', fixture, '--output', transcript, '--format', 'json']
-                observation = measure(command, environment, transcript,
-                                      manifest['assets']['transcription_model']['sha256'])
+                try:
+                    observation = measure(command, environment, transcript,
+                                          manifest['assets']['transcription_model']['sha256'])
+                except qualification.QualificationChildError as error:
+                    attempt['child_failure'] = error.observation()
+                    receipt['child_failure'] = error.observation()
+                    raise
                 if (observation['engine']['manifest_sha256'] != digest
                         or observation['engine']['executable_sha256'] != manifest['assets']['transcribe']['sha256']):
                     raise ValueError('comparison_native_identity_mismatch')

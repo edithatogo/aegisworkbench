@@ -29,6 +29,8 @@
     file hashes and explicit patch provenance; retain the failed operation.
   - **Verify**: Match build/source/model/fixture/settings, retain the baseline and
     observed failures, and distinguish timing from clinical accuracy.
+    Apply the bounded [failure-diagnostic repair](diagnostic-repair-protocol.md)
+    before its single further operation; retain both failed and successful attempts.
   - **Done when**: the evidenced cause, comparison result or concrete remaining
     qualification need is recorded without overstating device compatibility.
   - **Do not**: rerun or change the archived clinical diagnostic or silently

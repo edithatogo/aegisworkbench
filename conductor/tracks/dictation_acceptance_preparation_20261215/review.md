@@ -237,3 +237,52 @@ mandatory pair will be recorded for the replacement source, separately from
 the original result, including any failure or slower measurement. There is no
 pooling, best-result selection, new threshold or archived clinical-diagnostic
 rerun. Original G2 requirements, packet and workbook remain unchanged.
+
+## Replacement failure and missing diagnostics
+
+The replacement operation `49546006465`, job `152547338865`, at
+`1e92f09f34ffffe4f4d452d9c4ca5cb18240ee90` passed native preparation, repeated
+standalone assembly and relocated native/browser qualification. Its comparison
+then failed at `conservative_transcription` with a child exit of 2. The outer
+600-second process timeout did not fire. The dispatch comparison, paired
+Workbench qualification and success-only candidate upload were not executed.
+
+The independently downloaded diagnostic artifact `16883602568` is 25,365 bytes,
+SHA-256 `2ecbe3b084b95152a5696ae470aa68650f3a7a3178dc9dd2da731eae44ea9a89`.
+Its nine members bind the source, model, startup patch, native/browser checks
+and the single failed conservative attempt. Standalone native CLI elapsed time
+was 30.547 seconds. Both standalone licence entries now match canonical Git LF
+bytes. Workbench export omission remains unverified because its step did not
+run. The content-free failure index is SHA-256
+`6b8d8205344f86bd7b660b821378422160ad9ca999a80f1d42d71486ccbff5bd`.
+
+The shared wrapper discards captured child error output, and the comparison
+retains elapsed time only on success. Those missing observations prevent a
+supported diagnosis of the inner failure; no inner timeout or content error
+is being asserted. The [prospective diagnostic repair](diagnostic-repair-protocol.md)
+keeps all settings, limits, assertions and frozen protocols unchanged. Only
+after the bounded diagnostic repair is reviewed and published may one further
+operation obtain the missing evidence. Another failure ends candidate attempts
+for this lane; failed attempts and incomplete package acceptance stay visible.
+
+The repaired helper accepts only the existing CLI's exact one-line safe error
+category when exit code is 2, stdout is empty and stderr is bounded to 256
+characters. All other child output is classified without copying it. A
+`RuntimeError` subclass retains exit code, measured failed CLI elapsed time
+and safe category; the comparison records these fields and re-raises before
+any second attempt. Successful parsing, all assertions and both limits are
+unchanged. Independent review found and fixed an initial category-regex omission
+for digit-bearing safe codes, with a direct regression.
+
+Supplemental local Python 3.12.16 checks passed 26 qualification tests and four
+comparison tests. The existing Workbench suite also ran on that interpreter;
+eight of its nine cases were blocked by its unchanged Python 3.15.3 runtime
+guard. These local results are not qualified-runtime evidence. The existing
+hosted Python 3.15.3 gates remain required. Peer review is bound by receipt
+SHA-256 `b70403212037ad0a25cb79b389e83a22f7716c376bba805b84630ed3f0b674cb`.
+
+PR153 was independently received as
+`4b70cf8671d2cbc76fd4b073c3b0c6d78218b15d`. Merging that receiving ancestry
+with `1e92f09f34ffffe4f4d452d9c4ca5cb18240ee90` produces the unchanged
+`35be1912b6627e7c55abf633677e1ffaf3bf4e02` tree before this diagnostic repair.
+The forward publication preserves that ancestry and all export corrections.
