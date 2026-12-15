@@ -919,7 +919,7 @@ ledger, plans and evidence of effects.
 
 ## Continuous Improvement review — 15 December 2026
 
-The [review and fixes](./tracks/continuous_improvement_20261215/review.md)
+The [review and fixes](./archive/continuous_improvement_20261215/review.md)
 cover the work originally merged through PR 146. The starting revision was
 `712d18ec1fac376b088544ca27253332cf5e20ce`. Both read-only reviewers held
 closure on the original behavior and approved local archiving after reviewing

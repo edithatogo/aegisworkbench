@@ -252,7 +252,7 @@ commands cannot supply file-specific recovery evidence.
 
 ## Continuous improvement — 15 December 2026
 
-The [local review](./tracks/continuous_improvement_20261215/review.md) covers
+The [local review](./archive/continuous_improvement_20261215/review.md) covers
 selected telemetry, paired frozen comparisons and one-at-a-time proposals.
 The original work reached main in PR 146. The review fixes are local.
 The [operator guide](../docs/CONTINUOUS_IMPROVEMENT.md) now records the
