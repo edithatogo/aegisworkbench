@@ -270,10 +270,13 @@ read-only defaults and Forge review boundary; no autonomous repair or promotion.
 
 ## 15 December 2026 — Integration of Archive and the six Workbench branches
 
-The [Archive receiving PR](https://github.com/edithatogo/aegisworkbench/pull/145)
-and the combined branch supersede the earlier local-only checkpoints above.
-The [verification record](verification.md) identifies the tested code, security
-review and qualification limits. Keep the receiving checks on each exact
-revision. Track release and native G3 evidence separately. The optional Rust4PM
-alignment bridge now uses the locked 0.7.1 crate. Its maintenance warning
+[Archive PR 145](https://github.com/edithatogo/aegisworkbench/pull/145)
+merged at `7d9c3c2`. [PR 146](https://github.com/edithatogo/aegisworkbench/pull/146)
+brought the six Workbench branches into main at `c6a4a56`.
+The [integration review](./tracks/workbench_integration_20261215/review.md)
+and [verification record](./verification.md) distinguish those hosted checks
+from the subsequent local Archive recovery fix.
+
+Release and native G3 acceptance remain separate. The optional Rust4PM
+alignment bridge uses the locked 0.7.1 crate. Its maintenance warning
 and the older statistics provider's security review remain open.

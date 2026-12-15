@@ -2,6 +2,10 @@
 
 Owner authorization: incorporate the beta-delivery recommendations and implement the next available bounded work. This is a post-R11 companion to [the delivery plan](plan.md), not a replacement for historical verification or the R12 roadmap proposed in PR #124. Snapshot of the observed receiving main: `83e67f96c9c5c735455e21ba7a1645060f5411ec`. Update observed states only against actual evidence. No release or Pages activation is authorized by this ledger alone.
 
+The [15 December integration record](./tracks/workbench_integration_20261215/index.md)
+updates the receiving revision for the Integration lane. The entries below
+retain the earlier beta snapshot.
+
 ## Definition of the beta
 
 The product is one repository containing Archive, Knowledge, Motion and Forge, with a local evidence workspace and reviewed automation. Prefer an independently qualified small release to expanding the architecture. Keep the original Archive name and histories.
