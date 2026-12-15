@@ -6,7 +6,7 @@ reviewable report, case-centric XES and object-centric OCEL 2.0 JSON.
 
 ## Run
 
-The runtime uses Python's standard library. Python 3.15.2 is the current
+The runtime uses Python's standard library. Python 3.15.3 is the current
 development and test interpreter. Target interpreters must run the same checks
 before promotion.
 
@@ -68,9 +68,10 @@ events are revalidated; a correction cannot silently reorder events. Exported
 event logs are the corrected view. They should travel with the report and hashes.
 
 Reports include completed-activity variants by the declared case, explicit
-handoffs and waiting. A waiting flag produces an **observational hypothesis** for
-review; it never proves a cause. These are simple aggregations, not a new process
-mining or causal-inference engine.
+handoffs and waiting. When two completions share an instant, Motion lists the
+case in `tied_completion_cases` and excludes it from ordered variants. Both
+events remain in XES and OCEL. A waiting flag is a hypothesis for review.
+The recorded interval alone cannot establish a cause.
 
 ## Record, review and compare
 
@@ -90,7 +91,8 @@ retries are idempotent; conflicting revisions refuse. The original event prefix 
 append-only; change earlier observations through reviewed corrections. Start a
 separate session for historical backfill. Existing corrections cannot disappear
 silently; an explicit reviewed replacement can restore original evidence. Cutoffs
-cannot regress. Full snapshots are bounded at 8 MiB and 10,000 events, with 100
+cannot regress. A new primary event must occur at or after the previous
+cutoff. Record earlier signals as late observations. Full snapshots are bounded at 8 MiB and 10,000 events, with 100
 revisions per session. Late-arriving observations can be appended in a separate
 `late_observations` array; the effective view merges them by timestamp without
 rewriting the original events. Late lifecycle or task-completion events are not
@@ -140,10 +142,11 @@ an accepted decision has `candidate_id`, `decision: "accept"`, explicit `case`,
 `task`, `label` and `reason`; a rejected decision has `candidate_id`,
 `decision: "reject"` and `reason`. Its top-level `schema_version` is
 `aegis-motion-task-review/1`, with `proposal_sha256`, `reviewer` and `decisions`.
-Unreviewed candidates remain pending. A changed session revision refuses the
-review. The result is a separate interpretation, does not modify the recording,
-and leaves completion unassessed; record any separately confirmed lifecycle via
-the normal manual workflow.
+Labels and reasons must contain visible text. Accepted interpretations retain
+the actor, signal states, evidence IDs, observed seconds and unobserved gaps.
+Unreviewed candidates remain pending. A changed session revision invalidates
+the review. The interpretation leaves the recording unchanged and completion
+unassessed. Record separately confirmed lifecycle events in a manual session.
 
 An exploratory public-label boundary check is available through
 `tests/evaluate_awt.py`; it requires the pinned source dataset outside Git. It
@@ -204,8 +207,11 @@ The foreground command stops at the selected end or poll limit. Each committed
 revision preserves its predecessor, selected source identity and minimised source
 intervals; repeated observations are deduplicated and late ones are appended.
 Moving lookbacks and increasing durations append only previously unrecorded parts
-of each source event. A changed state, shifted start, shrinking interval or new version of a
-reviewed correction stops for review; source omission is not treated as deletion.
+of each source event. Before clipping a returned event, Motion checks its
+known ID for a changed state, shifted start or shrinking duration, including
+a drop to zero. A conflict stops polling for review. Omission leaves prior
+evidence intact. Only polling may extend a stream. Manual revisions may
+change reviewed corrections while preserving the raw events and provenance.
 No window titles, app names, URLs or typed content are retained. Coverage remains
 unknown; silence is not evidence of idleness or completion.
 
@@ -308,10 +314,16 @@ type declarations, identities and links. This is not a complete schema validator
 content discarded during the provider's initial import is outside that check.
 The 0.7.1 bridge preserves the tested XML empty string and distinguishes SQLite
 true, false and absent attributes. Its fictional checks cover escaped Unicode,
-typed scalars, lifecycle, alternate final markings and qualified relationships.
-Explicit null strings and dangling links fail closed. All final markings share
-the 100,000-state search budget per trace. A provider search error leaves the
-case unassessed.
+typed scalars, lifecycle, XES extensions and classifiers, qualified relationships
+and the OCEL JSON → XML → SQLite → XML → JSON path. The bridge rejects
+explicit null strings and dangling links.
+
+The bridge sorts distinct final markings and divides the 100,000-state trace
+budget equally among them. It skips unreachable endings and selects the
+lowest cost found. If every ending is unreachable, a search exceeds its share
+or another provider error occurs, the case stays unassessed. Rust4PM returns
+visit counts only for successful searches, so an unused share cannot be
+reallocated safely.
 
 ```sh
 python tests/qualify_rust4pm_bridge.py --executable /absolute/path/to/aegis-motion-rust4pm-bridge \
@@ -343,8 +355,10 @@ python motion.py dapane-evaluate SESSION --expect-revision REVISION \
   --data-root /private/aegis-data --run-id reviewed-costing
 ```
 
-The adapter sends the request on stdin, checks source bindings, returned line and
-quotation identities and Dapane's output digest, and retains the complete report.
+Every usage line must select a quote with explicit components. The adapter
+sends the request on stdin and retains the complete report. It checks returned
+source records, usage and quote identities, attribution IDs, components and
+Dapane's output digest.
 Quantities, prices, source declarations and attribution remain caller-supplied;
 observed focus or elapsed time never becomes resource use automatically. Censored
 task status remains visible and coverage is unknown. Checking the digest is not

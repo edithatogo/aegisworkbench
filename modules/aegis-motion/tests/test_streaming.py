@@ -63,6 +63,20 @@ class LateAndContinuous(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'corrections cannot silently disappear'):
             motion.record(self.root,'study',three['revision'],{**corrected,'corrections':[]})
 
+    def test_cutoff_prevents_backdated_primary_events(self):
+        start={'id':'s','at':'2026-01-01T09:00:00Z','kind':'task_start','actor':'analyst',
+               'case':'case1','task':'task1','label':'Review','source':'manual'}
+        first={'schema_version':motion.SCHEMA,'events':[start],'snapshot_at':'2026-01-01T09:00:30Z'}
+        head=motion.record(self.root,'study','none',first)['revision']
+        finish={**start,'id':'f','kind':'task_complete','at':'2026-01-01T09:00:05Z'}
+        late=item('late','2026-01-01T09:00:05Z','2026-01-01T09:00:10Z')
+        for event in (finish,late):
+            with self.subTest(kind=event['kind']), self.assertRaisesRegex(ValueError,'prior cutoff'):
+                motion.record(self.root,'study',head,{**first,'events':[start,event]})
+        self.assertEqual(motion.session_health(self.root,'study')['head'],head)
+        final={**first,'events':[start,{**finish,'at':first['snapshot_at']}],'late_observations':[late]}
+        self.assertFalse(motion.record(self.root,'study',head,final)['replayed'])
+
     def test_selected_polling_deduplicates_and_preserves_late_data_and_conflicts(self):
         calls=[];current={'poll':1,'changed':False,'duration':6}
         class Handler(BaseHTTPRequestHandler):
@@ -71,7 +85,7 @@ class LateAndContinuous(unittest.TestCase):
                 calls.append(self.path);path=urlsplit(self.path).path
                 if path=='/api/0/buckets/demo':payload={'id':'demo','type':'afkstatus'}
                 elif path=='/api/0/buckets/demo/events':
-                    payload=[{'id':1,'timestamp':'2026-01-01T09:00:02Z','duration':current['duration'],
+                    payload=[{'id':1,'timestamp':current.get('at','2026-01-01T09:00:02Z'),'duration':current['duration'],
                               'data':{'status':'afk' if current['changed'] else 'not-afk','title':'PRIVATE SENTINEL'}}]
                     if current['poll']>=2:payload += [
                         {'id':2,'timestamp':'2026-01-01T09:00:04Z','duration':2,'data':{'status':'afk'}},
@@ -102,10 +116,20 @@ class LateAndContinuous(unittest.TestCase):
                     motion.observe_activitywatch(self.root,'study','none',selection,'analyst','test',server.server_port,
                                                  poll_seconds=1,max_polls=1,lookback_seconds=20,clock=lambda:datetime(2026,1,1,9,0,30,tzinfo=timezone.utc),sleep=lambda _:None)
                 self.assertEqual(len(calls),before)
-                current['changed']=True
+                for duration,at in [(0,'2026-01-01T09:00:02Z'),(6,'2026-01-01T09:00:40Z')]:
+                    current.update(duration=duration,at=at)
+                    with self.subTest(duration=duration,at=at),self.assertRaisesRegex(ValueError,'provider event changed'):
+                        motion.observe_activitywatch(self.root,'study',result['revision'],selection,'analyst','test',server.server_port,
+                            max_polls=1,lookback_seconds=20,clock=lambda:datetime(2026,1,1,9,0,30,tzinfo=timezone.utc))
+                current.update(changed=True,at='2026-01-01T09:00:02Z',duration=6)
                 with self.assertRaisesRegex(ValueError,'provider event changed'):
                     motion.observe_activitywatch(self.root,'study',result['revision'],selection,'analyst','test',server.server_port,
                                                  poll_seconds=1,max_polls=1,lookback_seconds=20,clock=lambda:datetime(2026,1,1,9,0,30,tzinfo=timezone.utc),sleep=lambda _:None)
+                self.assertEqual(motion.session_health(self.root,'study')['head'],result['revision'])
+                modified=copy.deepcopy(doc)
+                modified['provenance']['stream']['source_events'].clear()
+                with self.assertRaisesRegex(ValueError,'stream'):
+                    motion.record(self.root,'study',result['revision'],modified)
                 self.assertEqual(motion.session_health(self.root,'study')['head'],result['revision'])
                 reviewed=copy.deepcopy(doc)
                 reviewed['corrections']=[{'event_id':doc['events'][0]['id'],'replacement':None,

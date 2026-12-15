@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import motion
-from test_conformance import P2, document, model
+from test_conformance import P1, P2, P3, document, model
 
 
 def require(condition, reason):
@@ -50,7 +50,9 @@ def xes_content(raw):
     traces = []
     for trace in (n for n in root if name(n) == 'trace'):
         traces.append((attrs(trace),[attrs(n) for n in trace if name(n) == 'event']))
-    return traces
+    extensions = sorted((n.attrib['name'],n.attrib['prefix'],n.attrib['uri']) for n in root if name(n) == 'extension')
+    classifiers = sorted((n.attrib['name'],n.attrib['keys'],n.get('scope','event')) for n in root if name(n) == 'classifier')
+    return extensions, classifiers, traces
 
 
 def typed_ocel():
@@ -115,11 +117,37 @@ def qualify(executable, expected_hash):
         alternate['final_markings'].append({'missing':1})
         pipe(exe,['align'],motion.encoded(request),accepted=False)
 
+        for counts in ((2,1),(1,2),(2,3)):
+            net = model()
+            final = next(iter(net['final_markings'][0]))
+            net['final_markings'] = [{final:n} for n in counts]
+            request = {'model':net, 'traces':[{'case':'match','activities':['A','B']}]}
+            case = json.loads(pipe(exe,['align'],motion.encoded(request)))['cases'][0]
+            if 1 in counts:
+                require(case['error'] is None and case['result']['cost']==0,'reachable_final_skipped')
+                motion.check_alignment(case['result'],['A','B'],motion.petri_reference(net))
+            else:
+                require(case['result'] is None and case['error'],'unreachable_final_aligned')
+
+        # The unreachable ending sorts first. A one-move deviation also
+        # prevents a zero-cost short circuit from masking search failures.
+        for markings in ([{P1:2},{P3:1}], [{P3:1},{P1:2}]):
+            net = model()
+            net['final_markings'] = markings
+            request = {'model':net,'traces':[{'case':'short','activities':['A']}]}
+            case = json.loads(pipe(exe,['align'],motion.encoded(request)))['cases'][0]
+            require(case['error'] is None and case['result']['cost']==1,'unreachable_before_deviation')
+            motion.check_alignment(case['result'],['A'],motion.petri_reference(net))
+
         source = document()
         for event in source['events']:
             if event['case'] == 'match': event['label'] = 'Résumé & <step>'
         events,_ = motion.prepare(source)
-        _,xes = motion.exports(events)
+        exported,xes = motion.exports(events)
+        for codec in ('xml','sqlite'):
+            raw = pipe(exe,['roundtrip-ocel','json',codec],motion.encoded(exported))
+            restored = json.loads(pipe(exe,['roundtrip-ocel',codec,'json'],raw))
+            require(ocel_content(exported)==ocel_content(restored),'motion_ocel_'+codec+'_mismatch')
         xroot = ET.fromstring(xes)
         event = xroot.find('.//event')
         for tag,key,val in [('int','fixture:count','7'),('float','fixture:rate','1.25'),('boolean','fixture:ok','true')]:
@@ -129,10 +157,21 @@ def qualify(executable, expected_hash):
         returned = pipe(exe,['roundtrip-xes','xes.gz','xes'],zipped)
         require(xes_content(xes) == xes_content(returned),'xes_semantic_mismatch')
 
+        for tag in ('extension','classifier'):
+            reduced = ET.fromstring(xes)
+            reduced.remove(reduced.find(tag))
+            require(xes_content(xes)!=xes_content(ET.tostring(reduced)), 'missing_xes_declaration_ignored')
+        xroot.find('classifier').set('scope','trace')
+        require(xes_content(xes)!=xes_content(ET.tostring(xroot)), 'changed_classifier_scope_ignored')
+
         source = typed_ocel()
         xml = pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(source))
         returned = json.loads(pipe(exe,['roundtrip-ocel','xml','json'],xml))
         require(ocel_content(source) == ocel_content(returned),'ocel_semantic_mismatch')
+        via_sqlite = pipe(exe,['roundtrip-ocel','xml','sqlite'],xml)
+        via_xml = pipe(exe,['roundtrip-ocel','sqlite','xml'],via_sqlite)
+        combined = json.loads(pipe(exe,['roundtrip-ocel','xml','json'],via_xml))
+        require(ocel_content(source) == ocel_content(combined),'mixed_ocel_semantic_mismatch')
         sqlite_source = copy.deepcopy(source)
         sqlite_source['eventTypes'][0]['attributes'] = [a for a in sqlite_source['eventTypes'][0]['attributes'] if a['name'] != 'ok']
         for event in sqlite_source['events']:
@@ -170,7 +209,8 @@ def qualify(executable, expected_hash):
                 'ocel':'typed JSON/XML, qualified event-object and object-object links',
                 'ocel_sqlite':'selected string, integer, float, boolean and time attributes and qualified links',
                 'dangling_link_refused':True,'xml_empty_string_preserved':True,'null_refused':True,
-                'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True}
+                'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True,
+                'unreachable_endings_checked':True,'xes_declarations_checked':True,'ocel_xml_sqlite_xml':True,'motion_ocel_xml_and_sqlite':True}
 
 
 def main():

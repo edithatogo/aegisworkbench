@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // Thin stdin/stdout bridge to the separately licensed Rust4PM provider.
 use process_mining::{
-    conformance::alignments::{align_trace, AlignmentMove, AlignmentOptions},
+    conformance::alignments::{
+        align_trace, petri_net::AlignmentError, AlignmentMove, AlignmentOptions,
+    },
     core::process_models::petri_net::Marking,
+    utils::dijkstra_search::SearchError,
     AcceptingPetriNet, EventLog, Exportable, Importable, OCEL,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{self, Read, Write};
 
 const LIMIT: u64 = 8 * 1024 * 1024;
@@ -157,16 +160,19 @@ fn align(
 ) -> Result<serde_json::Value, String> {
     let mut visited = 0;
     let mut best = None;
+    // Unreachable searches return no visit count. Reserve each ending's share
+    // up front so even failed searches stay within one trace budget.
+    let options = AlignmentOptions {
+        max_states: Some(MAX_STATES / finals.len()),
+        ..Default::default()
+    };
     for marking in finals {
         net.final_marking.clone_from(marking);
-        if visited >= MAX_STATES {
-            return Err("alignment state budget exhausted".into());
-        }
-        let options = AlignmentOptions {
-            max_states: Some(MAX_STATES - visited),
-            ..Default::default()
+        let result = match align_trace(net, activities, &options) {
+            Ok(result) => result,
+            Err(AlignmentError::SearchError(SearchError::Unreachable)) => continue,
+            Err(error) => return Err(error.to_string()),
         };
-        let result = align_trace(net, activities, &options).map_err(|error| error.to_string())?;
         visited += result.states_visited;
         if visited > MAX_STATES {
             return Err("alignment state budget exhausted".into());
@@ -187,7 +193,7 @@ fn align(
             }
         }
     }
-    let (cost, moves) = best.ok_or("missing final marking")?;
+    let (cost, moves) = best.ok_or("no reachable final marking")?;
     Ok(serde_json::json!({"moves":moves, "cost":cost, "states_visited":visited}))
 }
 
@@ -207,10 +213,12 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
                 .model
                 .get_mut("final_markings")
                 .ok_or("missing final markings")?;
-            let rows: Vec<HashMap<String, u8>> = serde_json::from_value(endings.take())?;
+            let mut rows: Vec<BTreeMap<String, u8>> = serde_json::from_value(endings.take())?;
             if !(1..=100).contains(&rows.len()) {
                 return Err("invalid final markings".into());
             }
+            rows.sort_unstable();
+            rows.dedup();
             *endings = serde_json::json!([rows[0]]);
             let mut net: AcceptingPetriNet = serde_json::from_value(request.model)?;
             if !(1..=500).contains(&net.net.num_places())
