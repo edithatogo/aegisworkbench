@@ -70,7 +70,7 @@ The new test exercises real CLI paths using fictional inputs and temporary user-
 
 ### Accessibility statement update, 15 December 2026
 
-The [statement review](./tracks/accessibility_statement_20261129/review.md)
+The [statement review](./archive/accessibility_statement_20261129/review.md)
 records GitHub discoverability and the original verification exception.
 Local reporting changes still need receiving-branch verification. B03, B08
 and J08 remain open for the product. Check complete workflows with keyboard

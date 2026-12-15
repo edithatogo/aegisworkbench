@@ -289,12 +289,12 @@ The earlier hosted and guest receipts apply only to their recorded builds.
   for the proposed revision, including Windows and any additional supported
   architectures. Retain the managed-device decision separately.
 - [ ] Complete release rights, privacy, security, final independent review,
-  genuine screenshots, documentation and [accessibility](./tracks/accessibility_statement_20261129/index.md)
+  genuine screenshots, documentation and [accessibility](./beta-readiness.md#qualification-and-release-gates)
   acceptance. Keep publication and Pages on hold pending explicit approval.
 
 ## Accessibility statement — 15 December 2026
 
-The [statement review](./tracks/accessibility_statement_20261129/review.md)
+The [statement review](./archive/accessibility_statement_20261129/review.md)
 reconciled PR 115 with its exact review and later local checks. GitHub lists
 the published statement in Community Standards. Local commit `c79dd54`
 simplifies barrier reporting and corrects the support links. The historical

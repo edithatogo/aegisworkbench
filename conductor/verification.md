@@ -255,7 +255,7 @@ track, so the root needed its own index, context and registry.
 The [root index](./index.md) now opens both the Workbench planning records and
 the existing module entry points. On repo-local CPython 3.15.2, the installed
 setup probe reported all five setup artifacts and no remaining setup step.
-The status read followed the registry to the [accessibility plan](./tracks/accessibility_statement_20261129/plan.md)
+The status read followed the registry to the [accessibility plan](./archive/accessibility_statement_20261129/plan.md)
 and found one pending acceptance task. The Workbench and Archive index links
 resolved. The Archive issue form parsed with its existing field IDs and labels,
 and its backlog, contract and sample track paths resolved.
@@ -1066,7 +1066,7 @@ inherit an earlier qualification.
 
 ## Accessibility statement — 15 December 2026
 
-The [review](./tracks/accessibility_statement_20261129/review.md) closes the
+The [review](./archive/accessibility_statement_20261129/review.md) closes the
 statement evidence task with a historical timing exception. It supersedes
 the open status in the 8 December snapshot. Conformance with WCAG 2.2 AA
 remains unassessed.
