@@ -1,0 +1,5 @@
+# Preserve the byte-pinned inputs of the frozen dictation evaluation protocol.
+/LICENSE text eol=lf
+/modules/aegisarchive/portable/transcribe-lock.json text eol=lf
+/modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/ci-evaluation-plan.json text eol=lf
+/modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/ci-evaluation-notice.json text eol=lf

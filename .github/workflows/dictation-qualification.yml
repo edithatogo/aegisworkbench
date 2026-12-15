@@ -2,6 +2,7 @@ name: Dictation native and browser qualification
 on:
   pull_request:
     paths:
+      - '.gitattributes'
       - 'dictate.py'
       - 'scripts/dictation_*'
       - 'scripts/qualify_dictation.py'

@@ -85,7 +85,45 @@ class WindowsObservationTests(unittest.TestCase):
         self.assertEqual(result['targets'][0]['rules'][0]['principal'], 'current_user')
         self.assertEqual(result['transient_audio_file_dacls'], 'not_observed')
         self.assertEqual(result['effective_access_matrix'], 'not_evaluated')
-        self.assertNotIn(self.sid, json.dumps(result))
+        self.assertEqual(result['targets'][0]['rules'][0]['trustee_sid'], self.sid)
+
+    def test_owner_rights_is_bound_to_current_owner_for_direct_and_inherited_aces(self):
+        for inherited in (False, True):
+            observed = self.acl()
+            observed['paths'][0]['rules'][0].update(sid='S-1-3-4', inherited=inherited)
+            with self.subTest(inherited=inherited):
+                result = qualify.summarize_windows_acls(observed, ['cli_export'], self.sid)
+                self.assertIs(result['private_dacl'], True)
+                rule = result['targets'][0]['rules'][0]
+                self.assertEqual(rule['principal'], 'owner_rights')
+                self.assertEqual(rule['trustee_sid'], 'S-1-3-4')
+                self.assertEqual(result['targets'][0]['owner'], 'current_user')
+
+    def test_owner_rights_never_grants_unbound_owner_or_inapplicable_access(self):
+        for owner in ('S-1-5-18', 'S-1-5-32-544', self.sid + '0', None):
+            observed = self.acl()
+            observed['paths'][0]['owner_sid'] = owner
+            observed['paths'][0]['rules'][0]['sid'] = 'S-1-3-4'
+            with self.subTest(owner=owner):
+                self.assertIs(qualify.summarize_windows_acls(observed, ['cli_export'], self.sid)['private_dacl'], False)
+        for mutation in ({'inherit_only': True}, {'access': 'Deny'}, {'rights': 0},
+                         {'sid': 'S-1-3-0'}, {'sid': 'S-1-1-0'}):
+            observed = self.acl()
+            observed['paths'][0]['rules'][0].update(sid='S-1-3-4')
+            observed['paths'][0]['rules'][0].update(mutation)
+            with self.subTest(mutation=mutation):
+                self.assertIs(qualify.summarize_windows_acls(observed, ['cli_export'], self.sid)['private_dacl'], False)
+
+    def test_owner_rights_cannot_hide_additional_broad_or_unknown_allow(self):
+        for additional in ('S-1-1-0', 'S-1-3-0', 'S-1-5-32-545', self.sid + '0'):
+            observed = self.acl()
+            rule = observed['paths'][0]['rules'][0]
+            rule['sid'] = 'S-1-3-4'
+            observed['paths'][0]['rules'].append(rule | {'sid': additional})
+            with self.subTest(additional=additional):
+                result = qualify.summarize_windows_acls(observed, ['cli_export'], self.sid)
+                self.assertIs(result['private_dacl'], False)
+                self.assertEqual(result['targets'][0]['rules'][1]['trustee_sid'], additional)
 
     def test_broad_allow_acl_or_unknown_owner_is_not_private(self):
         for mutation in ('allow_everyone', 'owner', 'no_user_access'):

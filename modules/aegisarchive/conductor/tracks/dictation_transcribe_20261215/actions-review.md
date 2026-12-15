@@ -1,6 +1,6 @@
 # T6 Actions implementation review — 15 December 2026
 
-Status: source review resolved; actual hosted execution and receiving checks pending.
+Status: initial hosted execution and two Windows corrections independently reviewed; corrected hosted execution and final receiving checks pending.
 
 ## Scope
 
@@ -52,10 +52,66 @@ the workflow parses the actual script on Windows before building.
 The initial root-suite attempt on the edited checkout reported 145 tests with
 20 failures, one error and one skip. The observed shared cause is the existing
 Workbench clean-checkout integrity guard (`checkout_changes`); it was not
-weakened. Root acceptance must be rerun on the committed candidate. The Archive
-baseline and source identifier gate are run separately. Exact subsequent run
-results and immutable receiving identities belong in the execution evidence and
-PR receiving record; this source review does not predict those outcomes.
+weakened. The committed candidate subsequently passed all 145 tests with one
+existing skip in 34.844 seconds. Its tree is identical to published `68eeb629`.
+The separate Archive baseline passed 405 Python tests with 15 capability skips,
+19 station tests and 128 JavaScript cases; its identifier gate also passed.
+
+## Initial hosted execution and supported corrections
+
+Manual [run 49485778291](https://github.com/edithatogo/aegisworkbench/actions/runs/49485778291)
+executed attempt 1 at `68eeb62985a0fa2f35613f5f03e0502dfd1c72cd`, tree
+`6099a8253c34671e8b9e892e80805f30976df17e`. Linux and macOS passed native
+transcription, repeated portable assembly, all eight sandboxed-browser checks,
+unchanged inventory and cleanup. The Linux long-temporary-path launch probe and
+successful private-short-path full run remain separately reported. The ordinary
+PR matrix also passed on all three platforms.
+
+The additional Windows standard-user step verified the actual non-admin,
+non-elevated medium-integrity token, bundled runtime, source-bound native
+transcription and declared imports (`advapi32.dll`, `kernel32.dll`). It failed
+the DACL observation before its browser step. Parent account/profile/staging
+cleanup passed. All three retained descriptor hashes exactly reconstruct with
+the Windows Owner Rights trustee (`S-1-3-4`) and the verified user as object
+owner. [CPython 3.15.2's `os_mkdir_impl`](https://github.com/python/cpython/blob/v3.15.2/Modules/posixmodule.c)
+deliberately uses that trustee for private `0700` directories;
+[Microsoft defines it as the current object owner](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers).
+The narrow correction recognizes it only when the actual owner is
+the expected user; unknown/broad trustees and inapplicable inherited-only
+entries remain refused. This changes the observer, not any application ACL.
+The corrected hosted execution is still required.
+
+Independent reviewer `dictation_ui` recomputed all three descriptor hashes and
+approved the two-file correction. All 20 qualifier contract tests pass, including
+the new owner-binding and broad-grant counterexamples. Trustee identifiers are
+retained in the scoped machine receipt to make future failures diagnosable.
+
+The Windows module suite separately reported two failures and three errors in
+the new evaluator tests. An isolated Git checkout with `core.autocrlf=true`
+reproduced the frozen plan, lock and notice byte mismatches. The correction
+forces LF only for the four pinned repository inputs; their original SHA-256
+values, lengths and verifier remain unchanged. It introduces no general EOL
+rewrite or hash normalization. Hosted Windows confirmation remains required.
+The actual four-entry attributes file passed the isolated checkout experiment;
+all 18 evaluator contract tests passed with the original plan and model pins.
+
+The Linux diagnostic job succeeded with four unique attempts and zero provider
+failures. Its unchanged publisher scorer matched 28/40 terms for tiny and
+37/40 for turbo on the same 90.425 seconds of public synthetic audio. Total
+inference times were 2.936 and 71.527 seconds respectively. These are term
+matches, not word error rates or a clinical acceptance score. Tiny's initially
+incorrect drug spelling was masked in the term score by a later correct
+occurrence. Raw outputs and both date-rendering differences remain uncorrected.
+The evaluator, cohort, settings and scorer do not change for either Windows
+repair; these measurements will not be rerun to select a more favorable result.
+
+The receiving privacy job correctly refused the changed source with
+`scope_changed`: 131 scanned files, 20 detected flows and 20 blocking under the
+old source-bound receipt. Independent review of the exact new source finds the
+19 prior local flows unchanged and the additional readiness JSON output local
+and explicitly requested. The scanner/rules/checker are unchanged. A fresh
+receipt must bind the final source after corrections and evidence reconciliation.
+That preliminary review does not constitute receiving success.
 
 The Windows receipt measures the tested scratch roots and CLI export DACLs and
 declared native imports. It does not claim transient-file or browser-download

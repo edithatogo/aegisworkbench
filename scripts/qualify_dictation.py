@@ -73,14 +73,20 @@ def summarize_windows_acls(observation, labels, expected_sid):
         private = item.get('owner_sid') in principals
         for rule in rules:
             if (rule.get('access') not in ('Allow', 'Deny') or type(rule.get('rights')) is not int
-                    or type(rule.get('inherited')) is not bool or type(rule.get('inherit_only')) is not bool):
+                    or type(rule.get('inherited')) is not bool or type(rule.get('inherit_only')) is not bool
+                    or not isinstance(rule.get('sid'), str) or not re.fullmatch(r'S-\d+(?:-\d+)+', rule['sid'])):
                 raise ValueError('windows_acl_rule_invalid')
             principal = principals.get(rule.get('sid'), 'other')
+            # CPython's Windows 0700 descriptor uses OWNER RIGHTS, not a
+            # direct user ACE. Bind this exact trustee to the observed owner;
+            # Creator Owner and every other unknown trustee remain refused.
+            if rule['sid'] == 'S-1-3-4' and item.get('owner_sid') == expected_sid:
+                principal = 'owner_rights'
             if rule['access'] == 'Allow':
                 private = private and principal != 'other'
-                user_access |= principal == 'current_user' and not rule['inherit_only'] and rule['rights'] > 0
+                user_access |= principal in ('current_user', 'owner_rights') and not rule['inherit_only'] and rule['rights'] > 0
             rows.append({key: rule[key] for key in ('access', 'rights', 'inherited', 'inherit_only')} | {
-                'principal': principal})
+                'principal': principal, 'trustee_sid': rule['sid']})
         private = private and user_access
         result['private_dacl'] = result['private_dacl'] and private
         result['targets'].append({'label': item['label'], 'owner': principals.get(item.get('owner_sid'), 'other'),

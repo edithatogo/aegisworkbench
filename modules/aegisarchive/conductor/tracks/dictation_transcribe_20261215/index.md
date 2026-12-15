@@ -13,6 +13,7 @@ Owner: Archive for inference; Workbench for entry points and distribution.
 - [Frozen Actions evaluation plan](ci-evaluation-plan.json)
 - [Actions implementation review](actions-review.md)
 - [Reviewable PR 147](https://github.com/edithatogo/aegisworkbench/pull/147)
+- [Actions follow-up PR 148](https://github.com/edithatogo/aegisworkbench/pull/148)
 
 User decision: choose transcribe.cpp and proceed with the accepted reuse-first,
 transcription-only recommendations. No interpretation or agent execution is in scope.

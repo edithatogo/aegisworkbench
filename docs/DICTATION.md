@@ -256,8 +256,10 @@ asset hashes, 103 root tests, 405 Archive Python tests, 19 station tests and 128
 JavaScript tests. It also records actual relocated Linux inference, identical
 repeated package builds and unchanged post-run inventory. Skips and unavailable
 browser/device evidence remain explicit. The later root suite passes 114 tests
-with one expected skip. Current protected receiving checks are on
-[PR 147](https://github.com/edithatogo/aegisworkbench/pull/147).
+with one expected skip. That implementation was received in
+[PR 147](https://github.com/edithatogo/aegisworkbench/pull/147). The Actions
+follow-up and its current receiving checks are on
+[PR 148](https://github.com/edithatogo/aegisworkbench/pull/148).
 
 The real-browser runner is `scripts/dictation_browser_acceptance.cjs`;
 its `--help` lists explicit fixture, manifest, interpreter and browser inputs. It
@@ -298,6 +300,18 @@ Generic normalisation can hide exactly those errors. Record accent, noise and
 microphone conditions, omissions/hallucinations, correction time and clinician
 acceptability. Thresholds and acceptance require the deployment owner's decision;
 the public smoke test establishes software operation only.
+
+The frozen Actions diagnostic at source `68eeb629` used two previously untested
+clean public TTS scripts (90.425 seconds in total), with one attempt per script
+and model. The unchanged publisher scorer matched 28 of 40 labelled terms for
+tiny and 37 of 40 for turbo. Total inference time on that hosted Linux runner
+was 2.936 seconds and 71.527 seconds respectively. This is a small term-matching
+diagnostic, not word error rate or clinical accuracy. A term match can hide an
+incorrect occurrence when the same term is transcribed correctly later. The
+raw outputs and spelling/date differences remain available for review; no
+clinical interpretation or correction was applied. See the
+[Actions review](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/actions-review.md)
+for source, run and acceptance boundaries.
 
 Actual managed-workstation execution, physical microphone policy, external egress denial,
 representative documentation accuracy and release acceptance remain separate
