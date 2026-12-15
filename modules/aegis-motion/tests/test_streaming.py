@@ -91,6 +91,12 @@ class LateAndContinuous(unittest.TestCase):
                 self.assertEqual(len(doc['events'])+len(doc['late_observations']),3)
                 self.assertEqual(len(doc['late_observations']),1)
                 self.assertNotIn('PRIVATE SENTINEL',json.dumps(doc))
+                self.assertEqual(set(result),{'status','session','revision','polls_succeeded','new_events','coverage'})
+                self.assertNotIn('PRIVATE SENTINEL',json.dumps(result))
+                sources=doc['provenance']['stream']['source_events']
+                self.assertEqual(len(sources),3)
+                for interval in sources.values():
+                    self.assertEqual(set(interval),{'at','until','state'})
                 before=len(calls)
                 with self.assertRaisesRegex(ValueError,'stale session revision'):
                     motion.observe_activitywatch(self.root,'study','none',selection,'analyst','test',server.server_port,
