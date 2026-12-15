@@ -217,8 +217,8 @@
   *Status: In progress*
   *Link: [./tracks/workflow_reconciliation_20261127/index.md](./tracks/workflow_reconciliation_20261127/index.md)*
 
-- [ ] **Track: Consolidation and GUI to CLI receiving contract**
-  *Status: In progress. Documentation slice; migration and action qualification remain with existing owners.*
+- [~] **Track: Consolidation and GUI to CLI receiving contract**
+  *Status: PRs 145 and 146 merged. T2 remains open for G3 device and provider acceptance.*
   *Link: [./tracks/consolidation_cli_parity_20261129/index.md](./tracks/consolidation_cli_parity_20261129/index.md)*
 
 - [x] **Track: Archive console parity**

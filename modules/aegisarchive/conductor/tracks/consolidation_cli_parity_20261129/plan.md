@@ -131,6 +131,13 @@
     - **Do not**: Treat local fixtures as hosted or device acceptance.
     - **Evidence**: At clean checkout `dff2474c3c4974e23256d9c63afe9a5c2b5ed2b1`, Archive passed 402 Python tests (12 capability skips), 19 station tests and 128 JS tests. All 32 root integration tests passed and Workbench tree verification returned `ok: true`. The later completion record changes documentation and Conductor evidence only. See root `conductor/verification.md` for log hashes, manual browser scope and document review.
 
+  - [~] T2m Reject incomplete checkpoint requests and invalid routes before contacting the station.
+    - **Files**: `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `docs/CLI.md`, `docs/CONSOLIDATION_CLI_PARITY.md`, this track's records and registry entry.
+    - **Change**: Validate the request shared by `start` and `capture`. Reconcile hosted evidence for the received revision.
+    - **Verify**: Run `node --test tests/js/archive_console.test.js tests/js/gui_cli_parity.test.js`, Archive test and leak gates and Workbench acceptance.
+    - **Done when**: Either missing checkpoint field and an explicit null route return `invalid_request` without station traffic. Fresh captures and verified resumes still work.
+    - **Do not**: Change fingerprint, route, authentication or G3 acceptance requirements.
+
 The [receiving PR](https://github.com/edithatogo/aegisworkbench/pull/145)
 records the independent reviews, hosted checks and merge revision. The
 15 December policy refresh covers the tested source at `c7862a7`. T2 remains
