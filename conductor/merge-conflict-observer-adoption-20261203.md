@@ -1,5 +1,23 @@
 # Shared merge-conflict observer adoption
 
+## Current integration on 15 December 2026
+
+Workbench #140 now uses the [received central observer](https://github.com/edithatogo/repository-standards/blob/43f65dc7ea0b574d1cce18ea2a7f2e4f42e8786d/.github/workflows/reusable-merge-conflict-reconcile.yml) and its matching source pin at . The receiving Workbench base was .
+
+| File | Verified identity |
+| --- | --- |
+| Reusable workflow | Git blob  |
+| Reusable workflow | SHA-256  |
+| Workbench caller | SHA-256  |
+
+Only completed workflows, pushes to main, manual starts and the daily schedule wake the observer. It ignores its own runs. No direct pull request event grants execution. The observer checks out the central source only and verifies Python 3.15.3 before reading repository metadata. Its token can read contents and pull requests. It cannot write branches or merge proposals.
+
+The caller matches the central generator apart from a comment explaining read access. Actionlint, offline Zizmor and 80 focused central tests passed. Confirm a completed observer job on the receiving revision before recording activation.
+
+## Original proposal on 3 December 2026
+
+This historical record describes the superseded triggers and pins at the time of submission.
+
 ## Scope and source
 
 Repository: `edithatogo/aegisworkbench`. Receiving base: `5284e42ab03af3b942de91e4ccfab120cd0c5174`;

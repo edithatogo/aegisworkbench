@@ -13,7 +13,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: read # Reads current PR mergeability without branch or pull request writes.
 
 concurrency:
   group: merge-conflict-reconciliation
@@ -26,6 +26,6 @@ jobs:
       (github.event.workflow_run.name != 'Merge conflict reconciliation' &&
        github.event.workflow_run.name != 'Estate merge conflict reconciliation' &&
        github.event.workflow_run.name != 'Reusable merge conflict reconciliation')
-    uses: edithatogo/repository-standards/.github/workflows/reusable-merge-conflict-reconcile.yml@a3cb4c858ee36d31093f7c207b317e11560f8ed1
+    uses: edithatogo/repository-standards/.github/workflows/reusable-merge-conflict-reconcile.yml@43f65dc7ea0b574d1cce18ea2a7f2e4f42e8786d
     with:
-      standards_revision: a3cb4c858ee36d31093f7c207b317e11560f8ed1
+      standards_revision: 43f65dc7ea0b574d1cce18ea2a7f2e4f42e8786d
