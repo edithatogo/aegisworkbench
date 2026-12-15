@@ -11,12 +11,12 @@ jobs:
       github.repository == 'edithatogo/aegisworkbench' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/ops/dictation-g2-paired-candidate-20261215' &&
-      github.event.before == 'ebf46fba8db6d6284f455ef94a59f6a24192aa01' &&
+      github.event.before == 'c60945835ec39149febf06e49b5420afdc313569' &&
       github.run_attempt == 1 &&
       !github.event.deleted && !github.event.forced
-    uses: edithatogo/aegisworkbench/.github/workflows/dictation-qualification.yml@1e92f09f34ffffe4f4d452d9c4ca5cb18240ee90
+    uses: edithatogo/aegisworkbench/.github/workflows/dictation-qualification.yml@23ffbdef2d455c8cc592c860c5e89d0a81053638
     with:
-      expected_revision: 1e92f09f34ffffe4f4d452d9c4ca5cb18240ee90
+      expected_revision: 23ffbdef2d455c8cc592c860c5e89d0a81053638
       retain_windows_candidate: true
       candidate_model: whisper-turbo-q8
       candidate_cpu_profile: windows-dispatch
