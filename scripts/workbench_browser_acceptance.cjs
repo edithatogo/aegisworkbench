@@ -105,8 +105,22 @@ async function main(){
         assert.equal(new URL(page.url()).hash,'');
         stage='grounded context input';
         await page.locator('#query').fill('water');
-        stage='grounded context submission';
-        await click('Grounded context');
+        stage='grounded context keyboard submission';
+        const grounded=button('Grounded context'),before=observed.api_requests;
+        const hold=Promise.withResolvers();
+        await page.route(origin+'/api',async route=>{await hold.promise;await route.fallback();},{times:1});
+        await grounded.focus();
+        try{
+            await page.keyboard.press('Enter');
+            assert.equal(await result.getAttribute('aria-busy'),'true');
+            assert.equal(await grounded.getAttribute('aria-disabled'),'true');
+            assert.equal(await grounded.evaluate(node=>node===document.activeElement),true);
+            await page.keyboard.press('Enter');
+        }finally{hold.resolve();}
+        await done();
+        assert.equal(observed.api_requests,before+1);
+        assert.equal(await grounded.getAttribute('aria-disabled'),null);
+        assert.equal(await grounded.evaluate(node=>node===document.activeElement),true);
         stage='grounded context result';
         await heading('Water report').waitFor();
         stage='Archive search and keyboard navigation';
