@@ -168,6 +168,24 @@ class TranscriptionTests(unittest.TestCase):
             run_tool(sys.executable, ["-I", "-c", "import sys;sys.stderr.write('private');sys.exit(1)"], max_output=32)
         self.assertIsNone(error.exception.stderr)
 
+    def test_bounded_text_newlines_preserve_json_string_content(self):
+        raw = '\tExact caf\u00e9 words.\r\nSecond\rThird\nLiteral \\r\\n and "quotes".\t'
+        rows = [json.dumps({"type": "batch_header"}), json.dumps({
+            "file": "fixture.wav", "text": raw, "raw_text": raw,
+            "segments": [{"t0_ms": 0, "t1_ms": 1000, "text": raw}]}, ensure_ascii=False)]
+        for newline in ("\r\n", "\r", "\n"):
+            with self.subTest(newline=repr(newline)):
+                payload = (newline.join(rows) + newline).encode("utf-8")
+                command = ["-I", "-c", "import sys;sys.stdout.buffer.write(bytes.fromhex("
+                           + repr(payload.hex()) + "))"]
+                output = run_tool(sys.executable, command, max_output=len(payload))
+                self.assertEqual(output, "\n".join(rows) + "\n")
+                self.assertEqual(output, run_tool(sys.executable, command))
+                result = parse_result(output, "fixture.wav", 1)
+                self.assertEqual(result["raw_text"], raw)
+                self.assertEqual(result["provider_raw_text"], raw)
+                self.assertEqual(result["segments"][0]["text"], raw)
+
 
 if __name__ == "__main__":
     unittest.main()

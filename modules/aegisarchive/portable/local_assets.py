@@ -169,4 +169,6 @@ def run_tool(executable, arguments, *, text=None, timeout=300, cwd=None,
             raise ValueError(failures[0])
         if process.returncode:
             raise subprocess.CalledProcessError(process.returncode, command)
-        return b"".join(chunks).decode("utf-8", errors="strict")
+        # Match text=True's universal newlines after enforcing the byte limit.
+        # JSON string escapes stay untouched, preserving decoded source text.
+        return b"".join(chunks).decode("utf-8", errors="strict").replace("\r\n", "\n").replace("\r", "\n")

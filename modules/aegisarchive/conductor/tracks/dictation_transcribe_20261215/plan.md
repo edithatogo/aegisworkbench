@@ -4,7 +4,7 @@
 
 The owner's 15 December 2026 instruction accepts the previously discussed design and selects transcribe.cpp. This single Archive-owned integration track consolidates DCT-00 through DCT-12 without creating another speech subsystem. Independent file ownership allows preparation in parallel; commits remain task-scoped. Each task also updates this track's evidence and metadata.
 
-- [ ] T1 Implement the shared fixed transcription contract. *(AC1, AC3)*
+- [x] T1 Implement the shared fixed transcription contract. *(AC1, AC3)*
   - **Files**: `portable/local_assets.py`, `portable/transcription.py`, `portable/intelligence.py`, `portable/test_transcription.py`, `portable/test_intelligence.py`.
   - **Change**: Extract the existing generic asset/process boundary for reuse; delegate new transcription through transcribe.cpp batch JSONL. Retain explicit historical whisper compatibility only for existing manifests. Add validated evidence, conservative explicit formatting and no semantic tools.
   - **Verify**: `python3.15 -B -m unittest portable.test_transcription portable.test_intelligence` from Archive; expected exit 0.
@@ -28,9 +28,9 @@ The owner's 15 December 2026 instruction accepts the previously discussed design
   - **Verify**: `python3.15 -B -m unittest discover -s tests -p 'test_dictation_bundle.py'`; repeated build/relocation check on available host; expected exit 0.
   - **Done when**: package has no generation/agent code and verifies relocated inventory; actual host outcomes separately recorded.
   - **Do not**: edit the active general distribution track or claim an untested platform.
-- [x] T5 Review and record receiving integration. *(AC5)*
-  - **Files**: root `README.md`, `docs/DICTATION.md`, `docs/ARCHITECTURE.md`, `conductor/plan.md`, `conductor/tracks.md`; Archive `conductor/backlog.md`, `conductor/tracks.md`, `conductor/lessons.md`; current track files.
-  - **Change**: Document exact reuse, commands, limits and current evidence; reconcile previous broad scribe ideas with the transcription-only boundary; run relevant module/root acceptance and independent review; publish reviewable branch/PR.
+- [ ] T5 Review and record receiving integration. *(AC5)*
+  - **Files**: root `README.md`, `docs/DICTATION.md`, `docs/ARCHITECTURE.md`, `conductor/plan.md`, `conductor/tracks.md`, `.github/workflows/workbench-remaining-qualification.yml`, `.github/workflows/offline-ai-security.yml`; Archive `conductor/backlog.md`, `conductor/tracks.md`, `conductor/lessons.md`; current track files; the central consumer-specific offline privacy review receipt in `edithatogo/repository-standards` after reading its ownership instructions.
+  - **Change**: Document exact reuse, commands, limits and current evidence; reconcile previous broad scribe ideas with the transcription-only boundary; run relevant module/root acceptance and independent review; publish reviewable branch/PR. Refresh the neural receiving SOURCE identities for reviewed intelligence.py and the newly extracted local_assets.py; upstream runtime/model pins and fixtures remain unchanged. Freeze the final consumer tree, review every detected privacy sink with the pinned central checker, prepare its consumer-specific receipt and advance the caller to that reviewed policy revision. Keep source, rules and target binding intact.
   - **Verify**: Archive `python3.15 -B scripts/gate.py test` and `python3.15 -B scripts/gate.py leak`; root `python3.15 -B -m unittest discover -s tests`; `git diff --check`; expected exit 0, external failures recorded honestly.
   - **Done when**: review fixes are applied and exact source/test/provider/PR status is recorded without unsupported readiness claims.
   - **Do not**: release binaries, merge unrelated PRs, process private clinical audio or conceal pending device/quality gates.
