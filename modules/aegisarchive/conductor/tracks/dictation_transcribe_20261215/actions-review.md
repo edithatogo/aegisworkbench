@@ -1,6 +1,6 @@
 # T6 Actions implementation review — 15 December 2026
 
-Status: initial Windows corrections verified; received Workbench integration reviewed; staging correction and final receiving checks pending.
+Status: implementation and fixes independently reviewed; corrected ordinary platform qualification passed; manual standard-user execution and final receiving checks remain separate.
 
 ## Scope
 
@@ -178,7 +178,36 @@ state, an applicable exact-SID read/execute Allow, entrypoint presence/hash,
 startup stage and child exit code. These parent observations do not claim
 effective access. A failed launch or timeout still fails; successful cleanup
 remains mandatory. Six preflight and 20 qualifier tests pass on Python 3.15.3.
-The actual PowerShell parser and combined standard-user run remain required.
+The actual PowerShell parser subsequently passed in the corrected Windows PR
+job. The combined manual standard-user run remains a separate requirement.
+
+## Corrected ordinary qualification and dispatch limit
+
+Published source `36b43b18c1c51a193ba7bd4b55d8863c828a3e49`, tree
+`978932bfba1d4dfec1a7f0c8dcd6f7c83c2e3748`, passed all three ordinary native
+and browser jobs in [run 49493031293](https://github.com/edithatogo/aegisworkbench/actions/runs/49493031293).
+The independently verified Windows, Linux and macOS artifacts each bind the
+source, bundled Python 3.15.3, model/fixture, repeated archive assembly, eight
+browser checks, unchanged inventory and cleanup. The Linux long-path probe
+remains separately failed while its full short-path workflow passed.
+The [follow-up receipt](actions-qualification-followup.json) retains the exact
+job, artifact and verification-index identities.
+
+The corrected local tree passed 170 root tests with one existing skip in
+41.030 seconds. Windows Module acceptance passed 170 root tests with four
+scoped skips, 405 Archive tests with 15 skips, 19 station tests and 129
+JavaScript cases (128 passed, one skipped). Its actual PR merge checkout has
+exactly the published source tree. The Windows workflow also passed the
+actual PowerShell parser, 20 qualifier cases with two platform skips, and all
+six preflight cases. The PR event deliberately skips account creation.
+
+The additional manual dispatch was attempted but no new run was accepted:
+the originating browser connection was unavailable and the permitted fallback
+hit renderer/input timeouts. The API returned no `workflow_dispatch` run for
+the corrected revision. This is an execution-access limit, not a passing
+standard-user result. No old-source job was retried or relabelled, and no
+manual-event or hosted-runner guard was changed. The intended workstation and
+representative documentation-accuracy requirements remain the original G2.
 
 The Windows receipt measures the tested scratch roots and CLI export DACLs and
 declared native imports. It does not claim transient-file or browser-download
@@ -190,12 +219,12 @@ duplicate or retried rows. A completed measurement always records
 
 ## Receiving and rollback
 
-Publish the combined reviewed source and execute fresh native/browser and
-Windows standard-user qualification against its exact commit. Retain the
+The corrected ordinary qualification is recorded above. Execute the remaining
+Windows standard-user qualification against its exact reviewed commit. Retain the
 original four diagnostic measurements at `68eeb629` without rerunning them to
 improve the score. Resolve actual qualification failures without suppressing assertions.
 Then refresh the existing source-bound central privacy review and qualify the
 final consumer. Historical receipts qualify only their recorded source. Keep the
-original model diagnostic and failed execution evidence. Revert this work package
-to restore the original hosted matrix and helper behavior; no end-user data or
-published binary is migrated.
+original model diagnostic and failed execution evidence. Revert the Dictate
+qualification additions against receiving main while preserving separately
+received Workbench fixes; no end-user data or published binary is migrated.

@@ -313,6 +313,16 @@ clinical interpretation or correction was applied. See the
 [Actions review](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/actions-review.md)
 for source, run and acceptance boundaries.
 
+The [Actions follow-up receipt](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/actions-qualification-followup.json)
+retains the later Python 3.15.3 ordinary native/browser passes on Windows,
+Linux and macOS, the historical 3.15.2 standard-user pass, and the integrated
+Windows staging failure. The reviewed correction reuses Workbench's exact
+disposable-account read/execute grant on its staged controller copy. It leaves
+the exporter's private defaults unchanged. Corrected standard-user execution
+remains pending in this evidence snapshot; a successful ordinary runner job
+cannot replace it. [PR 148](https://github.com/edithatogo/aegisworkbench/pull/148) records the
+receiving checks for subsequent source revisions.
+
 Actual managed-workstation execution, physical microphone policy, external egress denial,
 representative documentation accuracy and release acceptance remain separate
 gates. The Linux reference binary built here needs GLIBC 2.36; it is not a

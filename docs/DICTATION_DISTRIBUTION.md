@@ -213,6 +213,18 @@ Physical microphones, clinic-device policy, independent audio/reference review,
 representative documentation accuracy and deployment acceptance remain separate.
 The sandbox stays enabled, and egress auditing is not a network-denial test.
 
+The [follow-up evidence](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/actions-qualification-followup.json)
+separates the historical Python 3.15.2 standard-user pass from the integrated
+Python 3.15.3 ordinary platform passes and its failed standard-user startup.
+The reused staging fix grants only the disposable test account read/execute
+access to the private controller copy; the product export stays private.
+Additional startup fields record parent ACL observations, entrypoint identity
+and the child exit code without claiming an effective-access analysis. The
+child still has to execute the complete qualification and pass write-refusal
+and cleanup checks. Detailed hosted Windows receipts contain ephemeral runner
+and trustee SIDs; the compact tracked receipt omits them. Native DLL listings
+and these permission observations retain their stated coverage limits.
+
 ### Run the package check on a prepared machine
 
 On a prepared development machine, the same check is available explicitly:

@@ -13,6 +13,7 @@ Owner: Archive for inference; Workbench for entry points and distribution.
 - [Frozen Actions evaluation plan](ci-evaluation-plan.json)
 - [Actions implementation review](actions-review.md)
 - [Initial Actions execution receipt](actions-qualification-initial.json)
+- [Actions follow-up evidence](actions-qualification-followup.json)
 - [Merged PR 147](https://github.com/edithatogo/aegisworkbench/pull/147)
 - [Actions follow-up PR 148](https://github.com/edithatogo/aegisworkbench/pull/148)
 
@@ -26,10 +27,14 @@ The separately received Workbench integration in PR 149 supplies Python 3.15.3
 and shared manifest snapshots. T6 retains those changes and requires fresh
 qualification and a source-bound privacy review for the combined candidate.
 
-T6 now extends the existing GitHub Actions workflow under the owner's
-15 December follow-up instruction. Hosted standard-user Windows and frozen
-synthetic model evaluation are in progress. Earlier hosted Windows/macOS/Linux
-native/browser results and the two-recording diagnostic remain evidence at
-their original scope. Physical-device, managed-policy, independent audio
-adjudication and clinical-quality acceptance remain open. No clinical release
-or actual microphone qualification is inferred from a hosted result.
+T6 extends the existing GitHub Actions workflow under the owner's
+15 December follow-up instruction. The frozen public diagnostic is complete.
+The historical Python 3.15.2 standard-user correction passed; the integrated
+3.15.3 source passed ordinary Windows/macOS/Linux qualification but exposed
+a standard-user startup failure consistent with protected staging permissions.
+The existing Workbench correction
+is reused with its history and independently reviewed. The follow-up receipt
+records its source, verification and pending execution explicitly. Each result
+retains its original source/runtime identity. Physical-device, managed-policy,
+independent audio adjudication and clinical-quality acceptance remain open.
+The original G2 criterion is unchanged; this track is not archived.
