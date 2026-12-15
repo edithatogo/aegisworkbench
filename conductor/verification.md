@@ -1185,3 +1185,10 @@ case holds the first request, presses Enter twice, checks the request
 count and checks focus during and after completion. Reverting this change
 restores the previous focus loss. Full assistive technology review and
 release approval remain open.
+
+On 16 December the [hosted browser run](https://github.com/edithatogo/aegisworkbench/actions/runs/49559172805)
+reported that the request was already handled. The keyboard regression
+used a second route over the existing context guard. The guard now pauses
+the loopback API request itself, after blocking external destinations.
+The test still requires one request for two Enter presses and verifies
+focus while busy and on completion.

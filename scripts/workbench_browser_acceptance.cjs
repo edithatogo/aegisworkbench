@@ -61,9 +61,10 @@ async function main(){
         stage='sandboxed browser launch';
         browser=await chromium.launch({headless:true,chromiumSandbox:true,channel:process.env.AEGIS_BROWSER_CHANNEL||undefined});
         const context=await browser.newContext({viewport:{width:1024,height:760},serviceWorkers:'block'});
-        let blocked=0,errors=0;
-        await context.route('**/*',route=>{
+        let blocked=0,errors=0,apiHold;
+        await context.route('**/*',async route=>{
             if(new URL(route.request().url()).origin!==origin){blocked++;observed.blocked_requests++;return route.abort();}
+            if(apiHold&&route.request().url()===origin+'/api')await apiHold.promise;
             return route.continue();
         });
         page=await context.newPage();
@@ -107,16 +108,15 @@ async function main(){
         await page.locator('#query').fill('water');
         stage='grounded context keyboard submission';
         const grounded=button('Grounded context'),before=observed.api_requests;
-        const hold=Promise.withResolvers();
-        await page.route(origin+'/api',async route=>{await hold.promise;await route.fallback();},{times:1});
         await grounded.focus();
+        apiHold=Promise.withResolvers();
         try{
             await page.keyboard.press('Enter');
             assert.equal(await result.getAttribute('aria-busy'),'true');
             assert.equal(await grounded.getAttribute('aria-disabled'),'true');
             assert.equal(await grounded.evaluate(node=>node===document.activeElement),true);
             await page.keyboard.press('Enter');
-        }finally{hold.resolve();}
+        }finally{apiHold.resolve();apiHold=undefined;}
         await done();
         assert.equal(observed.api_requests,before+1);
         assert.equal(await grounded.getAttribute('aria-disabled'),null);
