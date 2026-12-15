@@ -1,0 +1,280 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-15T09:12:58Z",
+  "repository": "edithatogo/aegisworkbench",
+  "track_id": "dictation_transcribe_20261215",
+  "scope": "Completed hosted engineering qualification at the named execution revision. The subsequent archival documentation and normalized policy-pin change require their own receiving checks in PR 148; this receipt does not relabel earlier jobs as later-source executions.",
+  "execution_revision": "14ed7a47b0451655f6ff58fe456cb66fc62ffa14",
+  "execution_tree": "a6722474c9ecc6b6caacb95dccf03f42e46bbd19",
+  "pull_request": "https://github.com/edithatogo/aegisworkbench/pull/148",
+  "ordinary_qualification": {
+    "run_id": 49501275272,
+    "url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49501275272",
+    "platforms_passed": [
+      "Windows AMD64",
+      "macOS arm64",
+      "Linux x86-64"
+    ],
+    "scope": "Actual native transcription, repeated portable archive assembly, relocated launchers, rendered browser workflow, unchanged inventory and cleanup."
+  },
+  "manual_qualification": {
+    "run_id": 49502592222,
+    "job_id": 152396568289,
+    "url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49502592222/job/152396568289",
+    "event": "workflow_dispatch",
+    "attempt": 1,
+    "status": "passed",
+    "platform_jobs": {
+      "Windows": "passed",
+      "macOS": "passed",
+      "Linux": "passed"
+    },
+    "diagnostic_evaluation": "skipped_as_requested",
+    "runtime": {
+      "sha256": "095bd96a1ed7aa196be8dfd6cee4d72b947e833c3688ae48a263dafd95aac88b",
+      "version": "3.15.3"
+    },
+    "windows_artifact": {
+      "id": 16859789717,
+      "name": "dictation-Windows-14ed7a47b0451655f6ff58fe456cb66fc62ffa14",
+      "bytes": 11170,
+      "sha256": "4fe7c49aaefa32a7d43868048740fb76e281123db64e18d0b48f9c7ffde44ae4",
+      "matches_github_digest": true
+    },
+    "parent_qualification_sha256": "8f1e770902fed6e24768cb53ba38d0e05c168f46d28a0e2a6e824ea3ebf8cb28",
+    "independent_verification_index_sha256": "3aa920709304f2ca8c19ef03fd192e33a12b8de6d234b574ec7152df4b69f0c4",
+    "actual_medium_non_admin_token": true,
+    "elevated_admin": false,
+    "administrator_membership": false,
+    "identity_bound_by_parent_and_child": true,
+    "startup_observation": {
+      "application_dacl_protected": true,
+      "child_entrypoint_present": true,
+      "child_entrypoint_sha256": "cf60a8983fef660c4b52978a1cf57153a1169c78a2194680307d858997758c2a",
+      "child_exit_code": 0,
+      "exact_sid_allow_read_execute": true,
+      "scope": "parent_observation_not_effective_access",
+      "stage": "child_receipt_verified"
+    },
+    "staged_write_refusal": "passed_for_application_bootstrap_inputs_tools",
+    "qualification_checks": {
+      "archive_extraction_and_relocation": true,
+      "bundled_runtime": true,
+      "native_declared_imports_observed": true,
+      "native_launcher_source_bound_unreviewed_transcription": true,
+      "private_windows_scratch_and_export_dacls": true,
+      "qualification_scratch_removed": true,
+      "rendered_browser_import_review_export_and_synthetic_capture": true,
+      "standard_non_admin_medium_integrity_token": true,
+      "unchanged_inventory_after_execution": true
+    },
+    "browser_checks": [
+      "connected_without_token_in_address",
+      "browser_conversion_and_real_local_asr",
+      "audio_segments_or_explicit_missing_timestamps",
+      "formatting_failure_preserves_raw_without_recognition_retry",
+      "review_reset_after_edit",
+      "text_and_provenance_json_export",
+      "clear_removes_local_document_and_no_browser_storage",
+      "fake_microphone_explicit_start_stop_and_wav_prepare"
+    ],
+    "browser_page_errors": 0,
+    "browser_external_requests": 0,
+    "temp_directories_after_cli": 0,
+    "temp_directories_after_browser": 0,
+    "account_profile_and_stage_cleanup": "passed",
+    "private_dacl_observations": 3,
+    "dacl_scope": "tested_private_scratch_roots_and_cli_export",
+    "declared_dll_imports": [
+      "advapi32.dll",
+      "kernel32.dll"
+    ],
+    "native_dependency_scope": "Declared import names only; loaded module paths and dependency closure on a clean Windows installation remain unqualified.",
+    "source_file_bindings": {
+      ".github/workflows/dictation-qualification.yml": {
+        "git_bytes_sha256": "77ca4369fc4881a31e2d06a2624beeb735883bcdad7e5409449ab5c803ef98cb"
+      },
+      "dictate.py": {
+        "git_bytes_sha256": "5fbb42240e0ea2f3361d932eb84b23ddf9241f64aae76830a6308bb05ff7be75",
+        "windows_crlf_sha256": "1c0f75fadb91f4eca4e0cc90efd5240e3b7bb49179eb582a8e779d3fc5771904"
+      },
+      "scripts/build_bundle.py": {
+        "git_bytes_sha256": "fd723484bb862c28eff0cdbc6f5cba95edd20eeb893fe0a4a9b8d8b043408422"
+      },
+      "scripts/dictation_browser_acceptance.cjs": {
+        "git_bytes_sha256": "1a87742016d5ee93bfff28299005325c16b3cf0e6e56773cbcea1f721b9fed87",
+        "windows_crlf_sha256": "455d2f30486db485cc263d0161f2735ce0f25027b7d01cb1098dce776b898228"
+      },
+      "scripts/dictation_bundle.py": {
+        "git_bytes_sha256": "8e9b42bdd55a12616c688921e77e687d2d72962bc16458091e5a00d18bb09366"
+      },
+      "scripts/qualify_dictation.py": {
+        "git_bytes_sha256": "e674b8c1e9bcad4b14e436d5371f4da484a56fd94586dde3024d03569bc973aa"
+      },
+      "scripts/standard_user_preflight.py": {
+        "git_bytes_sha256": "868881e7abd95f7867d0670e0d5addee057b23a916780150111f3b5373f48b7d"
+      },
+      "scripts/windows_standard_user_acceptance.ps1": {
+        "git_bytes_sha256": "db84d862e3e48945baf564cf963c14f0194a2802526a4b175095de542fa505fe",
+        "windows_crlf_sha256": "cf60a8983fef660c4b52978a1cf57153a1169c78a2194680307d858997758c2a"
+      }
+    }
+  },
+  "dispatch_record": {
+    "driver_revision": "f942f876445503d3109e43722e463a487ac2045d",
+    "driver_run_id": 49502577949,
+    "driver_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49502577949",
+    "operator_branch": "ops/dictation-standard-user-once-20261215",
+    "scope": "Reviewed one-use fixed-source dispatch from a separate unmerged operator branch. No caller, manual-event, hosted-account, source or cleanup guard was weakened. The operator workflow is outside this consumer tree."
+  },
+  "checks_at_execution_revision": {
+    "total": 48,
+    "success": 43,
+    "skipped": 5,
+    "pending": 0,
+    "failed": 0,
+    "pr_and_associated": {
+      "total": 44,
+      "success": 40,
+      "skipped": 4
+    },
+    "manual_child": {
+      "total": 4,
+      "success": 3,
+      "skipped": 1
+    },
+    "inventory_sha256": "db38f6a5e3a07b6942eea80bd0442c462f9d0f3f303d4a088a05f7849682626f",
+    "skipped_scope": [
+      "supply-chain-evidence",
+      "diagnostic-evaluation on the PR event",
+      "Foundation probe",
+      "Portable Forge browser/model Windows standard-user option",
+      "diagnostic-evaluation on the manual event"
+    ]
+  },
+  "windows_module_acceptance": {
+    "run_id": 49501275285,
+    "job_id": 152392084816,
+    "checkout_revision": "b8b6ca36b822aaec9ed99b059bfd5da471535dd5",
+    "checkout_tree_matches_execution_tree": true,
+    "root_tests": {
+      "ran": 170,
+      "skipped": 4
+    },
+    "archive_tests": {
+      "ran": 405,
+      "skipped": 15
+    },
+    "station_tests": {
+      "ran": 19,
+      "skipped": 0
+    },
+    "javascript_tests": {
+      "ran": 129,
+      "passed": 128,
+      "skipped": 1
+    },
+    "failures": 0,
+    "errors": 0,
+    "qualifier_cases": {
+      "ran": 20,
+      "skipped": 2
+    },
+    "preflight_cases": {
+      "ran": 6,
+      "skipped": 0
+    },
+    "powershell_parser": "passed"
+  },
+  "offline_security_at_execution_revision": {
+    "run_id": 49501276262,
+    "job_id": 152392086303,
+    "url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49501276262/job/152392086303",
+    "artifact": {
+      "bytes": 2870107,
+      "head": "14ed7a47b0451655f6ff58fe456cb66fc62ffa14",
+      "id": 16861605930,
+      "name": "archive-offline-qualification-49501276262-1",
+      "run_id": 49501276262,
+      "sha256": "d5b2bcaa313a5dde97f46afcc5df4b0fc84db4ac7f54398fffefeee27e43b9ec"
+    },
+    "central_workflow_commit": "a4622dbe7995f3762ef1573d931e2a77c554a96f",
+    "runtime_policy_commit": "572a25d70d3cd8533caac0c2d0f6236a20f15829",
+    "actual_hosted_scan_summary": {
+      "blocking": 0,
+      "detected": 20,
+      "files_scanned": 131,
+      "review_matches_source_and_targets": true,
+      "reviewed_local": 20,
+      "status": "reviewed_local"
+    },
+    "exact_review_binding": {
+      "checker_sha256": "3e7bdfd95947f5ab244fa8c9b3572142dd95499549a4d48d875e57d27580c9d4",
+      "path": "security/offline-ai/.opengrep/archive-local-flows.json",
+      "reviewed_coordinates": 20,
+      "rules_sha256": "06e57369245d8895b85feabb8b936151c4233071edc81a5f9f47d193592636c0",
+      "sha256": "9fb28223225c04b452f34a64e65b92342b01a03445e0df4bb5cb1a2f11e071fc",
+      "source_sha256": "2e67f8d3e4aecbde355dc8de0b42f8fd5791f4f152d04f80ae68e57b4beb4f38",
+      "targets_sha256": "9d581d3d1e2f566ffe44017ace17e054a638665eae1a4986120b2cba09f1d63a"
+    },
+    "image_controls_passed": 8,
+    "archive_control_labels": [
+      "Archive Scout and access controls passed",
+      "Archive application controls passed"
+    ],
+    "independent_verification_index_sha256": "c58a2f1213f5121ed73a49217445258deec3bcd56532a531acef2cba5199ebab",
+    "scanner_error_basis": "The unchanged hash-bound checker rejects any nonempty scanner errors before emitting the observed reviewed_local summary.",
+    "residual_advisory_matches": 220,
+    "ignored_matches": 0,
+    "wider_vulnerability_release_and_redistribution_holds": "unchanged"
+  },
+  "review": {
+    "implementation_review": "actions-review.md",
+    "completed_code_review_revision": "a2c953c3bb0e5cc7d7f862308e43e4e192b43ecb",
+    "code_review_url": "https://github.com/edithatogo/aegisworkbench/pull/148#issuecomment-7728706477",
+    "code_review_outcome": "completed_no_findings",
+    "later_14ed_change": "Only the normalized central workflow SHA; independently reviewed against the actual received policy and exact-source evidence.",
+    "independent_evidence_verifiers": [
+      "dictation_package: actual Windows artifact and controls",
+      "upstream_transcribe: actual receiving source/policy/image evidence",
+      "dictation_ui: complete check inventory and source identities"
+    ]
+  },
+  "frozen_inputs": {
+    "LICENSE": {
+      "bytes": 10169,
+      "sha256": "f4d9b0aad8ff9e650f5890fa3eeb7c1311479cab901f8a9b416a2d9acaf54266"
+    },
+    "modules/aegisarchive/portable/transcribe-lock.json": {
+      "bytes": 3478,
+      "sha256": "c147e61f0f72cc77b958d95c0af9879f27d7324c9634a5ee187650b4cd8a7f1d"
+    },
+    "modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/ci-evaluation-plan.json": {
+      "bytes": 7048,
+      "sha256": "62f868062ddbb784cef4645f0910583dc26cfa79dc85dd4e6a18576181932e48"
+    },
+    "modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/ci-evaluation-notice.json": {
+      "bytes": 1027,
+      "sha256": "ddc380b5041325a662aa668aad25942699f31c2efa90ea5c5729f4c94dffc214"
+    }
+  },
+  "archive": {
+    "method": "in_place",
+    "scope": "completed_engineering_only",
+    "owner_authorization": "Archive the completed engineering work and carry G2 unchanged into a linked deployment-acceptance track.",
+    "deployment_track": "conductor/tracks/dictation_deployment_acceptance_20261215/index.md",
+    "g2_status": "open",
+    "deployment_verification": "not_run"
+  },
+  "limitations": [
+    "The parent startup observation is not an effective-access matrix. Actual child execution and mandatory write-refusal probes separately passed for the tested staged directories.",
+    "Private DACL observations cover the qualification scratch root, application temp root and CLI export. Transient audio-file and browser-download DACLs and other Windows locations were not observed.",
+    "dumpbin reports declared DLL import names only. Loaded module paths and complete dependency closure on a clean Windows installation remain unqualified.",
+    "Downloaded evidence and source bindings were checked; the executable, model, runtime and package payload bytes are not included in this artifact and were not independently rehashed here.",
+    "Browser sandbox and request observations do not establish OS network isolation. GitHub-hosted public-fixture and synthetic-microphone results do not close G2 or establish representative clinical accuracy.",
+    "Earlier unsuccessful runs remain historical failures. The wider image vulnerability, release, redistribution and deployment holds remain unchanged.",
+    "The frozen two-model diagnostic was not rerun. Original successful and failed attempts and their source/runtime identities remain unchanged.",
+    "No private recording, transcript or disposable account identity is included in this compact receipt.",
+    "The exact archival-closure revision and its final receiving outcome are recorded by PR 148 and its immutable check/run records, not by rewriting this earlier execution receipt."
+  ]
+}

@@ -1,6 +1,6 @@
 # Documentation transcription with transcribe.cpp
 
-Status: in_progress (15 December 2026)
+Status: completed — engineering archived in place; G2 open in the linked deployment track (15 December 2026)
 
 Owner: Archive for inference; Workbench for entry points and distribution.
 
@@ -14,6 +14,8 @@ Owner: Archive for inference; Workbench for entry points and distribution.
 - [Actions implementation review](actions-review.md)
 - [Initial Actions execution receipt](actions-qualification-initial.json)
 - [Actions follow-up evidence](actions-qualification-followup.json)
+- [Final engineering qualification](actions-qualification-final.json)
+- [Deployment acceptance — G2 unchanged and open](../../../../../conductor/tracks/dictation_deployment_acceptance_20261215/index.md)
 - [Merged PR 147](https://github.com/edithatogo/aegisworkbench/pull/147)
 - [Actions follow-up PR 148](https://github.com/edithatogo/aegisworkbench/pull/148)
 
@@ -33,8 +35,14 @@ The historical Python 3.15.2 standard-user correction passed; the integrated
 3.15.3 source passed ordinary Windows/macOS/Linux qualification but exposed
 a standard-user startup failure consistent with protected staging permissions.
 The existing Workbench correction
-is reused with its history and independently reviewed. The follow-up receipt
-records its source, verification and pending execution explicitly. Each result
-retains its original source/runtime identity. Physical-device, managed-policy,
-independent audio adjudication and clinical-quality acceptance remain open.
-The original G2 criterion is unchanged; this track is not archived.
+is reused with its history and independently reviewed. The historical follow-up receipt
+records the pending execution at its original source. The final receipt records
+the subsequent `14ed7a47` standard-user pass on Python 3.15.3, all three ordinary
+platform passes and exact-source receiving checks. Each result retains its
+original source/runtime identity; failed attempts are preserved.
+The owner-authorised engineering archive is complete in place: this directory
+stays the authoritative record and the frozen evaluation paths are unchanged.
+G2 remains unchanged and open in the linked Workbench deployment track for
+physical-device, managed-policy, independent audio adjudication and
+representative documentation-quality acceptance. PR 148 records the final
+archival-closure receiving checks separately from the earlier execution.

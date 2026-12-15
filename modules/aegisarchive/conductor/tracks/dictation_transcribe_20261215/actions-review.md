@@ -181,7 +181,7 @@ remains mandatory. Six preflight and 20 qualifier tests pass on Python 3.15.3.
 The actual PowerShell parser subsequently passed in the corrected Windows PR
 job. The combined manual standard-user run remains a separate requirement.
 
-## Corrected ordinary qualification and dispatch limit
+## Historical corrected ordinary qualification and dispatch limit
 
 Published source `36b43b18c1c51a193ba7bd4b55d8863c828a3e49`, tree
 `978932bfba1d4dfec1a7f0c8dcd6f7c83c2e3748`, passed all three ordinary native
@@ -217,7 +217,7 @@ and staging cleanup. The evaluator retains failed attempts and rejects missing,
 duplicate or retried rows. A completed measurement always records
 `clinical_acceptance: false`.
 
-## Receiving and rollback
+## Historical receiving plan and rollback
 
 The corrected ordinary qualification is recorded above. Execute the remaining
 Windows standard-user qualification against its exact reviewed commit. Retain the
@@ -228,3 +228,60 @@ final consumer. Historical receipts qualify only their recorded source. Keep the
 original model diagnostic and failed execution evidence. Revert the Dictate
 qualification additions against receiving main while preserving separately
 received Workbench fixes; no end-user data or published binary is migrated.
+
+
+## Final engineering verification and authorised archive
+
+The later exact execution source `14ed7a47b0451655f6ff58fe456cb66fc62ffa14`,
+tree `a6722474c9ecc6b6caacb95dccf03f42e46bbd19`, completed all engineering
+qualification. The [final receipt](actions-qualification-final.json) preserves
+the source, runtime, artifact and independent verification hashes. Ordinary
+native/browser qualification passed on all three hosted platforms in
+[run 49501275272](https://github.com/edithatogo/aegisworkbench/actions/runs/49501275272).
+
+One reviewed dispatch from a separate, unmerged operator branch invoked the
+existing guarded workflow once with the fixed expected source. The accepted
+[manual run 49502592222](https://github.com/edithatogo/aegisworkbench/actions/runs/49502592222)
+passed on attempt 1. No diagnostic was rerun. The actual Windows child had a
+medium-integrity, non-administrator, non-elevated token; the parent and child
+identity checks agreed. The observed protected application DACL and exact-account
+read/execute grant allowed startup. The child entry hash matched the reviewed
+Windows checkout and exited zero. All nine qualifier checks, all eight rendered
+browser checks and mandatory write refusals for application/bootstrap/inputs/tools
+passed. Three scoped private-DACL observations and zero remaining Dictate
+temporary directories were verified; account, profile, staging and scratch cleanup
+passed. The independent artifact verifier checked the 11,170-byte Windows ZIP,
+SHA-256 `4fe7c49aaefa32a7d43868048740fb76e281123db64e18d0b48f9c7ffde44ae4`.
+Parent observations are still not a full effective-access matrix; declared DLL
+imports do not establish complete dependencies on a clean Windows installation.
+
+The [actual security job](https://github.com/edithatogo/aegisworkbench/actions/runs/49501276262/job/152392086303)
+used received central workflow `a4622dbe7995f3762ef1573d931e2a77c554a96f`
+and runtime policy `572a25d70d3cd8533caac0c2d0f6236a20f15829`.
+Independent receipt review verified exact source/rules/targets, 131 scanned
+targets, 20 detected and reviewed local flows, zero blocking findings, eight
+image controls and both Archive control labels. The unchanged checker rejects
+nonempty scanner errors before emitting that successful summary. Wider image
+advisory, deployment, release and redistribution holds are unchanged.
+
+The complete API inventory for this source contains 48 checks: 43 successful,
+five scoped skips, no pending or failed checks. Independent reviewers separately
+verified Windows execution, the security artifacts and the full check inventory.
+The completed automated implementation review remains attributed to `a2c953c`;
+the later `14ed7a47` change was only the independently verified central caller pin.
+Earlier failed attempts and the earlier browser dispatch limitation remain
+historical records, not rewritten successes.
+
+The owner explicitly approved: "Archive the completed engineering work and carry
+G2 unchanged into a linked deployment-acceptance track." The engineering record
+is therefore completed and archived in place, preserving the four frozen input
+bytes and paths. The linked
+[Workbench acceptance track](../../../../../conductor/tracks/dictation_deployment_acceptance_20261215/index.md)
+owns unchanged G2 and remains blocked with verification not run. Hosted synthetic
+microphone, public-audio and standard-user evidence does not satisfy physical
+microphone, managed-device or representative documentation acceptance.
+
+This closure changes only documentation, planning and compact evidence. Its own
+exact source must pass the unchanged receiving checks in PR 148 after the central
+receipt is refreshed and received; the `14ed7a47` jobs are not relabelled as
+executions of a later closure commit. The original rollback boundary is unchanged.

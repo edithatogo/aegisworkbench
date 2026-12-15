@@ -7,6 +7,10 @@ See the [archive](./archive/) for completed
 tracks and the [beta ledger](./beta-readiness.md#qualification-and-release-gates)
 for outstanding release checks.
 
-- [~] **Track: Non-agentic documentation dictation**
+- [x] **Track: Non-agentic documentation dictation**
   *Link: [Archive-owned integration track](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/index.md)*
-  *Status: T1–T5 received in PR 147. T6 Actions implementation and fixes independently reviewed; source-specific execution and receiving evidence are recorded in the track. Actual-device, physical-microphone and representative accuracy acceptance remain open.*
+  *Status: Completed — engineering archived in place. Actual hosted standard-user, three-platform and source-bound receiving evidence is recorded in the Archive track; PR 148 records the archival-closure checks. G2 remains unchanged and open in the linked deployment-acceptance track.*
+
+- [ ] **Track: Dictation deployment acceptance**
+  *Link: [Workbench-owned G2 track](./tracks/dictation_deployment_acceptance_20261215/index.md)*
+  *Status: Blocked pending actual Windows/macOS managed-device/microphone evidence, representative licensed documentation audio and specialist adjudication. Hosted software qualification does not satisfy G2.*

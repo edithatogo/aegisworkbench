@@ -17,6 +17,16 @@ Source, real CPU smoke, browser and packaging checks are separate from actual
 managed-device and representative documentation-accuracy acceptance. No private
 audio or patient information is used for repository tests.
 
+The owner authorised archiving the completed engineering work and carrying G2
+unchanged into the linked
+[deployment-acceptance track](./tracks/dictation_deployment_acceptance_20261215/index.md).
+Engineering is complete and archived in place, with actual hosted standard-user
+and source-bound receiving evidence recorded in the
+[final receipt](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/actions-qualification-final.json).
+The Archive record stays at its existing path to preserve the frozen
+evaluation protocol; the new Workbench track owns the outstanding device/data
+acceptance, with no second speech implementation.
+
 User acceptance: “incorporate your recommendations”; reusable local search/GraphRAG, filesystem understanding, incremental mail/calendar management, event models/mining/root-cause options, existing solutions and standards, Ponytail, self-improvement/maintenance/healing, and submodules within a monorepo.
 
 ## Delivered locally

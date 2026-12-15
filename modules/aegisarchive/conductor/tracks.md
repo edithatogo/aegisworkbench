@@ -223,6 +223,6 @@
   *Status: Completed — local Study and Archive CLI release candidate*
   *Link: [./tracks/aegis_desktop_study_20261127/index.md](./tracks/aegis_desktop_study_20261127/index.md)*
 
-- [~] **Track: Documentation transcription with transcribe.cpp**
+- [x] **Track: Documentation transcription with transcribe.cpp**
   *Link: [./tracks/dictation_transcribe_20261215/index.md](./tracks/dictation_transcribe_20261215/index.md)*
-  *Status: T1–T5 received in PR 147. T6 Actions implementation and fixes independently reviewed; source-specific execution and receiving evidence are recorded in the track. Actual-device, physical-microphone and representative accuracy acceptance remain open.*
+  *Status: Completed — engineering archived in place with verified hosted standard-user and source-bound receiving evidence. Frozen evaluation paths remain unchanged. G2 is carried unchanged into the [Workbench deployment-acceptance track](../../../conductor/tracks/dictation_deployment_acceptance_20261215/index.md).*
