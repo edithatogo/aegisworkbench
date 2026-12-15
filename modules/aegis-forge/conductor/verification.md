@@ -76,7 +76,7 @@ The repo-local Python environment did not contain the optional Playwright,
 Robot Framework, RPA.Windows or pywinauto distributions. No external browser
 was launched: the user's internal-browser-only direction does not qualify a
 Forge-driven external Playwright browser. Desktop automation and the selected
-managed Windows device remain unqualified; the saved `pleiades-win` SSH route
+managed Windows device remain unqualified; the saved Windows SSH route
 timed out during this work. The older hosted Windows browser receipt in the
 plan covers its recorded prior revision and fictional loopback case, not this
 implementation or the managed device. The local branch inherits an unresolved
@@ -145,7 +145,7 @@ skipped its optional Forge browser job. Neither run tested the new local
 revision. The bridge repair in Motion supersedes the earlier integration
 blocker. Its remaining dependency limits are tracked in Motion.
 
-The configured PleiadesWIN SSH route timed out. Forge's local environment
+The configured Windows SSH route timed out. Forge's local environment
 reported no Python Playwright, Robot Framework, RPA.Windows or pywinauto
 distribution. Browser and desktop interaction, managed policy, wider
 sandbox controls, process descendants and other destination providers remain

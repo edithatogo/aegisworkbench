@@ -6,6 +6,11 @@ private evidence, captured content, credentials, checkpoints and model files
 outside the application and outside any source export intended for others.
 Review the actual selection and rights before sharing an artifact.
 
+Both source exports honour Archive’s Git export exclusions. They omit historical
+machine-local receipts. The portable builds inherit this selection. The original
+records remain in Git. Review new evidence for identifying paths and device
+names before adding it to an export.
+
 ## Source export
 
 Use the repository’s qualified Python 3.15.3 environment. Choose new paths

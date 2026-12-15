@@ -662,7 +662,7 @@ SHA-256 `1eb1fbb957f038ba152e5e7bbe15ba941bfe833b4d6a77c147e684d40c6f1fbb`.
 not run for this revision.
 
 Windows assembly and repeatability were verified on macOS, but the Windows
-candidate has not run on Windows: the selected PleiadesWIN Tailscale peer was
+candidate has not run on Windows: the selected Windows Tailscale peer was
 offline and its saved SSH route timed out. Its launcher, embedded Python,
 relocation and managed-device behavior remain unqualified. Other declared
 architecture pins have not been executed by this track. Windows embedded
@@ -1139,3 +1139,32 @@ At `9f4f7c539cc772b0179630ff878ecb60c92e6432` the Workbench suite passed
 skipped on macOS. The [beta ledger](./beta-readiness.md#qualification-and-release-gates)
 retains manual keyboard and assistive technology assessment, rendering,
 target environments and release acceptance.
+
+## Beta export privacy and Scorecard review, 15 December 2026
+
+The release review of [069f2e6](https://github.com/edithatogo/aegisworkbench/commit/069f2e6c047d255719e4b4112df511a608f8da1d)
+found operator home paths and device names in all seven archives. The export
+test reproduced the disclosure in both Git archive roots. Workbench and its
+five portable builds share the same source selection. The standalone Archive
+download uses its own subtree. Keep the original records in Git and omit the
+affected raw receipts from both exports. Use portable home references and
+device roles in the accompanying notes. Check both export roots for local
+paths, the Archive licence and the two frozen evaluation inputs. Reverting
+this change restores the earlier selection and its disclosure risk.
+
+The [solo-maintainer policy](https://github.com/edithatogo/repository-standards/blob/51500990198d49a83181624d4d840aa002ca9136/docs/openssf-scorecard-standard.md)
+explains the residual branch and review findings. Preserve independent review,
+the 14 required checks, conversation resolution and owner recovery. Automated
+reviews do not establish GitHub approval by a second maintainer. A public
+OpenSSF Best Practices self-assessment remains optional and unclaimed.
+Motion's optional Rust4PM bridge still pulls in chrono 0.4.46 through
+process_mining 0.7.1. [RustSec](https://github.com/RustSec/advisory-db/blob/main/crates/chrono/RUSTSEC-2026-0543.md)
+reports no patched version. Keep the provider blocked and retain its lock
+for audit. This review grants no alert waiver or release approval.
+
+The [Windows acceptance run](https://github.com/edithatogo/aegisworkbench/actions/runs/49537860128/job/152518847867)
+caught changed line endings in the standalone Archive export. With
+`core.autocrlf=true`, the subtree missed the parent rules for the evaluation
+plan, notice and runtime lock. The Archive licence also changed in both
+exports. Pin LF in Archive itself and compare all four files in both exports
+with their committed Git blobs, independently of checkout line endings.

@@ -1,10 +1,10 @@
 # Implementation plan
 
-Owner is chat 01a1a4fa-a107-7502-8670-7abc4e934613 on codex/aegis-maintenance-20261127 at /Users/doughnut/Documents/Codex/2026-11-04/if-y/work/aegis-maintenance. GitHub scope is the listed PRs and workflow runs in AegisArchive. That assignment covered exact-head validation and merge.
+Owner is chat 01a1a4fa-a107-7502-8670-7abc4e934613 on codex/aegis-maintenance-20261127 at $HOME/Documents/Codex/2026-11-04/if-y/work/aegis-maintenance. GitHub scope is the listed PRs and workflow runs in AegisArchive. That assignment covered exact-head validation and merge.
 
-The same chat records closeout on `codex/aegis-maintenance-evidence-20261127` in `/Users/doughnut/Documents/Codex/2026-11-04/if-y/work/aegis-t7-closeout`. Scope is the track plan, metadata, evidence and backlog status. The next operation is publication of verified run receipts.
+The same chat records closeout on `codex/aegis-maintenance-evidence-20261127` in `$HOME/Documents/Codex/2026-11-04/if-y/work/aegis-t7-closeout`. Scope is the track plan, metadata, evidence and backlog status. The next operation is publication of verified run receipts.
 
-Chat `01a21b17-8509-7a02-9771-497afe5860b7` prepared the T5 consumer pin on `codex/aegis-python315-qualification-20261127` in `/Users/doughnut/.codex/worktrees/aegis-python315-qualification/aegisarchive`. That assignment covered the initial draft and hosted privacy and secret checks.
+Chat `01a21b17-8509-7a02-9771-497afe5860b7` prepared the T5 consumer pin on `codex/aegis-python315-qualification-20261127` in `$HOME/.codex/worktrees/aegis-python315-qualification/aegisarchive`. That assignment covered the initial draft and hosted privacy and secret checks.
 
 - [x] T1 Reconcile dependency, security and workflow changes. (AC1, AC2) — [PR #97](https://github.com/edithatogo/aegisarchive/pull/97).
   - **Files**: README.md, .github/workflows/ci.yml, browser-capture.yml, mirroring-acceptance.yml, portable-full-native.yml, portable-native.yml, scorecard.yml, security.yml, self-improvement.yml, standards-ci.yml, windows-portable-noadmin.yml and release.yml in the same directory, package.json, package-lock.json, pyproject.toml, portable/windows-python.json, scripts/gate.py, scripts/install_opengrep.py, scripts/mirroring_acceptance.py, web/lib/mirror_resources.js, docs/opengrep-migration.md, tests/requirements-dev.txt, tests/requirements-fuzz.txt, tests/test_opengrep_migration.py, tests/test_mirroring_acceptance.py, tests/browser/mirroring_acceptance.spec.js and tests/js/mirror_resources_opengrep.test.js.

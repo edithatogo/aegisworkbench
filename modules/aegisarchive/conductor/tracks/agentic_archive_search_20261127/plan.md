@@ -1,6 +1,6 @@
 # Implementation plan
 
-For T1, chat 01a1a4fa-a107-7502-8670-7abc4e934613 owned `codex/aegis-agentic-search-20261127` in `/Users/doughnut/Documents/Codex/2026-11-04/if-y/work/aegis-t7-closeout`. Scope was T1 source and docs, this track, and its protected repository publication.
+For T1, chat 01a1a4fa-a107-7502-8670-7abc4e934613 owned `codex/aegis-agentic-search-20261127` in `$HOME/Documents/Codex/2026-11-04/if-y/work/aegis-t7-closeout`. Scope was T1 source and docs, this track, and its protected repository publication.
 
 The same chat owns T2 and T3 on `codex/aegis-warc-search-20261127` in that worktree. Scope is local WARC intake, the fixed-corpus comparison, and protected publication of those changes.
 

@@ -1,6 +1,6 @@
 # Implementation plan
 
-Chat 01a1a4fa-a107-7502-8670-7abc4e934613 owns `codex/aegis-repo-health-20261127` in `/Users/doughnut/Documents/Codex/2026-11-04/if-y/work/aegis-t7-closeout`. Scope includes the contributor checks, shared local Git hook and exact GitHub check protection. The pull request captures hosted acceptance. The next native operation is to verify the additional check requirements after a successful hosted run.
+Chat 01a1a4fa-a107-7502-8670-7abc4e934613 owns `codex/aegis-repo-health-20261127` in `$HOME/Documents/Codex/2026-11-04/if-y/work/aegis-t7-closeout`. Scope includes the contributor checks, shared local Git hook and exact GitHub check protection. The pull request captures hosted acceptance. The next native operation is to verify the additional check requirements after a successful hosted run.
 
 ## Status: COMPLETED (2026-11-27 — local implementation and controls verified)
 

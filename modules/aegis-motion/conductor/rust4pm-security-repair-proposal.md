@@ -8,7 +8,7 @@ in [verification](verification.md). Do not ignore an advisory or promote the
 scratch build because one subset has a clean audit.
 
 An isolated provider candidate is retained at
-`/Users/doughnut/.codex/worktrees/rust4pm-deps-20261209/rust4pm`, branch
+`$HOME/.codex/worktrees/rust4pm-deps-20261209/rust4pm`, branch
 `codex/rust4pm-deps-20261209`, commit
 `4dd1d73ccee9aaf287b2d56cb1f3c5b9c42a19ca`. It is an unpromoted experiment
 based on `85179f2aa80ba0be2bc0855c6c21d771c58264c9`, not a verified provider
