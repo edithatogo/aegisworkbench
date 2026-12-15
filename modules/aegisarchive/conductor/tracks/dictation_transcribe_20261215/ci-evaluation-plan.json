@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "kind": "bounded-synthetic-dictation-evaluation",
+  "scope": "previously-untested-script-families-software-diagnostic",
+  "frozen_before_inference": true,
+  "dataset": {
+    "id": "modulate/synthetic-medical-dictation",
+    "revision": "0afca5e072c2e9d22d1a2f0e7993f3040d0ee7b4",
+    "split": "test",
+    "data_license": "CC-BY-4.0",
+    "attribution": "Modulate; Angel Carrillo-Bermejo",
+    "metadata_service": "https://datasets-server.huggingface.co/rows",
+    "metadata_binding": "Require X-Revision and SHA-256 of canonical complete row metadata excluding only the expiring audio URL; retain original script and terms.",
+    "audio_binding": "Resolve the pinned row to its signed revision-qualified cached WAV URL during preparation only; accept audio only by exact SHA-256, size and PCM metadata."
+  },
+  "selection": {
+    "condition": "clean",
+    "excluded_note_ids": [
+      "n003",
+      "n007"
+    ],
+    "max_records": 2,
+    "max_recording_seconds": 90,
+    "max_total_seconds": 120,
+    "total_seconds": 90.42500000000001,
+    "rule": "Visit published test-split clean WAV rows in ascending numeric note_id; exclude all variants of n003 and n007; greedily retain at most two distinct previously untested note IDs whose complete WAV headers satisfy each <=90 seconds and cumulative <=120 seconds. No audio interpretation or model output informed selection.",
+    "visited": [
+      {
+        "note_id": "n003",
+        "row_index": 0,
+        "outcome": "excluded_all_variants_previously_evaluated"
+      },
+      {
+        "note_id": "n004",
+        "row_index": 6,
+        "outcome": "selected",
+        "duration_seconds": 46.1
+      },
+      {
+        "note_id": "n007",
+        "row_index": 12,
+        "outcome": "excluded_all_variants_previously_evaluated"
+      },
+      {
+        "note_id": "n009",
+        "row_index": 18,
+        "outcome": "selected",
+        "duration_seconds": 44.325
+      }
+    ],
+    "stop": "two_eligible_families_selected",
+    "rationale": "A small reproducible CI diagnostic with clean complete clips bounds inference time. Both selected families happen to be dental notes; note types differ. This is not a representative sample or a new population accuracy estimate."
+  },
+  "engine": {
+    "name": "transcribe.cpp",
+    "revision": "fcdf11ce393741db1bf7a84c9d3b6d74c6684866",
+    "source_sha256": "cffd448a8f81a61e1d094f07af56d09cca78b3fdc0242b60b4e10147d7768323",
+    "lock_sha256": "c147e61f0f72cc77b958d95c0af9879f27d7324c9634a5ee187650b4cd8a7f1d"
+  },
+  "target": "linux-x86_64",
+  "models": [
+    {
+      "preset": "reference-tiny-en",
+      "id": "handy-computer/whisper-tiny.en-gguf",
+      "revision": "9dd46e00ef0577e354e658c07b3ac5580e9cd211",
+      "sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
+      "bytes": 45904544
+    },
+    {
+      "preset": "whisper-turbo-q8",
+      "id": "handy-computer/whisper-large-v3-turbo-gguf",
+      "revision": "18ada752005f5fddef499256f9a458d0b37a203a",
+      "sha256": "257aa7ec9121c22c167d5e2c49e3e76b4ba0e6e27ebc13074eba0a80f8190220",
+      "bytes": 886381728
+    }
+  ],
+  "options": {
+    "language": "en",
+    "threads": 2,
+    "timestamps": "segment",
+    "timeout_seconds": 600,
+    "retries": 0,
+    "prompts": false,
+    "spoken_punctuation_formatting": false
+  },
+  "records": [
+    {
+      "id": "n004-clean",
+      "note_id": "n004",
+      "condition": "clean",
+      "split": "test",
+      "row_index": 6,
+      "reference_sha256": "5a5d51811313f504995279a821efb943fb60e72e500b1a3df1eff84a0f99ae99",
+      "reference_bytes": 2150,
+      "term_count": 20,
+      "note_type": "progress",
+      "specialty": "dental",
+      "voice": "am_michael",
+      "audio": {
+        "bytes": 1475278,
+        "sha256": "7ed1c19a8a563548056d1e77739c49e21dc39c825ca18f8b708f97084e53f571",
+        "frames": 737600,
+        "duration_seconds": 46.1,
+        "sample_rate": 16000,
+        "channels": 1,
+        "sample_width": 2
+      }
+    },
+    {
+      "id": "n009-clean",
+      "note_id": "n009",
+      "condition": "clean",
+      "split": "test",
+      "row_index": 18,
+      "reference_sha256": "a4a0b62718bb68d80367a3f592de60c37ca2f4470107dd824cde85543218caa8",
+      "reference_bytes": 2281,
+      "term_count": 20,
+      "note_type": "soap",
+      "specialty": "dental",
+      "voice": "am_liam",
+      "audio": {
+        "bytes": 1418478,
+        "sha256": "bc8f48bb53f970e9761085168098af4ee83574b781bb79a137ba2d3747ec8103",
+        "frames": 709200,
+        "duration_seconds": 44.325,
+        "sample_rate": 16000,
+        "channels": 1,
+        "sample_width": 2
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "third_party/score_benchmark.py",
+      "url": "https://huggingface.co/datasets/modulate/synthetic-medical-dictation/resolve/0afca5e072c2e9d22d1a2f0e7993f3040d0ee7b4/scripts/score_benchmark.py",
+      "sha256": "0c88fe663157b552e19e677b1e106e0586ec89f128a9da27f507479863d4be22",
+      "bytes": 7310
+    },
+    {
+      "path": "third_party/DATASET-CARD.md",
+      "url": "https://huggingface.co/datasets/modulate/synthetic-medical-dictation/resolve/0afca5e072c2e9d22d1a2f0e7993f3040d0ee7b4/README.md",
+      "sha256": "b0d58238181cdb6df9bbfa6909de02d2886272872e4348194e8015b646461a2e",
+      "bytes": 12022
+    }
+  ],
+  "local_notices": [
+    {
+      "source": "LICENSE",
+      "path": "third_party/APACHE-2.0.txt",
+      "sha256": "f4d9b0aad8ff9e650f5890fa3eeb7c1311479cab901f8a9b416a2d9acaf54266",
+      "bytes": 10169
+    },
+    {
+      "source": "modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/ci-evaluation-notice.json",
+      "path": "third_party/NOTICE.json",
+      "sha256": "ddc380b5041325a662aa668aad25942699f31c2efa90ea5c5729f4c94dffc214",
+      "bytes": 1027
+    }
+  ],
+  "failure_policy": "One attempted result per frozen recording/model. Reject duplicate IDs, retries, missing rows, invalid provenance and malformed outputs. Provider failures remain failed rows and make the job fail; no automatic retries or fallback. No term-recall threshold is a pass gate.",
+  "limitations": [
+    "Forty publisher term labels across two previously untested synthetic clean script families; both dental, American TTS voices.",
+    "No representative clinical accuracy, Australian-accent, spontaneous speech, rare-disease or managed-device claim.",
+    "Publisher scripts are TTS inputs, not independent audio-derived reference transcripts; audible-reference adjudication is not established.",
+    "Term recall does not penalize every omission, insertion, contradiction or incorrect drug-dose/negation association; raw outputs are retained for independent review.",
+    "No WER, confidence interval or clinical quality threshold is computed or inferred. Variants of one script are correlated and cannot be treated as independent observations.",
+    "Raw public-only audio/references/outputs remain outside Git. Successful completion measures software execution and evidence completeness, not clinician sign-off or clinical acceptance."
+  ]
+}

@@ -1,0 +1,377 @@
+{
+  "schema_version": 1,
+  "status": "followup_software_evidence_with_open_acceptance",
+  "repository": "edithatogo/aegisworkbench",
+  "scope": "retained_hosted_software_attempts_only",
+  "track_complete": false,
+  "clinical_acceptance": false,
+  "original_attempts_reclassified": false,
+  "initial_attempt": {
+    "receipt": "actions-qualification-initial.json",
+    "sha256": "6adc65a126743b9b6b8a024c14ca0e79115b79ebcec141e032f468b4a4853432",
+    "source_revision": "68eeb62985a0fa2f35613f5f03e0502dfd1c72cd",
+    "model_measurements_repeated": false
+  },
+  "attempts": [
+    {
+      "label": "historical_Owner_Rights_correction",
+      "source_revision": "b3f17e4b8428f3d641097d4b3b527cc29a97d83d",
+      "source_tree": "557185e3f02aa07173445565b90ba209ba387d8e",
+      "python": "3.15.2",
+      "status": "passed_historical_fix_qualification",
+      "manual_run_id": 49488292324,
+      "manual_run_attempt": 1,
+      "job_id": 152348373426,
+      "job_conclusion": "success",
+      "artifact": {
+        "id": 16854632311,
+        "sha256": "4200c9d615b4536a9d162b1772fa41c1841e800ef7f2e7322dac2e4feec97035",
+        "bytes": 11010
+      },
+      "ordinary_qualification": "passed",
+      "repeated_assembly_identical": true,
+      "standard_user": {
+        "status": "passed",
+        "checks": {
+          "standard_non_admin_medium_integrity_token": true,
+          "archive_extraction_and_relocation": true,
+          "bundled_runtime": true,
+          "native_declared_imports_observed": true,
+          "native_launcher_source_bound_unreviewed_transcription": true,
+          "private_windows_scratch_and_export_dacls": true,
+          "rendered_browser_import_review_export_and_synthetic_capture": true,
+          "unchanged_inventory_after_execution": true,
+          "qualification_scratch_removed": true
+        },
+        "native_transcription_seconds": 5.21,
+        "browser": "passed",
+        "final_inventory": "passed",
+        "parent_cleanup": "passed",
+        "remaining_dictation_temporary_directories": {
+          "after_cli": 0,
+          "after_browser": 0
+        },
+        "dacl_scope": "tested_private_scratch_roots_and_cli_export",
+        "dependency_scope": "msvc_dumpbin_declared_import_names_only"
+      },
+      "qualifies_integrated_python_3153_source": false,
+      "evidence": "historical_windows_fix"
+    },
+    {
+      "label": "integrated_received_runtime",
+      "source_revision": "9aa2abc20a1ecf73d696ecc5e91baefc74a9218a",
+      "source_tree": "64c30292fa6591471b902e3af379f3819692db62",
+      "python": "3.15.3",
+      "status": "integrated_attempt_partial",
+      "manual_run_id": 49489821256,
+      "manual_run_attempt": 1,
+      "linux": {
+        "job_id": 152353474916,
+        "job_conclusion": "success",
+        "artifact": {
+          "id": 16856125287,
+          "sha256": "521b9d8ad013e99c7abeb313026dcb907241e0782e45a2a2347506b548e0f145",
+          "bytes": 10764
+        },
+        "ordinary": {
+          "status": "passed",
+          "python": "3.15.3",
+          "native_transcription_seconds": 2.42,
+          "all_recorded_checks_passed": true,
+          "scope": "hosted_public_fixture_and_synthetic_browser_capture"
+        },
+        "all_eight_browser_checks": true,
+        "repeated_assembly_binding": true,
+        "launch_probe": {
+          "status": "failed",
+          "failure": "browser_temporary_path_too_long",
+          "scope": "browser_launch_only",
+          "original_temp_bytes": 86,
+          "full_acceptance_temp_bytes": 16,
+          "private_temp_removed": true
+        },
+        "evidence": "integrated_linux"
+      },
+      "windows": {
+        "job_id": 152353475373,
+        "job_conclusion": "failure",
+        "artifact": {
+          "id": 16854673036,
+          "sha256": "28da01207db152e7932d3d429bb1d412b9eaac79a8b5ee34fe25a0047289c755",
+          "bytes": 8419
+        },
+        "ordinary": {
+          "status": "passed",
+          "python": "3.15.3",
+          "native_transcription_seconds": 7.088,
+          "all_recorded_checks_passed": true,
+          "scope": "hosted_public_fixture_and_synthetic_browser_capture"
+        },
+        "repeated_assembly_identical": true,
+        "standard_user": {
+          "status": "failed",
+          "failure_stage": "standard_user_child",
+          "child_stage": null,
+          "child_exit_code": 64,
+          "child_detail_receipt": "absent",
+          "child_catch_receipt": "absent",
+          "token_acls_native_browser": "not_established",
+          "parent_cleanup": "passed",
+          "diagnosis_status": "source_backed_inference_pending_corrected_hosted_execution",
+          "supported_explanation": "private_export_root_protected_inheritance_can_prevent_disposable_user_read_access",
+          "causal_limit": "This failed attempt retained neither child startup stderr nor the application-root DACL; the direct causal link is not observed.",
+          "original_failure_preserved": true
+        },
+        "evidence": "integrated_windows"
+      },
+      "macos": {
+        "job_id": 152353475234,
+        "job_conclusion": "success",
+        "artifact": {
+          "id": 16855728090,
+          "sha256": "7e88db82e33e3b155a62b9fb3ddaab04d4354edf021c3da598b79cc4f1d01ad9",
+          "bytes": 8261
+        },
+        "ordinary": {
+          "status": "passed",
+          "python": "3.15.3",
+          "native_transcription_seconds": 2.487,
+          "all_recorded_checks_passed": true,
+          "scope": "hosted_public_fixture_and_synthetic_browser_capture"
+        },
+        "all_eight_browser_checks": true,
+        "repeated_assembly_binding": true,
+        "qualification_scratch_cleanup": "passed",
+        "evidence": "integrated_macos"
+      },
+      "windows_module": {
+        "run_id": 49489342320,
+        "job_id": 152351844244,
+        "job_conclusion": "success",
+        "python": "3.15.3",
+        "actual_checkout_revision": "6cc583b8c1fe8070934eec06b5d6525a0af85366",
+        "actual_checkout_tree": "64c30292fa6591471b902e3af379f3819692db62",
+        "actual_tree_equals_head_tree": true,
+        "merge_tree_verification_basis": "retained_independent_UI_review_index",
+        "cross_module": {
+          "tests": 170,
+          "seconds": 105.603,
+          "skipped": 4,
+          "conclusion": "passed"
+        },
+        "evaluator_cases": {
+          "expected": 18,
+          "observed": 18,
+          "passed": 18,
+          "skipped": 0
+        },
+        "eol_correction_regression": "passed_on_Windows_with_original_pins",
+        "new_model_inference": "not_run",
+        "full_decoded_log_retained": false,
+        "retained_log_scope": "evaluator_and_runtime_excerpt",
+        "evidence": "integrated_windows_module"
+      }
+    }
+  ],
+  "staging_correction": {
+    "source_revision": "36b43b18c1c51a193ba7bd4b55d8863c828a3e49",
+    "source_tree": "978932bfba1d4dfec1a7f0c8dcd6f7c83c2e3748",
+    "reused_fix_revision": "e528d263bba3b9c829b71b46b8d69d269d6d4bc4",
+    "reused_fix_history_preserved": true,
+    "reviewers": [
+      "dictation_ui",
+      "root"
+    ],
+    "exporter_private_defaults_changed": false,
+    "temporary_test_copy_exact_sid_read_execute": true,
+    "parent_observations_are_effective_access_proof": false,
+    "local_root_tests": {
+      "python": "3.15.3",
+      "run": 170,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "seconds": 41.03,
+      "log_sha256": "e5f837bf9d54ab58a0f33162773e22be14ecec884e24b21be4327af913d55337"
+    },
+    "manual_windows_standard_user": "pending_corrected_source_execution",
+    "dispatch_attempt": {
+      "accepted_run_observed": false,
+      "extension": "originating_browser_context_unavailable",
+      "cloud_fallback": "renderer_and_input_timeouts",
+      "github_workflow_dispatch_count_for_revision": 0
+    },
+    "ordinary_pr_qualification": {
+      "run_id": 49493031293,
+      "event": "pull_request",
+      "python": "3.15.3",
+      "platforms": [
+        {
+          "target": "linux-x86_64",
+          "job_id": 152364128234,
+          "status": "passed",
+          "artifact_id": 16857081306,
+          "artifact_sha256": "b4617fcf64918035788a077bff44f70707769ed852e1cdd38fcb8831ed1a2f25",
+          "browser_checks_passed": 8,
+          "unchanged_inventory_and_cleanup": true,
+          "repeated_assembly_identical": true,
+          "evidence": "corrected_linux-x86_64",
+          "native_seconds": 2.186,
+          "browser_version": "158.0.8127.88"
+        },
+        {
+          "target": "macos-arm64",
+          "job_id": 152364127853,
+          "status": "passed",
+          "artifact_id": 16857890157,
+          "artifact_sha256": "a7a469905ef3c0a99c7e86d73ab48dc78c79db603021853aad8cfec875e4415d",
+          "browser_checks_passed": 8,
+          "unchanged_inventory_and_cleanup": true,
+          "repeated_assembly_identical": true,
+          "evidence": "corrected_macos-arm64",
+          "native_seconds": 2.496,
+          "browser_version": "158.0.8127.108"
+        },
+        {
+          "target": "windows-amd64",
+          "job_id": 152364128237,
+          "status": "passed",
+          "artifact_id": 16857440965,
+          "artifact_sha256": "8e804cc0f1221916162572be8d2529fa5f1ae1630aef98f6198dfb5ff89fdf90",
+          "browser_checks_passed": 8,
+          "unchanged_inventory_and_cleanup": true,
+          "repeated_assembly_identical": true,
+          "evidence": "corrected_windows-amd64",
+          "powershell_parser": "passed",
+          "module_run_id": 49493031227,
+          "module_job_id": 152364127929,
+          "module_checkout": {
+            "revision": "21a7e48ef52bede5b2f12637433d8df0981863ec",
+            "tree": "978932bfba1d4dfec1a7f0c8dcd6f7c83c2e3748",
+            "tree_equals_candidate": true
+          },
+          "module_test_batches": [
+            {
+              "suite": "Knowledge",
+              "cases": 58,
+              "skips": 0,
+              "seconds": 26.413,
+              "status": "passed"
+            },
+            {
+              "suite": "Motion",
+              "cases": 34,
+              "skips": 3,
+              "seconds": 6.016,
+              "status": "passed"
+            },
+            {
+              "suite": "Forge",
+              "cases": 40,
+              "skips": 1,
+              "seconds": 10.454,
+              "status": "passed"
+            },
+            {
+              "suite": "Cross-module",
+              "cases": 170,
+              "skips": 4,
+              "seconds": 123.061,
+              "status": "passed"
+            },
+            {
+              "suite": "Archive",
+              "cases": 405,
+              "skips": 15,
+              "seconds": 117.618,
+              "status": "passed"
+            },
+            {
+              "suite": "Archive station",
+              "cases": 19,
+              "skips": 0,
+              "seconds": 2.106,
+              "status": "passed"
+            }
+          ],
+          "archive_javascript": {
+            "cases": 129,
+            "passed": 128,
+            "skipped": 1,
+            "failed": 0,
+            "seconds": 19.9233023
+          }
+        }
+      ],
+      "manual_standard_user_step": "skipped_on_pull_request"
+    }
+  },
+  "G2": {
+    "status": "open",
+    "final_success": false,
+    "physical_microphone": "not_evaluated",
+    "managed_device_policy": "not_evaluated",
+    "representative_documentation_accuracy": "not_established",
+    "independent_audible_reference_adjudication": "not_established",
+    "clinical_acceptance": false,
+    "scope_split_owner_decision": "pending_response",
+    "archive_or_track_completion_claim": false
+  },
+  "scope_limits": [
+    "Only public software fixtures and fictional diagnostic recordings were processed; this summary contains no raw transcript, command output or SID values.",
+    "Detailed hosted Windows evidence contains disposable runner identity and trustee identifiers; the cumulative summary does not copy them.",
+    "DACL observations cover tested scratch roots and CLI export, not transient audio, browser downloads, all locations or an effective access matrix.",
+    "Declared DLL imports do not establish complete dependency closure or clean Windows installation compatibility.",
+    "Browser cookie/localStorage checks do not prove browser-internal memory-only handling, OS network isolation or secure erasure.",
+    "Repeated archive assembly uses identical prepared inputs and does not establish reproducible native compilation.",
+    "Downloaded receipts and artifact ZIP hashes were verified; distributable package/native/model bytes were verified on the hosted runner and are absent from these diagnostic artifacts.",
+    "Each result applies only to its recorded source and runtime; no fresh model inference or clinical pass is implied."
+  ],
+  "retained_evidence_paths_relative_to": "external_evidence_workspace_root",
+  "evidence": {
+    "historical_windows_fix": {
+      "path": "dictation-t6-actions-b3f17e4/windows/verification-index.json",
+      "sha256": "9b45a14d0a1b112a756eb052afca78985757f8d4c9ecc534d6ee4c0c39b6cf70",
+      "bytes": 9305
+    },
+    "integrated_windows": {
+      "path": "dictation-t6-actions-9aa2abc/windows/verification-index.json",
+      "sha256": "51c90e5eb1449e0fa2eb019ebfcab62c11c84713f18ee99cfc7183994a9e965a",
+      "bytes": 5689
+    },
+    "integrated_linux": {
+      "path": "dictation-t6-actions-9aa2abc/matrix/linux/verification-index.json",
+      "sha256": "2a2d9778bb5454406e1a6cca63bd670675d2408fde2989234f4447ec0e6fb0c2",
+      "bytes": 2724
+    },
+    "integrated_windows_module": {
+      "path": "dictation-t6-actions-9aa2abc/module-windows/verification-index.json",
+      "sha256": "f85d7715cbbe33db01702a15c2c69b2c8ccca54c7e7ebf7aeea2e14b9ab9d20b",
+      "bytes": 4862
+    },
+    "integrated_macos": {
+      "path": "dictation-t6-actions-9aa2abc/matrix/macos/verification-index.json",
+      "sha256": "7ba5c2c1ce2d9e7547c3b9f2c9496f2e1347fc39ea814803c43073999c18cb87",
+      "bytes": 2475
+    },
+    "corrected_linux-x86_64": {
+      "path": "dictation-t6-actions-36b43b1/matrix/linux/verification-index.json",
+      "sha256": "93c524ab6541a09612bcf8bc4bb4789107cc793566299ba1fb091411e82566d4",
+      "bytes": 3138
+    },
+    "corrected_macos-arm64": {
+      "path": "dictation-t6-actions-36b43b1/matrix/macos/verification-index.json",
+      "sha256": "9960fd925ad26570f1d674c90f6dde15b009fce6558958fae9bd5cde2b18f066",
+      "bytes": 2846
+    },
+    "corrected_windows-amd64": {
+      "path": "dictation-t6-actions-36b43b1/windows/verification-index.json",
+      "sha256": "088325d215e5a4857500d92780a3ac4ed6407b3366185157a6f2593233613082",
+      "bytes": 6962
+    }
+  },
+  "receiving": {
+    "pull_request": "https://github.com/edithatogo/aegisworkbench/pull/148",
+    "requirement": "Fresh source-bound central review, then unchanged consumer required checks. Their actual reception is recorded by the linked pull request; this receipt does not assert a future outcome."
+  }
+}

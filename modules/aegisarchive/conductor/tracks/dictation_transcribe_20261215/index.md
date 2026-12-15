@@ -10,19 +10,31 @@ Owner: Archive for inference; Workbench for entry points and distribution.
 - [Software qualification receipt](qualification.json)
 - [Hosted qualification receipts](hosted-qualification.json)
 - [Frozen synthetic model diagnostic](model-evaluation.json)
+- [Frozen Actions evaluation plan](ci-evaluation-plan.json)
+- [Actions implementation review](actions-review.md)
+- [Initial Actions execution receipt](actions-qualification-initial.json)
+- [Actions follow-up evidence](actions-qualification-followup.json)
 - [Merged PR 147](https://github.com/edithatogo/aegisworkbench/pull/147)
+- [Actions follow-up PR 148](https://github.com/edithatogo/aegisworkbench/pull/148)
 
 User decision: choose transcribe.cpp and proceed with the accepted reuse-first,
 transcription-only recommendations. No interpretation or agent execution is in scope.
 
-T1–T5 implementation and local independent review are complete. The Windows
-newline defect and neural source-pin drift are repaired. PR #147 merged at
-`37ab6682e84776555cfdb2759426a3d82d0bff72` on 15 December 2026 after its
-receiving checks. Its central policy review applies to that source. The
-combined Workbench candidate requires a fresh review and hosted checks.
+T1–T5 source integration completed in PR 147 at
+`37ab6682e84776555cfdb2759426a3d82d0bff72`; the received tree matches the tested
+head. Its final checks passed with the explicitly scoped skips retained.
+The separately received Workbench integration in PR 149 supplies Python 3.15.3
+and shared manifest snapshots. T6 retains those changes and requires fresh
+qualification and a source-bound privacy review for the combined candidate.
 
-T6 has successful hosted Windows AMD64, macOS arm64 and Linux x86-64 native and
-browser receipts, plus a frozen two-recording synthetic model diagnostic. The
-Linux socket-path failure and its separately scoped diagnostic remain recorded.
-Actual physical-device, managed-policy and representative documentation accuracy
-acceptance remain open. No clinical release is approved by these receipts.
+T6 extends the existing GitHub Actions workflow under the owner's
+15 December follow-up instruction. The frozen public diagnostic is complete.
+The historical Python 3.15.2 standard-user correction passed; the integrated
+3.15.3 source passed ordinary Windows/macOS/Linux qualification but exposed
+a standard-user startup failure consistent with protected staging permissions.
+The existing Workbench correction
+is reused with its history and independently reviewed. The follow-up receipt
+records its source, verification and pending execution explicitly. Each result
+retains its original source/runtime identity. Physical-device, managed-policy,
+independent audio adjudication and clinical-quality acceptance remain open.
+The original G2 criterion is unchanged; this track is not archived.

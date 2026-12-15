@@ -2,16 +2,36 @@ name: Dictation native and browser qualification
 on:
   pull_request:
     paths:
+      - '.gitattributes'
       - 'dictate.py'
       - 'scripts/dictation_*'
       - 'scripts/qualify_dictation.py'
+      - 'scripts/evaluate_dictation.py'
+      - 'scripts/windows_standard_user_acceptance.ps1'
+      - 'scripts/standard_user_preflight.py'
       - 'scripts/portable_bundle.py'
       - 'scripts/fetch_portable_inputs.py'
       - 'modules/aegisarchive/portable/**'
       - 'tests/test_dictation_*.py'
       - 'tests/test_qualify_dictation.py'
+      - 'tests/test_evaluate_dictation.py'
+      - 'tests/test_windows_standard_user.py'
+      - 'modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/ci-evaluation-plan.json'
       - '.github/workflows/dictation-qualification.yml'
   workflow_dispatch:
+    inputs:
+      expected_revision:
+        description: 'Reviewed full source commit SHA; must match the selected branch or tag'
+        required: true
+        type: string
+      windows_standard_user:
+        description: 'Also check the Windows package under a disposable standard user, including ACLs and native imports'
+        type: boolean
+        default: false
+      diagnostic_evaluation:
+        description: 'Also run the frozen two-model public synthetic-audio diagnostic on Linux'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -24,6 +44,8 @@ jobs:
     timeout-minutes: 45
     env:
       PYTHONDONTWRITEBYTECODE: '1'
+      AEGIS_QUALIFICATION_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+      AEGIS_EXPECTED_REVISION: ${{ inputs.expected_revision }}
     steps:
       - name: Audit runner egress
         uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
@@ -33,6 +55,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Bind manual qualification to the reviewed source
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $revision = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $env:AEGIS_EXPECTED_REVISION -cnotmatch '^[0-9a-f]{40}$' -or $revision -cne $env:AEGIS_EXPECTED_REVISION -or $revision -cne $env:AEGIS_QUALIFICATION_REVISION) {
+            throw 'The selected workflow ref must equal the reviewed full commit SHA'
+          }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.15.3'
@@ -64,6 +94,23 @@ jobs:
         shell: pwsh
         run: |
           & $env:AEGIS_BUILD_PYTHON -I -B -m unittest discover -s tests -p test_qualify_dictation.py -v
+      - name: Verify the standard-user qualification contract
+        shell: pwsh
+        run: |
+          & $env:AEGIS_BUILD_PYTHON -I -B -m unittest discover -s tests -p test_windows_standard_user.py -v
+      - name: Parse the Windows standard-user harness without executing it
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $env:GITHUB_WORKSPACE 'scripts/windows_standard_user_acceptance.ps1'),
+            [ref] $tokens, [ref] $parseErrors) | Out-Null
+          if ($parseErrors.Count -ne 0) {
+            $parseErrors | Format-List Message, Extent
+            throw 'Standard-user acceptance harness failed PowerShell syntax validation'
+          }
       - name: Build native ASR and two identical standalone archives
         shell: pwsh
         run: |
@@ -88,6 +135,20 @@ jobs:
         run: |
           & $env:AEGIS_BUILD_PYTHON -I -B scripts/qualify_dictation.py --archive "$env:DICTATION_ARCHIVE" --expect-archive $env:DICTATION_ARCHIVE_SHA256 --expect-manifest $env:DICTATION_MANIFEST_SHA256 --browser-channel chrome --output "$env:DICTATION_SCRATCH/qualification.json"
           if ($LASTEXITCODE -ne 0) { throw 'Actual Dictate qualification failed' }
+      - name: Qualify the Windows package as a standard user
+        if: github.event_name == 'workflow_dispatch' && inputs.windows_standard_user && runner.os == 'Windows' && runner.environment == 'github-hosted'
+        shell: pwsh
+        run: |
+          ./scripts/windows_standard_user_acceptance.ps1 `
+            -Profile dictation `
+            -Revision $env:AEGIS_QUALIFICATION_REVISION `
+            -Python $env:AEGIS_BUILD_PYTHON `
+            -Archive $env:DICTATION_ARCHIVE `
+            -ArchiveSha256 $env:DICTATION_ARCHIVE_SHA256 `
+            -ManifestSha256 $env:DICTATION_MANIFEST_SHA256 `
+            -Package "$env:DICTATION_SCRATCH/one" `
+            -Node (Get-Command node).Source `
+            -BrowserChannel chrome
       - name: Retain qualification receipts and native build diagnostics
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -97,5 +158,104 @@ jobs:
             ${{ env.DICTATION_SCRATCH }}/qualification.json
             ${{ env.DICTATION_SCRATCH }}/reproducibility.json
             ${{ env.DICTATION_SCRATCH }}/speech-build.log
+            ${{ runner.temp }}/aegis-dictation-windows-standard-user.json
+            ${{ runner.temp }}/aegis-dictation-windows-qualification.json
+            ${{ runner.temp }}/aegis-dictation-windows-standard-user-failure.json
+          if-no-files-found: error
+          retention-days: 30
+
+  diagnostic-evaluation:
+    if: github.event_name == 'workflow_dispatch' && inputs.diagnostic_evaluation
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      AEGIS_QUALIFICATION_REVISION: ${{ github.sha }}
+      AEGIS_EXPECTED_REVISION: ${{ inputs.expected_revision }}
+      DICTATION_EVALUATION_PLAN: modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/ci-evaluation-plan.json
+      DICTATION_EVALUATION_PLAN_SHA256: 62f868062ddbb784cef4645f0910583dc26cfa79dc85dd4e6a18576181932e48
+    steps:
+      - name: Audit runner egress
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Bind manual evaluation to the reviewed source
+        shell: pwsh
+        run: |
+          $revision = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $env:AEGIS_EXPECTED_REVISION -cnotmatch '^[0-9a-f]{40}$' -or $revision -cne $env:AEGIS_EXPECTED_REVISION -or $revision -cne $env:AEGIS_QUALIFICATION_REVISION) {
+            throw 'The selected workflow ref must equal the reviewed full commit SHA'
+          }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.3'
+      - name: Select the repo-local interpreter
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot create the repo-local environment' }
+          $python = "$PWD/.venv/bin/python"
+          & $python -I -B -c "import sys; assert sys.version_info[:3] >= (3,15,3) and sys.version_info[:2] == (3,15); print(sys.version)"
+          if ($LASTEXITCODE -ne 0) { throw 'Wrong selected interpreter' }
+          "AEGIS_BUILD_PYTHON=$python" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Prepare a physical evaluation scratch directory
+        shell: pwsh
+        run: |
+          $scratch = & $env:AEGIS_BUILD_PYTHON -I -B -c "from pathlib import Path; import os,tempfile; p=Path(tempfile.mkdtemp(prefix='aegis-dictation-evaluation-',dir=os.environ['RUNNER_TEMP'])).resolve(); print(p)"
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot create evaluation scratch' }
+          "DICTATION_EVALUATION_SCRATCH=$scratch" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Verify the bounded evaluation contract
+        shell: pwsh
+        run: |
+          & $env:AEGIS_BUILD_PYTHON -I -B -m unittest discover -s tests -p test_evaluate_dictation.py -v
+      - name: Acquire the frozen public synthetic inputs
+        shell: pwsh
+        run: |
+          & $env:AEGIS_BUILD_PYTHON -I -B scripts/evaluate_dictation.py prepare --plan $env:DICTATION_EVALUATION_PLAN --expect-plan $env:DICTATION_EVALUATION_PLAN_SHA256 --inputs "$env:DICTATION_EVALUATION_SCRATCH/inputs"
+          if ($LASTEXITCODE -ne 0) { throw 'Frozen public input acquisition failed' }
+      - name: Prepare the two pinned local transcription models
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tiny = & $env:AEGIS_BUILD_PYTHON -I -B modules/aegisarchive/portable/provision_transcribe.py --model reference-tiny-en --destination "$env:DICTATION_EVALUATION_SCRATCH/tiny" --jobs 2 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned tiny reference preparation failed' }
+          $tiny | ConvertTo-Json -Depth 10 | Set-Content "$env:DICTATION_EVALUATION_SCRATCH/tiny-preparation.json" -Encoding utf8
+          "DICTATION_TINY_MANIFEST=$($tiny.manifest)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "DICTATION_TINY_MANIFEST_SHA256=$($tiny.sha256)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $turbo = & $env:AEGIS_BUILD_PYTHON -I -B modules/aegisarchive/portable/provision_transcribe.py --model whisper-turbo-q8 --destination "$env:DICTATION_EVALUATION_SCRATCH/turbo" --jobs 2 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned turbo candidate preparation failed' }
+          $turbo | ConvertTo-Json -Depth 10 | Set-Content "$env:DICTATION_EVALUATION_SCRATCH/turbo-preparation.json" -Encoding utf8
+          "DICTATION_TURBO_MANIFEST=$($turbo.manifest)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "DICTATION_TURBO_MANIFEST_SHA256=$($turbo.sha256)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Evaluate each frozen case once per model
+        shell: pwsh
+        run: |
+          & $env:AEGIS_BUILD_PYTHON -I -B scripts/evaluate_dictation.py run `
+            --plan $env:DICTATION_EVALUATION_PLAN `
+            --expect-plan $env:DICTATION_EVALUATION_PLAN_SHA256 `
+            --inputs "$env:DICTATION_EVALUATION_SCRATCH/inputs" `
+            --tiny-assets $env:DICTATION_TINY_MANIFEST `
+            --tiny-manifest-sha256 $env:DICTATION_TINY_MANIFEST_SHA256 `
+            --turbo-assets $env:DICTATION_TURBO_MANIFEST `
+            --turbo-manifest-sha256 $env:DICTATION_TURBO_MANIFEST_SHA256 `
+            --output "$env:DICTATION_EVALUATION_SCRATCH/results"
+          if ($LASTEXITCODE -ne 0) { throw 'Bounded diagnostic evaluation failed; retained evidence must be reviewed' }
+      - name: Retain public inputs, raw diagnostic results and preparation evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: dictation-diagnostic-${{ github.sha }}
+          path: |
+            ${{ env.DICTATION_EVALUATION_PLAN }}
+            ${{ env.DICTATION_EVALUATION_SCRATCH }}/inputs
+            ${{ env.DICTATION_EVALUATION_SCRATCH }}/results
+            ${{ env.DICTATION_EVALUATION_SCRATCH }}/tiny-preparation.json
+            ${{ env.DICTATION_EVALUATION_SCRATCH }}/turbo-preparation.json
+            ${{ env.DICTATION_EVALUATION_SCRATCH }}/tiny-build.log
+            ${{ env.DICTATION_EVALUATION_SCRATCH }}/turbo-build.log
           if-no-files-found: error
           retention-days: 30

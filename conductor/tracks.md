@@ -9,4 +9,4 @@ for outstanding release checks.
 
 - [~] **Track: Non-agentic documentation dictation**
   *Link: [Archive-owned integration track](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/index.md)*
-  *Status: PR #147 delivered T1–T5. Hosted Windows/macOS/Linux native and browser workflows passed. T6 awaits actual devices, physical microphones and representative accuracy acceptance.*
+  *Status: T1–T5 received in PR 147. T6 Actions implementation and fixes independently reviewed; source-specific execution and receiving evidence are recorded in the track. Actual-device, physical-microphone and representative accuracy acceptance remain open.*
