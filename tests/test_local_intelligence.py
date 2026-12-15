@@ -49,6 +49,11 @@ class LocalIntelligence(unittest.TestCase):
         path.write_text(json.dumps(item))
         digest=w.sha256(path)
         verified=w.verified_model_bundle(self.root,digest)
+        original_hash=w.sha256
+        def changed_loader(source):
+            return 'f'*64 if source.name=='local_assets.py' else original_hash(source)
+        with patch.object(w,'sha256',side_effect=changed_loader):
+            self.assertNotEqual(verified[1],w.verified_model_bundle(self.root,digest)[1])
         weight.write_bytes(b'changed')
         replacement={**item,'files':package.files(self.root)}
         path.write_text(json.dumps(replacement))

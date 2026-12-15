@@ -5,80 +5,24 @@ portable bundle; optional embedding dependencies are imported only on use.
 """
 import argparse
 from collections import Counter
-from dataclasses import dataclass
 import hashlib
 import json
 import math
-import os
 from pathlib import Path
 import re
 import sqlite3
-import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 
-def _file(path):
-    path = Path(path).resolve(strict=True)
-    if not path.is_file():
-        raise ValueError("Expected a regular file: " + str(path))
-    return path
+if __package__ in (None, ""):
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from portable.local_assets import AssetBundle, ManifestSnapshot, _file, run_tool
 
 
-def run_tool(executable, arguments, *, text=None, timeout=300, cwd=None):
-    """Execute an explicit local binary without a shell and with a deadline."""
-    executable = _file(executable)
-    return subprocess.run([str(executable), *map(str, arguments)], input=text,
-                          text=True, encoding="utf-8", capture_output=True, timeout=timeout, cwd=cwd,
-                          check=True, env={**os.environ,
-                          "PYTHONDONTWRITEBYTECODE": "1",
-                          "PYTHONNOUSERSITE": "1"}).stdout
-
-
-@dataclass(frozen=True)
-class ManifestSnapshot:
-    """Bytes bound to the reviewed bundle root, shared across provider starts."""
-    path: Path
-    content: bytes
-
-
-class LocalTools:
-    """Adapters for llama-cli, whisper-cli and Piper's documented CLI forms."""
-    def __init__(self, manifest):
-        if isinstance(manifest, ManifestSnapshot):
-            self.manifest_path = manifest.path
-            if self.manifest_path.resolve() != self.manifest_path:
-                raise ValueError("Model manifest path changed")
-            self.config = json.loads(manifest.content)
-        else:
-            self.manifest_path = _file(manifest)
-            self.config = json.loads(self.manifest_path.read_text(encoding="utf-8"))
-        self.root = self.manifest_path.parent
-
-    def asset(self, name):
-        assets = self.config["assets"]
-        if isinstance(assets, list):
-            matches = [asset for asset in assets if asset["id"] == name]
-            if len(matches) != 1:
-                raise ValueError("Expected exactly one asset: " + name)
-            relative = "runtime/" + name + "/" + matches[0]["entrypoint"]
-            record = {"path": relative,
-                      "sha256": self.config["files"][relative]["sha256"]}
-        else:
-            record = assets[name]
-        path = (self.root / record["path"]).resolve(strict=True)
-        if self.root not in path.parents or not path.is_file():
-            raise ValueError("Asset must be a file inside the portable bundle")
-        expected = record.get("sha256", "")
-        if not re.fullmatch(r"[0-9a-f]{64}", expected):
-            raise ValueError("Asset requires a SHA-256 digest")
-        digest = hashlib.sha256()
-        with path.open("rb") as stream:
-            for block in iter(lambda: stream.read(1024 * 1024), b""):
-                digest.update(block)
-        if digest.hexdigest() != expected:
-            raise ValueError("Asset digest mismatch: " + name)
-        return path
-
+class LocalTools(AssetBundle):
+    """Existing local model tools; standalone dictation imports only transcription."""
     def generate(self, prompt, tier="scout", max_tokens=256):
         if tier not in ("scout", "general", "deep"):
             raise ValueError("Unknown model tier")
@@ -109,6 +53,10 @@ class LocalTools:
             return text
 
     def transcribe(self, audio):
+        if "transcribe" in self.config["assets"]:
+            from portable.transcription import Transcriber
+            return Transcriber(self.manifest_path, expected_sha256=self.manifest_sha256).transcribe(audio)["text"]
+        # Explicit legacy manifests retain the historical provider; no automatic fallback.
         return run_tool(self.asset("whisper"), ["-m", self.asset("whisper_model"),
                         "-f", _file(audio), "-nt"])
 

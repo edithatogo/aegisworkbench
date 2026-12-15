@@ -1,0 +1,187 @@
+# Copyright 2026 Dylan A. Mordaunt and Aegis Workbench contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Profile separation and tamper refusal; fictional files do not qualify a runtime."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location('dictation_builder', ROOT / 'scripts/dictation_bundle.py')
+builder = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(builder)
+
+
+class DictationDistribution(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+        self.provider_root = self.root / 'provider'
+        self.provider_root.mkdir()
+        self.assets = self.provider_root / 'transcribe-assets.json'
+        payload = {
+            'transcribe/bin/transcribe-cli': b'fictional executable, never launched',
+            'transcribe/models/reference.gguf': b'GGUF fictional model, never loaded',
+            **{'transcribe/licenses/' + name: b'fictional notice for profile test' for name in builder.LICENSE_FILES},
+        }
+        self.files = {}
+        for name, content in payload.items():
+            path = self.provider_root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+            self.files[name] = {'sha256': hashlib.sha256(content).hexdigest(), 'bytes': len(content)}
+        self.manifest = {
+            'schema_version': 1, 'profile': 'transcribe-only', 'target': 'linux-x86_64',
+            'engine': {'name': 'transcribe.cpp', 'revision': 'a' * 40,
+                       'source': {'url': 'https://example.invalid/reviewed-source', 'sha256': 'c' * 64}},
+            'model': {'id': 'fictional-test/reference', 'license': 'MIT', 'revision': 'd' * 40},
+            'assets': {
+                'transcribe': {'path': 'transcribe/bin/transcribe-cli',
+                               'sha256': self.files['transcribe/bin/transcribe-cli']['sha256']},
+                'transcription_model': {'path': 'transcribe/models/reference.gguf',
+                                        'sha256': self.files['transcribe/models/reference.gguf']['sha256']},
+            },
+            'files': self.files,
+        }
+        self.reseal_provider()
+
+    def reseal_provider(self):
+        self.assets.write_text(json.dumps(self.manifest, sort_keys=True) + '\n', encoding='utf-8')
+        self.expected = builder.portable.digest(self.assets)
+
+    def core_fixture(self, target, archive, licences, destination):
+        """Only this pre-existing builder boundary is stubbed, never its verifier."""
+        destination = Path(destination)
+        for name in (*builder.APP_FILES, 'workbench.py', 'extensions.py',
+                     'modules/aegis-forge/forge.py', 'modules/aegisarchive/mcp/server.py',
+                     'modules/aegisarchive/portable/intelligence.py', '.agents/skills/example.md'):
+            path = destination / 'application' / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('fictional source fixture\n', encoding='utf-8')
+        runtime = destination / 'runtime' / 'python' / 'bin' / 'python3'
+        runtime.parent.mkdir(parents=True)
+        runtime.write_bytes(b'fictional interpreter, never launched')
+        record = {'schema_version': 1, 'format': 'aegis-workbench-portable/1',
+                  'target': target, 'runtime': builder.portable.runtime_spec(target),
+                  'revisions': {'workbench': 'b' * 40}, 'files': builder.portable.package_files(destination)}
+        (destination / 'manifest.json').write_text(json.dumps(record), encoding='utf-8')
+        return {'ok': True}
+
+    def build(self, destination=None):
+        destination = destination or self.root / 'package'
+        with patch.object(builder.portable, 'build_package', side_effect=self.core_fixture) as existing:
+            result = builder.build_package('linux-x86_64', 'runtime-input', 'licence-input', self.assets,
+                                           self.expected, destination)
+        self.assertEqual(existing.call_count, 1)
+        return destination, result
+
+    def test_builder_rejects_previous_patch_before_reading_inputs(self):
+        with patch.object(builder.sys, 'version_info', (3, 15, 2)):
+            with self.assertRaisesRegex(ValueError, 'python_3_15_3_required'):
+                builder.build_package('windows-amd64', None, None, None, None, None)
+
+    def test_profile_excludes_suite_and_reuses_existing_runtime_builder(self):
+        package, result = self.build()
+        self.assertTrue(result['ok'])
+        self.assertEqual(result['domain_accuracy'], 'not_evaluated')
+        actual = {p.relative_to(package / 'application').as_posix()
+                  for p in (package / 'application').rglob('*') if p.is_file()}
+        self.assertEqual(actual, set(builder.APP_FILES))
+        self.assertFalse((package / 'application' / 'workbench.py').exists())
+        self.assertFalse((package / 'application' / 'modules/aegisarchive/portable/intelligence.py').exists())
+        self.assertEqual((package / builder.SPEECH_MANIFEST).read_bytes(), self.assets.read_bytes())
+        launcher = (package / 'START_LINUX.sh').read_text()
+        self.assertIn(' -I -B ', launcher)
+        self.assertIn('--expect-manifest ' + self.expected, launcher)
+        self.assertNotIn('workbench.py', launcher)
+
+    def test_bad_asset_hash_and_target_refuse_before_runtime_preparation(self):
+        destination = self.root / 'package'
+        with patch.object(builder.portable, 'build_package') as existing:
+            with self.assertRaisesRegex(ValueError, 'asset_manifest_digest_mismatch'):
+                builder.build_package('linux-x86_64', 'unused', 'unused', self.assets, '0' * 64, destination)
+            with self.assertRaisesRegex(ValueError, 'asset_profile_mismatch'):
+                builder.build_package('windows-amd64', 'unused', 'unused', self.assets, self.expected, destination)
+            existing.assert_not_called()
+        self.assertFalse(destination.exists())
+
+    def test_extra_roles_and_executables_refused_even_in_resealed_provider(self):
+        self.manifest['assets']['generator'] = self.manifest['assets']['transcribe']
+        self.reseal_provider()
+        with self.assertRaisesRegex(ValueError, 'only_asr_assets'):
+            builder.speech_manifest(self.assets, self.expected, 'linux-x86_64')
+        del self.manifest['assets']['generator']
+        extra = 'transcribe/bin/unrelated-tool'
+        (self.provider_root / extra).write_bytes(b'fictional extra')
+        self.files[extra] = {'sha256': builder.portable.digest(self.provider_root / extra), 'bytes': 15}
+        self.reseal_provider()
+        with self.assertRaisesRegex(ValueError, 'extra_payload_forbidden'):
+            builder.speech_manifest(self.assets, self.expected, 'linux-x86_64')
+
+    def test_missing_notice_and_changed_model_are_not_packaged(self):
+        missing = 'transcribe/licenses/MODEL-LICENSE'
+        self.files.pop(missing)
+        self.reseal_provider()
+        with self.assertRaisesRegex(ValueError, 'notices_missing'):
+            builder.speech_manifest(self.assets, self.expected, 'linux-x86_64')
+        self.files[missing] = {'sha256': builder.portable.digest(self.provider_root / missing),
+                               'bytes': (self.provider_root / missing).stat().st_size}
+        self.reseal_provider()
+        (self.provider_root / 'transcribe/models/reference.gguf').write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            self.build()
+        self.assertFalse((self.root / 'package').exists())
+
+    def test_relocated_package_and_archive_preserve_identity(self):
+        package, result = self.build()
+        relocated = self.root / 'relocated with spaces'
+        shutil.copytree(package, relocated)
+        self.assertEqual(builder.verify_package(relocated, result['manifest_sha256'])['manifest_sha256'],
+                         result['manifest_sha256'])
+        one, two = self.root / 'one.zip', self.root / 'two.zip'
+        builder.portable.deterministic_zip(package, one)
+        builder.portable.deterministic_zip(relocated, two)
+        self.assertEqual(one.read_bytes(), two.read_bytes())
+
+    def test_tampering_and_resealed_application_expansion_refused(self):
+        package, result = self.build()
+        app = package / 'application' / 'dictate.py'
+        original = app.read_bytes()
+        app.write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, 'inventory_mismatch'):
+            builder.verify_package(package, result['manifest_sha256'])
+        app.write_bytes(original)
+        (package / 'application' / 'workbench.py').write_bytes(b'forbidden extra')
+        manifest_path = package / 'manifest.json'
+        manifest = json.loads(manifest_path.read_text())
+        manifest['files'] = builder.portable.package_files(package)
+        manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'application_allowlist_mismatch'):
+            builder.verify_package(package)
+        with self.assertRaisesRegex(ValueError, 'manifest_digest_mismatch'):
+            builder.verify_package(package, result['manifest_sha256'])
+
+    def test_existing_destination_is_preserved(self):
+        destination = self.root / 'package'
+        destination.mkdir()
+        (destination / 'keep').write_text('preserve')
+        with self.assertRaisesRegex(ValueError, 'choose_new_dictation_destination'):
+            self.build(destination)
+        self.assertEqual((destination / 'keep').read_text(), 'preserve')
+
+    def test_windows_launcher_binds_only_the_fixed_dictation_entrypoint(self):
+        name, raw = builder.launcher('windows-amd64', self.expected)
+        self.assertEqual(name, 'START_WINDOWS.cmd')
+        self.assertIn(b'\r\n', raw)
+        self.assertEqual(raw.count(b'application\\dictate.py'), 2)
+        self.assertEqual(raw.count(self.expected.encode()), 2)
+        self.assertNotIn(b'workbench.py', raw)
+
+
+if __name__ == '__main__':
+    unittest.main()

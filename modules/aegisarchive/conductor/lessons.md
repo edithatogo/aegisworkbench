@@ -301,3 +301,14 @@ Checking a manifest path twice still allowed a later provider to read new
 contents. Keep the reviewed bytes through provider startup and compare saved
 checkpoint cases before issuing a digest. Test a missing evidence ID with a
 null revision and a reverse chain at the permitted link limit.
+
+## Documentation transcription — 15 December 2026
+
+Validate each native batch result, not only the process exit code. Preserve raw
+ASR and distinguish unavailable confidence from a numerical estimate. A real
+reference model produced text on exact digital silence and repeated a phrase at
+a chunk boundary: refusing all-zero input addresses that specific case only.
+Optional formatting failure must preserve completed transcription. Verify the
+actual relocated package with its bundled launcher and compare its full
+inventory afterward; synthetic providers and HTTP page delivery do not establish
+rendered-browser, physical-device or documentation-accuracy acceptance.

@@ -605,16 +605,7 @@ def console_actions(data,collections,*,archive_catalogues=(),session=None,queue=
 def make_server(data,collections,*,archive_catalogues=(),session=None,queue=(),links=None,expected=None,
                 port=0,portal_search_url=None,portal_query_param=None):
     """Loopback interface. Fixed scopes, explicit manual event entry, no execution route."""
-    import secrets
-    import hmac
-    from http.server import HTTPServer,BaseHTTPRequestHandler
-    from socketserver import TCPServer
-
-    class LoopbackServer(HTTPServer):
-        """Use the bound address directly, as in the Archive station."""
-        def server_bind(self):
-            TCPServer.server_bind(self)
-            self.server_name, self.server_port = self.server_address[:2]
+    local_http = w.archive_import('local_http')
 
     if type(port) is not int or not 0<=port<=65535:raise ValueError('invalid_port')
     portal_search = None
@@ -629,25 +620,14 @@ def make_server(data,collections,*,archive_catalogues=(),session=None,queue=(),l
         portal_search = {'url': portal_search_url, 'query_param': portal_query_param}
     action=console_actions(data,collections,archive_catalogues=archive_catalogues,session=session,
                            queue=queue,links=links,expected=expected,portal_search=portal_search)
-    class Handler(BaseHTTPRequestHandler):
-        def setup(self):
-            super().setup();self.connection.settimeout(15)
-        def log_message(self,*args):pass
-        def send_data(self,code,body,kind):
-            self.send_response(code);self.send_header('Content-Type',kind);self.send_header('Content-Length',str(len(body)))
-            self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer')
-            self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
-            self.end_headers();self.wfile.write(body)
-        def json_response(self,code,value):self.send_data(code,json.dumps(value,ensure_ascii=False,allow_nan=False).encode(),'application/json; charset=utf-8')
-        def host_ok(self):return self.headers.get_all('Host')==[self.server.host]
+    class Handler(local_http.LocalHandler):
         def do_GET(self):
             if not self.host_ok():return self.json_response(403,{'error':'invalid_host'})
             routes={'/':('ui/index.html','text/html; charset=utf-8'),'/app.js':('ui/app.js','text/javascript; charset=utf-8')}
             if self.path not in routes:return self.json_response(404,{'error':'not_found'})
             path,kind=routes[self.path];self.send_data(200,(ROOT/path).read_bytes(),kind)
         def do_POST(self):
-            if (not self.host_ok() or self.headers.get_all('Origin')!=['http://'+self.server.host]
-                or not hmac.compare_digest(self.headers.get('Authorization',''),'Bearer '+self.server.token)):
+            if not self.authorized():
                 return self.json_response(403,{'error':'scope_or_token_refused'})
             if self.path!='/api' or self.headers.get('Content-Type')!='application/json' or self.headers.get('Transfer-Encoding'):
                 return self.json_response(400,{'error':'invalid_request'})
@@ -657,5 +637,4 @@ def make_server(data,collections,*,archive_catalogues=(),session=None,queue=(),l
                 value=json.loads(self.rfile.read(n));result=action(value);self.json_response(200,result)
             except (ValueError,KeyError,TypeError,OSError,RuntimeError) as error:
                 self.json_response(400,{'error':type(error).__name__,'detail':str(error)[:160] if isinstance(error,ValueError) else 'request refused'})
-    server=LoopbackServer(('127.0.0.1',port),Handler);server.token=secrets.token_urlsafe(32);server.host='127.0.0.1:'+str(server.server_port)
-    return server
+    return local_http.new_server(Handler, port)
