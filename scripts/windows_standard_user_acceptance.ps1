@@ -87,6 +87,11 @@ try {
     & icacls.exe $scratch /grant:r "*${sid}:(OI)(CI)M" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Cannot grant the expected scratch-only access' }
 
+    # The exported application has its own private ACL from mkdir(0700).
+    # Give only the disposable account read and execute access to this copy.
+    & icacls.exe $application /grant:r "*${sid}:(OI)(CI)RX" /T /Q | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot grant read access to the staged Workbench export' }
+
     $credential = [PSCredential]::new("$env:COMPUTERNAME\$userName", $password)
     $script = Join-Path $application 'scripts/windows_standard_user_acceptance.ps1'
     $arguments = "-NoProfile -NonInteractive -File `"$script`" -Child -Stage `"$stage`" -Sid $sid -Revision $Revision"
