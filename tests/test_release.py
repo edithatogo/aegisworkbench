@@ -1,4 +1,5 @@
 import importlib.util
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -19,3 +20,23 @@ class ReproducibleRelease(unittest.TestCase):
             builder.deterministic_archive(one,a);builder.deterministic_archive(two,b)
             self.assertEqual(a.read_bytes(),b.read_bytes())
             with self.assertRaises(FileExistsError):builder.deterministic_archive(one,a)
+
+    def test_public_exports_exclude_private_conductor_records(self):
+        # The independent Archive download uses a subtree as its Git root.
+        # Portable builds embed the Workbench source export.
+        for revision in ('HEAD', 'HEAD:modules/aegisarchive'):
+            with self.subTest(revision=revision), tempfile.TemporaryDirectory() as tmp:
+                exported = Path(tmp) / 'export'
+                builder.export(ROOT, exported, revision)
+                archive = exported / 'modules/aegisarchive' if revision == 'HEAD' else exported
+                records = archive / 'conductor'
+                self.assertTrue((archive / 'LICENSE').is_file())
+                for kind in ('plan', 'notice'):
+                    name = f'tracks/dictation_transcribe_20261215/ci-evaluation-{kind}.json'
+                    self.assertEqual((records / name).read_bytes(),
+                                     (ROOT / 'modules/aegisarchive/conductor' / name).read_bytes())
+                self.assertFalse((records / 'tracks/consolidation_cli_parity_20261129/evidence.jsonl').exists())
+                for path in exported.rglob('*'):
+                    if 'conductor' in path.relative_to(exported).parts and path.is_file():
+                        if re.search(rb'/(?:Users|home)/[^/\s]+/', path.read_bytes()):
+                            self.fail(f'Local home path in {path.relative_to(exported)}')

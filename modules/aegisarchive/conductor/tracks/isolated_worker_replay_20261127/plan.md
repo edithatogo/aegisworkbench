@@ -1,7 +1,7 @@
 # Implementation plan
 
 Chat 01a1a4fa-a107-7502-8670-7abc4e934613 owns replay on the standard Git worktree
-`/Users/doughnut/Documents/Codex/2026-11-04/if-y/work/aegis-isolated-replay`
+`$HOME/Documents/Codex/2026-11-04/if-y/work/aegis-isolated-replay`
 and branch `codex/aegis-isolated-replay-20261127`. Scope covers source and
 synthetic verification.
 

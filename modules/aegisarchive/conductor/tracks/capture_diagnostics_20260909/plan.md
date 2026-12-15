@@ -15,7 +15,7 @@
   - **Do not**: Suppress the finding or change runtime behavior.
 
 - [x] T3 Repair bounded checkpoint growth and retain actionable failure diagnostics (AC1–AC4), authorized by the user 2026-11-04.
-  - **Owner**: chat 01a1a4fa-a107-7502-8670-7abc4e934613; `/Users/doughnut/Documents/aegisarchive`; branch `codex/capture-stop-diagnostics-20261104`. Sole source writer. Native scope: read-only retained logs; no capture restart. Earlier assignments retained above.
+  - **Owner**: chat 01a1a4fa-a107-7502-8670-7abc4e934613; `$HOME/Documents/aegisarchive`; branch `codex/capture-stop-diagnostics-20261104`. Sole source writer. Native scope: read-only retained logs; no capture restart. Earlier assignments retained above.
   - **Files**: `cli/usb_archive.py`, `cli/capture_bridge.py`, `cli/debug_journal.py`, `web/lib/native_capture.js`, `web/index.html`, `tests/test_usb_archive.py`, `tests/test_capture_bridge.py`, `tests/js/capture_failure.test.js`, `scripts/diagnostic_intake.py`, `tests/test_diagnostic_intake.py`, `docs/DIAGNOSTIC_WORKFLOW.md`, this track's plan and evidence.
   - **Change**: Reproduce growth across the former checkpoint boundary, align bounded storage and transport limits, preserve precise safe native failure reasons and browser failure context/counts, and verify recovery without native target access.
   - **Verify**: repo-local Python 3.15 unittest selectors for archive/bridge/diagnostics/debug journal; Node failure regressions; baseline gate and launcher help checks.
@@ -36,8 +36,8 @@
   - Verify: regression failed before fix, all6mirror tests pass afterward; full baseline gate PASS; leak and whitespace checks PASS. Private offline retained-byte audit confirms148previously undiscovered image references. Generic script-only rendering remains unresolved. No native application or capture state altered.
 
 - [x] T7 Clarify capture controls and recovery — implementation `eaeafd214a9828f384fc32752b8068564e2483f8` ([PR #89](https://github.com/edithatogo/aegisarchive/pull/89)).
-  - Original assignment was chat `01a1a4fa-a107-7502-8670-7abc4e934613`, branch `codex/capture-console-clarity-20261106`, checkout `/Users/doughnut/Documents/aegisarchive`. The deployment scope was package staging during an active capture.
-  - The same chat owns closeout on `codex/aegis-t7-closeout-20261126` in `/Users/doughnut/Documents/Codex/2026-11-04/if-y/work/aegis-t7-closeout`. Scope is this plan, metadata and evidence. The native scope is review of the existing OneDrive readback. The next operation is review and merge of the track record.
+  - Original assignment was chat `01a1a4fa-a107-7502-8670-7abc4e934613`, branch `codex/capture-console-clarity-20261106`, checkout `$HOME/Documents/aegisarchive`. The deployment scope was package staging during an active capture.
+  - The same chat owns closeout on `codex/aegis-t7-closeout-20261126` in `$HOME/Documents/Codex/2026-11-04/if-y/work/aegis-t7-closeout`. Scope is this plan, metadata and evidence. The native scope is review of the existing OneDrive readback. The next operation is review and merge of the track record.
   - The interface distinguishes a new capture from a saved capture, explains the controls, shows checkpoint progress and resource coverage, and copies a diagnostic summary.
   - PR #89 passed 26 checks and skipped two. Browser acceptance on the merged revision passed on Windows, macOS and Linux on the [second attempt](https://github.com/edithatogo/aegisarchive/actions/runs/45825898154/attempts/2). On the first attempt, Chromium returned `ERR_NO_BUFFER_SPACE` while connecting to the local launcher on Windows.
   - The 26 November 2026 OneDrive readback matched the five deployed files to the merged revision. The checkpoint, partial archive and saved settings retained their versions, and the saved settings hash matched the checkpoint. A successful resume and a new checkpoint on the target Windows workstation remain deployment acceptance checks.

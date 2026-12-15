@@ -1,0 +1,6 @@
+# Keep machine-local receipts in Git only.
+# Match both repository and Archive subtree exports.
+/conductor/archive/portable_intelligence_suite/evidence.jsonl export-ignore
+/conductor/archive/portable_intelligence_suite/native-evidence export-ignore
+/conductor/tracks/consolidation_cli_parity_20261129/evidence.jsonl export-ignore
+/conductor/tracks/workflow_reconciliation_20261127/evidence.jsonl export-ignore
