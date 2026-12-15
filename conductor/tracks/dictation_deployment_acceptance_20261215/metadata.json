@@ -1,0 +1,23 @@
+{
+  "track_id": "dictation_deployment_acceptance_20261215",
+  "type": "documentation",
+  "status": "blocked",
+  "created_at": "2026-12-15T09:00:15Z",
+  "updated_at": "2026-12-15T09:00:15Z",
+  "description": "Workbench-owned continuation of unchanged Dictate G2: actual managed-device, physical-microphone and representative documentation acceptance",
+  "repositories": ["."],
+  "dependencies": ["dictation_transcribe_20261215"],
+  "owners": ["Workbench"],
+  "decisions": [
+    "Owner authorised engineering archival with G2 carried unchanged into a linked deployment-acceptance track on 15 December 2026."
+  ],
+  "blocked_by": [
+    "Actual managed-device and physical-microphone acceptance evidence",
+    "Representative licensed documentation audio, authorised use, independent references and specialist adjudication"
+  ],
+  "verification": {
+    "status": "not_run",
+    "commands": []
+  },
+  "evidence_format": "legacy-ts-kind"
+}

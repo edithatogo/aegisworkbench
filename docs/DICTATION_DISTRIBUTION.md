@@ -243,3 +243,20 @@ and a sandbox-capable browser. Those are test-machine requirements, not new
 dependencies in the standalone application. It reuses the package extractor,
 Windows launcher quoting and browser acceptance runner. Failure receipts preserve
 their completed stages and remain failed if browser or scratch cleanup fails.
+
+## Engineering archive and open deployment gate
+
+The owner authorised an engineering archive with G2 carried unchanged into the
+[Workbench deployment-acceptance track](../conductor/tracks/dictation_deployment_acceptance_20261215/index.md).
+The completed engineering record is archived in place. The
+[final receipt](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/actions-qualification-final.json)
+records the actual `14ed7a47` Windows standard-user pass on Python 3.15.3, all
+three ordinary platform passes and source-bound receiving checks. PR 148 received
+that engineering source; its linked archival follow-up records the separate
+checks for the subsequent documentation. The frozen input paths
+and historical receipts remain authoritative.
+
+G2 stays open for actual Windows/macOS managed devices and physical microphones,
+representative licensed documentation audio and specialist error adjudication.
+Hosted qualification does not satisfy those conditions or publish a binary/model
+release. The same reviewed package and transcription adapter remain in use.

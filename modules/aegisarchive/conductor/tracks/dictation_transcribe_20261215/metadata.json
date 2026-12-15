@@ -1,10 +1,19 @@
 {
   "track_id": "dictation_transcribe_20261215",
   "title": "Documentation transcription with transcribe.cpp",
-  "status": "in_progress",
+  "status": "completed",
   "created_at": "2026-12-15",
-  "updated_at": "2026-12-15",
+  "updated_at": "2026-12-15T09:39:36Z",
   "owner": "root",
   "base_revision": "c6a4a563287274d51e868e905fc98005ee3ce830",
-  "evidence_format": "legacy-ts-kind"
+  "evidence_format": "legacy-ts-kind",
+  "archive_disposition": "archived_in_place",
+  "archive_method": "in_place",
+  "deployment_acceptance_track": "conductor/tracks/dictation_deployment_acceptance_20261215/index.md",
+  "completed_at": "2026-12-15T09:12:58Z",
+  "archived_at": "2026-12-15T09:12:58Z",
+  "completion_scope": "engineering_only",
+  "engineering_execution_revision": "14ed7a47b0451655f6ff58fe456cb66fc62ffa14",
+  "engineering_receipt": "actions-qualification-final.json",
+  "engineering_received_commit": "00671bf7304776d4ab9ae3ce0cff5b5f1def580b"
 }

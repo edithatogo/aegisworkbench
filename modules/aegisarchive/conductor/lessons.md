@@ -302,7 +302,7 @@ contents. Keep the reviewed bytes through provider startup and compare saved
 checkpoint cases before issuing a digest. Test a missing evidence ID with a
 null revision and a reverse chain at the permitted link limit.
 
-## Documentation transcription — 15 December 2026
+## 2026-12-15 — dictation_transcribe_20261215
 
 Validate each native batch result, not only the process exit code. Preserve raw
 ASR and distinguish unavailable confidence from a numerical estimate. A real
@@ -312,3 +312,9 @@ Optional formatting failure must preserve completed transcription. Verify the
 actual relocated package with its bundled launcher and compare its full
 inventory afterward; synthetic providers and HTTP page delivery do not establish
 rendered-browser, physical-device or documentation-accuracy acceptance.
+
+Hosted Windows execution exposed byte-normalisation and protected staging
+permission assumptions that Linux tests could not establish. Keep each repair's
+source, runtime and failure evidence separate. Plan software qualification and
+deployment acceptance as distinct scopes before freezing evaluation inputs;
+preserve their paths and exact bytes when archiving the engineering record.
