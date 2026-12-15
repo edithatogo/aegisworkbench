@@ -246,11 +246,19 @@
     state.stage = 'transcribing'; controls(); status('Transcribing locally. This may take several minutes…');
     try {
       const result = await api('/transcribe', state.wav, true);
-      if (result.source?.sha256 !== state.source.normalized_sha256 || result.agentic !== false || typeof result.raw_text !== 'string')
+      if (result.source?.sha256 !== state.source.normalized_sha256 || result.agentic !== false
+          || typeof result.raw_text !== 'string' || typeof result.text !== 'string')
         throw new Error('The result could not be bound to the selected recording. No transcript was accepted.');
-      const formatting = get('format-commands').checked ? await api('/format', {text: result.text}) : {text: result.text, edits: []};
+      let formatting = {text: result.text, edits: []};
+      let formattingSkipped = false;
+      if (get('format-commands').checked) {
+        try { formatting = await api('/format', {text: result.text}); }
+        catch (_) { formattingSkipped = true; get('format-commands').checked = false; }
+      }
       state.result = result; state.formatting = formatting; state.stage = 'review'; renderTranscript(); controls();
-      status('Transcription ready. Review and edit the draft before exporting.');
+      status(formattingSkipped
+        ? 'Transcription ready. Spoken formatting could not be applied; the draft retains the original transcript. Review before exporting.'
+        : 'Transcription ready. Review and edit the draft before exporting.');
     } catch (error) { state.stage = 'ready'; controls(); status(error.message || 'Local transcription failed.', true); }
   });
   get('draft').addEventListener('input', () => { get('reviewed').checked = false; controls(); });

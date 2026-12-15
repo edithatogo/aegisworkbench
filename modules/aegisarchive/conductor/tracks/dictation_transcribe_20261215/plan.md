@@ -17,7 +17,7 @@ The owner's 15 December 2026 instruction accepts the previously discussed design
   - **Done when**: provisioning contract and one actual local CPU inference pass or the exact external blocker is recorded without promotion.
   - **Do not**: replace unrelated speech synthesis or native qualification fixtures, copy model weights into Git, or claim device/accuracy acceptance.
 - [x] T3 Add attended standalone and Workbench entry points. *(AC3)*
-  - **Files**: root `dictate.py`, `workbench.py`, `extensions.py`, `tests/test_dictation_ui.py`, `tests/test_dictation_integration.py`; Archive `portable/local_http.py`, `portable/dictation_server.py`, `portable/dictation_web/index.html`, `portable/dictation_web/app.js`.
+  - **Files**: root `dictate.py`, `workbench.py`, `extensions.py`, `tests/test_dictation_ui.py`, `tests/test_dictation_integration.py`, `tests/test_dictation_engine.py`, `scripts/dictation_browser_acceptance.cjs`; Archive `portable/local_http.py`, `portable/dictation_server.py`, `portable/dictation_web/index.html`, `portable/dictation_web/app.js`.
   - **Change**: Reuse common loopback guards, expose import/capture/review/export with raw transcript preserved; route Workbench to the same fixed adapter without indexing or automatic external effects.
   - **Verify**: `python3.15 -B -m unittest discover -s tests -p 'test_dictation_*.py'`; standalone CLI help; browser syntax/interaction acceptance when available; expected exit 0.
   - **Done when**: authenticated HTTP refusal, content/size validation, review state and CLI handoff are verified.
