@@ -4,7 +4,7 @@
 
 The owner's 15 December 2026 instruction accepts the previously discussed design and selects transcribe.cpp. This single Archive-owned integration track consolidates DCT-00 through DCT-12 without creating another speech subsystem. Independent file ownership allows preparation in parallel; commits remain task-scoped. Each task also updates this track's evidence and metadata.
 
-- [x] T1 Implement the shared fixed transcription contract. *(AC1, AC3)*
+- [ ] T1 Implement the shared fixed transcription contract. *(AC1, AC3)*
   - **Files**: `portable/local_assets.py`, `portable/transcription.py`, `portable/intelligence.py`, `portable/test_transcription.py`, `portable/test_intelligence.py`.
   - **Change**: Extract the existing generic asset/process boundary for reuse; delegate new transcription through transcribe.cpp batch JSONL. Retain explicit historical whisper compatibility only for existing manifests. Add validated evidence, conservative explicit formatting and no semantic tools.
   - **Verify**: `python3.15 -B -m unittest portable.test_transcription portable.test_intelligence` from Archive; expected exit 0.
@@ -35,15 +35,18 @@ The owner's 15 December 2026 instruction accepts the previously discussed design
   - **Done when**: review fixes are applied and exact source/test/provider/PR status is recorded without unsupported readiness claims.
   - **Do not**: release binaries, merge unrelated PRs, process private clinical audio or conceal pending device/quality gates.
 - [ ] T6 Qualify documentation accuracy and actual deployment devices. *(AC5, G2)*
-  - **Files**: this track's evidence and private external qualified receipts only.
-  - **Change**: Evaluate representative authorised dictation, critical word/number/negation/variant errors, accents, corrections, rendered-browser interactions and microphone/OS policy on target machines.
-  - **Verify**: actual data and device receipts required; no synthetic substitute.
+  - **Files**: this track's evidence and external qualified receipts; root `scripts/qualify_dictation.py`, `tests/test_qualify_dictation.py`, `.github/workflows/dictation-qualification.yml`, `scripts/dictation_browser_acceptance.cjs`, `docs/DICTATION.md`, `docs/DICTATION_DISTRIBUTION.md`; root and Archive track registries/backlog.
+  - **Change**: First exercise actual native builds, repeated portable assembly, relocated launchers and rendered-browser workflow on hosted Linux, macOS and Windows using the pinned public speech fixture. Reuse the current provider preparer, portable builder, archive extraction, Windows quoting and browser runner. Evaluate the larger pinned model separately. Then evaluate representative authorised dictation, critical word/number/negation/variant errors, accents, corrections and actual microphone/managed-device policy. Hosted or public-fixture receipts do not replace this final acceptance.
+  - **Verify**: root `python3.15 -B -m unittest discover -s tests -p 'test_qualify_dictation.py'`; new hosted matrix must report exact source, model, native and browser checks; actual data and device receipts remain required for final completion.
   - **Done when**: owner-approved quality and target-device criteria met.
   - **Do not**: claim completion using a public smoke recording or Linux-only tests.
 
 ## Receiving status
 
-T1–T5 are implemented and locally verified in [PR 147](https://github.com/edithatogo/aegisworkbench/pull/147).
+T1–T5 were implemented and locally verified in [PR 147](https://github.com/edithatogo/aegisworkbench/pull/147).
+The owner's subsequent instruction to continue the remaining work reopens T1 for
+the observed Windows newline defect and advances the executable portion of T6.
+The acceptance requirements remain unchanged.
 Two actual Linux builds, relocated native inference and unchanged post-run inventory
 are recorded in [qualification.json](qualification.json). Hosted checks are tracked
 on the PR; publication is not a merge or release. T6 remains blocked on actual
