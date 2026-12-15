@@ -2,6 +2,9 @@
 # Build every tests/fuzz/fuzz_*.py harness into a standalone fuzzer binary.
 # compile_python_fuzzer is provided by the oss-fuzz python base image (pyinstaller wrapper).
 cd "$SRC/aegisarchive"
+export PATH="$PWD/.venv/bin:$PATH"
+test "$(command -v pyinstaller)" = "$PWD/.venv/bin/pyinstaller"
+.venv/bin/python -I -c 'import atheris, sys; print(sys.version); sys.exit(sys.version_info[:3] != (3, 15, 3))'
 for harness in tests/fuzz/fuzz_*.py; do
   compile_python_fuzzer "$harness" \
     --paths=tests/fuzz --paths=cli --paths=. \

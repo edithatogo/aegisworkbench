@@ -1,4 +1,4 @@
-# CI-only lock for CPython 3.15.2 on Linux x86_64.
+# CI-only lock for CPython 3.15.3 on Linux x86_64.
 # Published SHA-256 wheel digests from each version's https://pypi.org/pypi/NAME/VERSION/json.
 # Install with --require-hashes --only-binary=:all: in a fresh virtual environment.
 bandit==1.9.4 --hash=sha256:f89ffa663767f5a0585ea075f01020207e966a9c0f2b9ef56a57c7963a3f6f8e

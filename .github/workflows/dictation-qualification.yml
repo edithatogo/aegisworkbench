@@ -12,6 +12,8 @@ on:
       - 'scripts/portable_bundle.py'
       - 'scripts/fetch_portable_inputs.py'
       - 'modules/aegisarchive/portable/**'
+      - 'modules/aegisarchive/package.json'
+      - 'modules/aegisarchive/package-lock.json'
       - 'tests/test_dictation_*.py'
       - 'tests/test_qualify_dictation.py'
       - 'tests/test_evaluate_dictation.py'
