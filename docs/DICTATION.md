@@ -258,8 +258,11 @@ repeated package builds and unchanged post-run inventory. Skips and unavailable
 browser/device evidence remain explicit. The later root suite passes 114 tests
 with one expected skip. That implementation was received in
 [PR 147](https://github.com/edithatogo/aegisworkbench/pull/147). The Actions
-follow-up and its current receiving checks are on
-[PR 148](https://github.com/edithatogo/aegisworkbench/pull/148).
+follow-up was received in
+[PR 148](https://github.com/edithatogo/aegisworkbench/pull/148) at
+`00671bf7304776d4ab9ae3ce0cff5b5f1def580b`, whose tree matches the qualified
+`14ed7a47` source. Its separately prepared archive receives its own checks in
+the follow-up linked from that PR.
 
 The real-browser runner is `scripts/dictation_browser_acceptance.cjs`;
 its `--help` lists explicit fixture, manifest, interpreter and browser inputs. It
@@ -319,12 +322,32 @@ Linux and macOS, the historical 3.15.2 standard-user pass, and the integrated
 Windows staging failure. The reviewed correction reuses Workbench's exact
 disposable-account read/execute grant on its staged controller copy. It leaves
 the exporter's private defaults unchanged. Corrected standard-user execution
-remains pending in this evidence snapshot; a successful ordinary runner job
-cannot replace it. [PR 148](https://github.com/edithatogo/aegisworkbench/pull/148) records the
-receiving checks for subsequent source revisions.
+was still pending in that historical snapshot. The
+[final engineering receipt](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/actions-qualification-final.json)
+records the subsequent `14ed7a47` Windows standard-user pass on Python 3.15.3,
+including the actual medium-integrity non-administrator token, all nine qualifier
+checks, eight browser checks, write refusals and account/profile/staging cleanup.
+All three ordinary platform jobs and the source-bound security checks passed.
+[PR 148](https://github.com/edithatogo/aegisworkbench/pull/148) records that
+received engineering source and links the subsequent archival-documentation
+follow-up, which requires its own receiving checks.
 
 Actual managed-workstation execution, physical microphone policy, external egress denial,
 representative documentation accuracy and release acceptance remain separate
 gates. The Linux reference binary built here needs GLIBC 2.36; it is not a
 universal Linux binary. No release or patient-data processing is implied by a
 passing synthetic test.
+
+## Engineering record and deployment acceptance
+
+The owner has authorised archiving the completed engineering work and carrying
+G2 unchanged into the
+[Workbench deployment-acceptance track](../conductor/tracks/dictation_deployment_acceptance_20261215/index.md).
+The completed engineering record is archived in place with the verified hosted
+standard-user and source-bound receiving evidence. Its frozen evaluation files
+keep their existing paths and bytes.
+
+The linked track is blocked pending actual Windows/macOS managed-device and
+physical-microphone evidence, representative licensed documentation audio and
+specialist adjudication. Archiving software work does not mark those requirements
+passed, authorise a release or change the transcription-only application.

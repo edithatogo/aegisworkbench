@@ -14,7 +14,7 @@ Archived tracks in `conductor/tracks.md` are `done` here. Hosted G1 work already
 
 | priority | track_id | task | status | owner | blocked_by |
 | --- | --- | --- | --- | --- | --- |
-| P1 | dictation_transcribe_20261215 | T6 | in_progress | root | Actions follow-up authorized; G2 actual-device and documentation-accuracy acceptance remains open |
+| P1 | dictation_transcribe_20261215 | T6 | done | root | - |
 | P1 | local_intelligence_20261209 | T3 | done | codex | - |
 | P1 | module_composition_20261128 | T4 | done | root | - |
 | P0 | repository_health_20261127 | T1 | done | codex | - |
@@ -68,6 +68,12 @@ Archived tracks in `conductor/tracks.md` are `done` here. Hosted G1 work already
 The archived baseline and static capture are complete. Extension work is tracked individually; do not use the former blanket count of nine pending tracks because several registry/backlog statuses were stale. Deployment-specific work remains outside engine completion gates.
 
 ## Scope boundary
+
+The owner authorised an engineering/deployment split for documentation
+transcription on 15 December 2026. Engineering is complete and archived in place
+with its verified execution and receiving evidence. The unchanged G2 criteria belong to the linked
+[Workbench deployment-acceptance track](../../../conductor/tracks/dictation_deployment_acceptance_20261215/index.md);
+they are not recorded as passed or as a new Archive implementation task.
 
 AegisArchive is a general-purpose archival engine. Target selection, authentication, organisation-specific source registers, downstream document analysis and deployment acceptance belong in the consuming project. They must not appear as blocked engine tasks or carry client identities, internal hostnames or target lists into this repository.
 

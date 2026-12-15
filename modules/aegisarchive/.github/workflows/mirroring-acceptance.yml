@@ -62,16 +62,16 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.15.2'
+          python-version: '3.15.3'
           architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
       - name: Confirm actual platform identity
         run: |
           node -e "if (process.platform+'-'+process.arch !== process.env.EXPECTED_PLATFORM) throw Error('Unexpected runner architecture')"
-          python -c "import os,platform; assert platform.system()==os.environ['EXPECTED_SYSTEM']; assert platform.machine()==os.environ['EXPECTED_MACHINE']; assert platform.python_version()=='3.15.2'; print(platform.platform(),platform.python_version())"
+          python -c "import os,platform; assert platform.system()==os.environ['EXPECTED_SYSTEM']; assert platform.machine()==os.environ['EXPECTED_MACHINE']; assert platform.python_version()=='3.15.3'; print(platform.platform(),platform.python_version())"
       - name: Install locked development tooling only
         run: npm ci --ignore-scripts
       - name: Verify receipt contract
@@ -108,7 +108,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.15.2'
+          python-version: '3.15.3'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: mirroring-*-*-${{ github.sha }}

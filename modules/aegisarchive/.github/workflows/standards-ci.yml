@@ -23,7 +23,7 @@ jobs:
       id-token: write
     uses: edithatogo/repository-standards/.github/workflows/python-ci.yml@ad67bedaa0c4d0769bd54fd76354bac65b25b88c # main 2026-09-05
     with:
-      python-version: '3.15.2'
+      python-version: '3.15.3'
       install-command: python -m pip install -e . -r tests/requirements-dev.txt
       test-command: python -m coverage run --source=cli,mcp -m unittest discover -s tests -t . -p "test_*.py" && python -m coverage xml
 

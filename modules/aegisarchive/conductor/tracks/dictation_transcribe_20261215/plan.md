@@ -1,6 +1,6 @@
 # Implementation plan
 
-## Status: IN PROGRESS
+## Status: COMPLETED (15 December 2026 — engineering archived in place; G2 transferred unchanged)
 
 The owner's 15 December 2026 instruction accepts the previously discussed design and selects transcribe.cpp. This single Archive-owned integration track consolidates DCT-00 through DCT-12 without creating another speech subsystem. Independent file ownership allows preparation in parallel; commits remain task-scoped. Each task also updates this track's evidence and metadata.
 
@@ -34,12 +34,12 @@ The owner's 15 December 2026 instruction accepts the previously discussed design
   - **Verify**: Archive `python3.15 -B scripts/gate.py test` and `python3.15 -B scripts/gate.py leak`; root `python3.15 -B -m unittest discover -s tests`; `git diff --check`; expected exit 0, external failures recorded honestly.
   - **Done when**: review fixes are applied and exact source/test/provider/PR status is recorded without unsupported readiness claims.
   - **Do not**: release binaries, merge unrelated PRs, process private clinical audio or conceal pending device/quality gates.
-- [~] T6 Qualify documentation accuracy and actual deployment devices. *(AC5, G2)*
+- [x] T6 Complete hosted engineering qualification and hand over unchanged G2. *(AC5; owner-approved scope split)*
   - **Files**: this track's evidence, frozen CI evaluation plan and external qualified receipts; root `.gitattributes` (only the four byte-pinned evaluation inputs), `scripts/qualify_dictation.py`, `tests/test_qualify_dictation.py`, `scripts/windows_standard_user_acceptance.ps1`, `scripts/standard_user_preflight.py`, `tests/test_windows_standard_user.py`, `scripts/evaluate_dictation.py`, `tests/test_evaluate_dictation.py`, `.github/workflows/dictation-qualification.yml`, `scripts/dictation_browser_acceptance.cjs`, `docs/DICTATION.md`, `docs/DICTATION_DISTRIBUTION.md`; root and Archive track registries/backlog. Receiving this new source also permits the existing consumer-specific central privacy receipt and only its normalized caller SHA in `.github/workflows/offline-ai-security.yml`, under T5's unchanged verification boundary.
-  - **Change**: First exercise actual native builds, repeated portable assembly, relocated launchers and rendered-browser workflow on hosted Linux, macOS and Windows using the pinned public speech fixture. Reuse the current provider preparer, portable builder, archive extraction, Windows quoting and browser runner. Evaluate the larger pinned model separately. Then evaluate representative authorised dictation, critical word/number/negation/variant errors, accents, corrections and actual microphone/managed-device policy. Hosted or public-fixture receipts do not replace this final acceptance.
-  - **Verify**: root `python3.15 -B -m unittest discover -s tests -p 'test_qualify_dictation.py'`; new hosted matrix must report exact source, model, native and browser checks; actual data and device receipts remain required for final completion.
-  - **Done when**: owner-approved quality and target-device criteria met.
-  - **Do not**: claim completion using a public smoke recording or Linux-only tests.
+  - **Change**: Exercise actual native builds, repeated portable assembly, relocated launchers and rendered-browser workflow on hosted Linux, macOS and Windows using the pinned public speech fixture. Reuse the current provider preparer, portable builder, archive extraction, Windows quoting and browser runner. Retain the frozen two-model diagnostic and every failed attempt. Complete the reviewed hosted standard-user correction and source-bound receiving checks. Under the owner's recorded scope decision, transfer the outstanding representative authorised dictation, critical word/number/negation/variant errors, accents, corrections and actual microphone/managed-device acceptance to the linked Workbench G2 track.
+  - **Verify**: root `python3.15 -B -m unittest discover -s tests -p 'test_qualify_dictation.py'`; actual hosted receipts must bind the reviewed source, runtime, model, native/browser checks, standard-user controls and cleanup; final receiving checks and independent review must pass. Verify unchanged G2 wording, frozen input bytes and links in the handover.
+  - **Done when**: engineering evidence and review are complete, final receiving results are recorded, and unchanged G2 has one linked Workbench owner with its acceptance still open.
+  - **Do not**: infer device or documentation-accuracy acceptance from a public smoke recording, synthetic microphone or hosted runner; rerun the frozen diagnostic to improve its scores; duplicate the speech pipeline.
 
 ## Receiving status
 
@@ -87,3 +87,41 @@ The current acceptance requirements remain in force. Archive only after the
 remaining criteria are evidenced or the owner explicitly accepts a revised
 engineering/deployment scope; never record an unavailable device or clinical
 acceptance as passed.
+
+## Authorised engineering closure and G2 handover
+
+The closure file scope is this track's spec/plan/index/metadata/evidence,
+Archive lessons and registries/backlog, root Conductor index/plan/registry, the
+new root deployment-acceptance track and the two Dictate consumer guides.
+Runtime source, workflows and frozen inputs are unchanged by this handover.
+
+The owner subsequently instructed: "Archive the completed engineering work and
+carry G2 unchanged into a linked deployment-acceptance track." This is the
+explicit revised scope allowed above. The earlier device/quality completion
+criterion is transferred, not satisfied or weakened, in the
+[Workbench deployment plan](../../../../../conductor/tracks/dictation_deployment_acceptance_20261215/plan.md).
+The original G2 sentence remains unchanged in both specifications.
+
+Archive in place after the final engineering evidence is verified. Keep the
+frozen plan and notice files byte-for-byte at their original paths; do not move,
+copy or rebaseline them. Completion metadata, registries and the evidence ledger
+must distinguish engineering completion from open deployment acceptance.
+
+### Verified engineering closure evidence
+
+- [x] Record the actual corrected hosted standard-user result, reviewed source,
+  receipt hashes, native/browser controls and cleanup outcome.
+- [x] Record final source-bound receiving checks and independent review.
+- [x] Confirm frozen inputs and G2 are unchanged, then mark T6 and the engineering
+  record completed/archived in place and its module backlog row done.
+
+The [final engineering receipt](actions-qualification-final.json) records the
+actual `14ed7a47` execution: 43 successful checks, five scoped skips, no failures
+or pending checks; the corrected Windows standard-user run and all three
+ordinary platform jobs passed. The source-bound receiving scan reviewed all
+20 detected flows with zero blocking findings. Independent evidence review is
+recorded in the [Actions review](actions-review.md). The documentation-only
+archival closure and its normalized policy pin still receive their own required
+checks in the archival follow-up linked from PR 148 before merge; these records
+do not relabel the earlier runs. PR 148 received the tested engineering tree as
+`00671bf7304776d4ab9ae3ce0cff5b5f1def580b` before this closure was integrated.

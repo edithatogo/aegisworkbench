@@ -78,7 +78,12 @@ class DictationInterface(unittest.TestCase):
                     connection.putheader(name, value)
             for name, value in duplicates:
                 connection.putheader(name, value)
-            connection.endheaders(body)
+            # Send the complete fixture together. The server can reject the headers
+            # before a second write, causing Windows to reset an unread response.
+            payload = bytearray()
+            with patch.object(connection, "send", payload.extend):
+                connection.endheaders(body)
+            connection.send(payload)
             result = connection.getresponse()
             return result.status, dict(result.getheaders()), result.read()
         finally:
@@ -113,7 +118,9 @@ class DictationInterface(unittest.TestCase):
             self.assertEqual(self.request(route)[0], 404)
         self.assertEqual(self.request("/../dictation_server.py", method="GET")[0], 404)
         self.assertEqual(self.request("/transcribe", overrides={"Content-Length": str(app.MAX_AUDIO_BYTES + 1)})[0], 413)
-        self.assertEqual(self.request(overrides={"Content-Length": "9" * 5000})[0], 411)
+        code, _, error = self.request(overrides={"Content-Length": "9" * 5000})
+        self.assertEqual(code, 411)
+        self.assertEqual(json.loads(error)["error"], "content_length_required")
         self.assertEqual(self.request(duplicates=(("Content-Length", "2"),))[0], 411)
         self.assertEqual(self.request(overrides={"Transfer-Encoding": "chunked"})[0], 400)
         self.assertEqual(self.request(overrides={"Content-Type": "text/plain"})[0], 400)
