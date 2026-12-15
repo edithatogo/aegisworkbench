@@ -96,3 +96,24 @@ The worker rejected Python 3.15.3 before parsing, causing nine errors and one
 failed assertion. The provider and module acceptance workflow now select
 3.15.3 with the same dependency hashes. All 49 Knowledge tests passed with
 the isolated provider, including DST, exceptions and withdrawal during a query.
+
+## Knowledge review — 15 December 2026
+
+The [review and regression record](../../../conductor/tracks/knowledge_calendars_20261215/review.md)
+covers the offline calendar and withdrawal milestone. Workbench's
+[hosted checks](https://github.com/edithatogo/aegisworkbench/actions/runs/49436823533)
+passed provider setup and Knowledge tests on Linux, macOS and Windows at
+`c6a4a56`.
+
+At `1598474`, a calendar display zone changed a UTC meeting and defeated an
+exclusion. The worker also missed implicit day lengths and accepted reversed
+times. A simulated concurrent acquisition exposed a checkpoint rewind and
+the CLI refused a valid manifest above 1 MiB. Commit `30f6a68` corrected
+these cases. With the isolated provider, all 58 Knowledge tests passed on
+macOS ARM64 using Python 3.15.3. The combined suite at `8848c8c` passed 66
+tests with one Windows-only skip.
+
+- [x] Review and test the offline implementation and its withdrawal paths.
+- [ ] Qualify the changed revision on hosted runners and actual target devices.
+  Live account access, edits and unrestricted availability claims stay outside
+  this milestone.
