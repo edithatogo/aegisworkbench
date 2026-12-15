@@ -18,11 +18,11 @@
 
 ## Distribution and release review — 15 December 2026
 
-- [~] Reconcile the recorded platform runs and the supported runtime pins.
-- [ ] Check source export identity, portable inventory, receipts and output isolation.
-- [ ] Rebuild twice, verify relocated runtimes and check the release metadata.
+- [x] Reconcile the recorded platform runs and the supported runtime pins. `9bc3007`
+- [x] Check source export identity, portable inventory, receipts and output isolation. `9bc3007`
+- [~] Rebuild twice, verify relocated runtimes and check the release metadata.
 - [ ] Review the distribution guide and reconcile outstanding release gates.
 
 ## Phase: Review Fixes
 
-- [~] Task: Apply review suggestions
+- [x] Task: Apply review suggestions `9bc3007`
