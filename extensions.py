@@ -3,7 +3,6 @@ import importlib.util
 import hashlib
 from itertools import combinations
 import json
-import math
 from pathlib import Path
 import re
 import statistics
@@ -48,13 +47,15 @@ def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=Non
                 records['urn:aegis:knowledge:'+name+':'+key]=row
     if any(nodes.get(key,{}).get('revision')!=row['revision'] for key,row in records.items()):
         raise ValueError('graph_source_changed')
-    chosen=list(dict.fromkeys(seeds));linked=[]
+    chosen=list(dict.fromkeys(seeds));reviewed=[];source_links=[]
     # One-hop expansion only. All evidence is selected current source metadata or reviewed links.
     for link in before['links']:
         if set(seeds).intersection((link['source'],link['target'])):
             for key in (link['source'],link['target'],link['evidence']):
                 if key in records and key not in chosen and len(chosen)<len(seeds)+limit:chosen.append(key)
-            if all(key in chosen for key in (link['source'],link['target'],link['evidence'])):linked.append(link)
+            if all(key in chosen for key in (link['source'],link['target'],link['evidence'])):
+                if link['basis']=='explicit_reviewed_manifest':reviewed.append(link)
+                else:source_links.append(link)
     evidence=[]
     for key in chosen:
         row=records.get(key)
@@ -75,7 +76,8 @@ def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=Non
     if any(before[k]!=after[k] for k in ('nodes','links','unresolved_source_edges')):
         raise ValueError('graph_source_changed')
     summary=[{'text':e['quote'],'citation':{k:e[k] for k in ('id','revision','field','start','end','quote_sha256')}} for e in evidence]
-    return {'evidence':evidence,'summary':summary,'abstained':not summary,'reviewed_links':linked,'identity_candidates':identity,'relationship_candidates':mentions,
+    return {'evidence':evidence,'summary':summary,'abstained':not summary,'reviewed_links':reviewed,'source_links':source_links,
+            'identity_candidates':identity,'relationship_candidates':mentions,
             'basis':'extractive_current_scoped_evidence_not_generative_answer','retrieval':'shared_model_hybrid' if bundle else 'lexical','automatic_merge':False,'cross_scope_rank_calibration':False}
 
 
@@ -88,8 +90,10 @@ def reviewed_entities(data,collections,links,expected):
     parent={}
     def find(item):
         parent.setdefault(item,item)
-        if parent[item]!=item:parent[item]=find(parent[item])
-        return parent[item]
+        while parent[item]!=item:
+            parent[item]=parent[parent[item]]
+            item=parent[item]
+        return item
     for edge in assertions:
         a,b=find(edge['source']),find(edge['target'])
         if a!=b:parent[max(a,b)]=min(a,b)
@@ -114,31 +118,48 @@ def reviewed_entities(data,collections,links,expected):
 
 def guard(baseline,candidate,max_case_regressions=0,max_latency_ratio=2.0):
     """Conservative per-case regression guard. Never installs or promotes a model."""
-    if type(max_case_regressions) is not int or not 0<=max_case_regressions<=1000 or type(max_latency_ratio) not in (int,float) or not math.isfinite(max_latency_ratio) or max_latency_ratio<1:
+    if type(max_case_regressions) is not int or not 0<=max_case_regressions<=1000 or not w.valid_metric(max_latency_ratio) or max_latency_ratio<1:
         raise ValueError('invalid_regression_budget')
-    for key in ('schema_version','dataset_sha256','split_sha256','task'):
-        if baseline[key]!=candidate[key]:raise ValueError('benchmark_cohort_changed')
-    if baseline['schema_version']!=1 or any(not re.fullmatch('[0-9a-f]{64}',baseline[k]) for k in ('dataset_sha256','split_sha256')):raise ValueError('invalid_benchmark_identity')
     def rows(report):
+        if (not isinstance(report,dict) or type(report.get('schema_version')) is not int or report['schema_version']!=1
+                or not isinstance(report.get('task'),str) or not report['task'].strip()
+                or any(not isinstance(report.get(k),str) or not re.fullmatch('[0-9a-f]{64}',report[k])
+                       for k in ('dataset_sha256','split_sha256'))):
+            raise ValueError('invalid_benchmark_identity')
         raw=report['per_case'];result={}
         if not isinstance(raw,list) or not 1<=len(raw)<=1000:raise ValueError('invalid_benchmark_rows')
+        require_recall=report['task'] in ('retrieval_mrr_at_3','scifact_evidence_mrr_at_10') or 'recall_at_3' in report
         for item in raw:
             key=item['id'];score=item['score'];seconds=item['seconds']
-            if not isinstance(key,str) or not key or key in result or type(score) not in (int,float) or not math.isfinite(score) or not 0<=score<=1 or type(seconds) not in (int,float) or not math.isfinite(seconds) or seconds<0:raise ValueError('invalid_benchmark_row')
+            if (not isinstance(key,str) or not key.strip() or key in result or
+                    not w.valid_metric(score,1) or not w.valid_metric(seconds)):
+                raise ValueError('invalid_benchmark_row')
             recall=item.get('recall')
-            if recall is not None and (type(recall) not in (int,float) or not math.isfinite(recall) or not 0<=recall<=1):raise ValueError('invalid_recall')
+            if (require_recall or recall is not None) and not w.valid_metric(recall,1):
+                raise ValueError('invalid_recall')
             result[key]=(score,seconds,recall)
-        return result
-    a,b=rows(baseline),rows(candidate)
+        median=statistics.median(v[1] for v in result.values())
+        derived={'mean_score':statistics.mean(v[0] for v in result.values()),'median_seconds':median}
+        if 'recall_at_3' in report:
+            derived['recall_at_3']=statistics.mean(v[2] for v in result.values())
+        if not w.valid_metric(median) or any(k in report and (not w.valid_metric(report[k]) or report[k]!=value)
+                                             for k,value in derived.items()):
+            raise ValueError('benchmark_summary_mismatch')
+        return result,median
+    a,base_latency=rows(baseline);b,latency=rows(candidate)
+    for key in ('schema_version','dataset_sha256','split_sha256','task'):
+        if baseline[key]!=candidate[key]:raise ValueError('benchmark_cohort_changed')
     if a.keys()!=b.keys():raise ValueError('benchmark_cases_changed')
     if any((a[k][2] is None)!=(b[k][2] is None) for k in a):raise ValueError('benchmark_metric_changed')
     change=statistics.mean(b[k][0]-a[k][0] for k in a)
     regressed=sum(b[k][0]<a[k][0] or (a[k][2] is not None and b[k][2]<a[k][2]) for k in a)
-    latency=statistics.median(v[1] for v in b.values());base_latency=statistics.median(v[1] for v in a.values())
+    recalls=[b[k][2]-a[k][2] for k in a if a[k][2] is not None]
+    recall_change=statistics.mean(recalls) if recalls else None
     reasons=[]
-    if change<0 or regressed>max_case_regressions:reasons.append('quality_regression')
+    if change<0 or (recall_change is not None and recall_change<0) or regressed>max_case_regressions:
+        reasons.append('quality_regression')
     if latency>max_latency_ratio*base_latency:reasons.append('latency_budget_exceeded')
-    return {'baseline_sha256':w.canonical_hash(baseline),'candidate_sha256':w.canonical_hash(candidate),'mean_change':change,
+    return {'baseline_sha256':w.canonical_hash(baseline),'candidate_sha256':w.canonical_hash(candidate),'mean_change':change,'recall_change':recall_change,
             'regressed_cases':regressed,'median_latency_seconds':latency,'baseline_median_latency_seconds':base_latency,'reasons':reasons,
             'decision':'hold' if reasons else 'eligible_for_human_review','automatic_promotion':False,
             'remediation':'review_failed_cases_and_restore_last_qualified_pin; no automated replacement' if reasons else 'compare resource cost and review before promotion'}
@@ -163,24 +184,14 @@ def frozen_json(path, expected, kind, *, include_raw=False):
     raw=w.checked_file(path,limit=1024*1024)
     if hashlib.sha256(raw).hexdigest()!=expected:
         raise ValueError(kind+'_file_digest_mismatch')
-    def unique(pairs):
-        value={}
-        for key,item in pairs:
-            if key in value:raise ValueError('duplicate_json_key')
-            value[key]=item
-        return value
-    def invalid_constant(_):raise ValueError('non_finite_json_number')
-    try:document=json.loads(raw,object_pairs_hook=unique,parse_constant=invalid_constant)
-    except UnicodeDecodeError:raise ValueError('invalid_json_evidence_encoding') from None
-    if not isinstance(document,dict):raise ValueError('object_evidence_required')
+    document=w.evidence_json(raw)
     return (document,raw) if include_raw else document
 
 
 def frozen_compare(kind, baseline, baseline_digest, candidate, candidate_digest,
                    max_case_regressions=0, max_latency_ratio=2.0):
     if (kind not in ('retrieval','evaluation') or type(max_case_regressions) is not int or
-            not 0<=max_case_regressions<=1000 or type(max_latency_ratio) not in (int,float) or
-            not math.isfinite(max_latency_ratio) or max_latency_ratio<1):
+            not 0<=max_case_regressions<=1000 or not w.valid_metric(max_latency_ratio) or max_latency_ratio<1):
         raise ValueError('invalid_frozen_comparison_request')
     a=frozen_json(baseline,baseline_digest,'benchmark');b=frozen_json(candidate,candidate_digest,'benchmark')
     if kind=='evaluation':
@@ -210,7 +221,7 @@ def project_scifact(report_path, report_digest, provider):
             not isinstance(selection,dict) or not isinstance(selection.get('corpus_ids_sha256'),str) or
             not re.fullmatch(r'[0-9a-f]{64}',selection['corpus_ids_sha256']) or
             not isinstance(selection.get('input'),str) or not 1<=len(selection['input'])<=500 or
-            selection.get('result_limit')!=10 or not isinstance(cases,list) or not 1<=len(cases)<=1000 or
+            type(selection.get('result_limit')) is not int or selection['result_limit']!=10 or not isinstance(cases,list) or not 1<=len(cases)<=1000 or
             type(selection.get('evaluated_queries')) is not int or selection['evaluated_queries']!=len(cases)):
         raise ValueError('invalid_scifact_report')
     identifiers=set();rows=[];labelled=[]
@@ -221,9 +232,30 @@ def project_scifact(report_path, report_digest, provider):
         identifiers.add(identifier)
         if not count:continue
         metrics=case[provider]['evidence'];seconds=case['seconds']['reranked_total' if provider=='reranked' else provider]
-        rows.append({'id':identifier,'score':metrics['mrr_at_10'],'recall':metrics['recall_at_10'],'seconds':seconds})
+        score=metrics['mrr_at_10'];recall=metrics['recall_at_10']
+        # k=10 permits at most ten hits. The first hit leaves room for the remaining hits.
+        if not w.valid_metric(score,1) or not w.valid_metric(recall,1) or not w.valid_metric(seconds):
+            raise ValueError('invalid_scifact_metrics')
+        hits=round(recall*count)
+        if (hits>10 or recall!=hits/count or (not hits and score!=0)
+                or (hits and score not in (1/rank for rank in range(1,12-hits)))):
+            raise ValueError('invalid_scifact_metrics')
+        rows.append({'id':identifier,'score':score,'recall':recall,'seconds':seconds})
         labelled.append({'id':identifier,'gold_evidence_count':count})
     if not rows:raise ValueError('scifact_evidence_labels_required')
+    if 'citation_query_ids_sha256' in selection and selection['citation_query_ids_sha256']!=w.canonical_hash(sorted(identifiers)):
+        raise ValueError('scifact_query_set_mismatch')
+    if 'aggregate' in report:
+        aggregate=report['aggregate']
+        counts={'queries':len(cases),'queries_with_annotated_evidence_in_sample':len(rows)}
+        if (not isinstance(aggregate,dict) or not isinstance(aggregate.get(provider),dict)
+                or not isinstance(aggregate[provider].get('evidence'),dict)):
+            raise ValueError('scifact_summary_mismatch')
+        summary=aggregate[provider]['evidence']
+        if (any(type(aggregate.get(key)) is not int or aggregate[key]!=value for key,value in counts.items())
+                or any(not w.valid_metric(summary.get(key),1) or summary[key]!=statistics.mean(row[field] for row in rows)
+                       for key,field in (('mrr_at_10','score'),('recall_at_10','recall')))):
+            raise ValueError('scifact_summary_mismatch')
     dataset=w.canonical_hash({'beir_sha256':report['beir_sha256'],'original_sha256':report['original_sha256'],
         'corpus_ids_sha256':selection['corpus_ids_sha256'],'input':selection['input'],'result_limit':10})
     split=w.canonical_hash({'annotated_evidence_cases':sorted(labelled,key=lambda row:row['id'])})
@@ -278,10 +310,13 @@ def collect_telemetry(data, *, maintenance=False, motion_receipts=(), forge_plan
         events.append(telemetry_event('workbench','maintenance.summary',summary))
     if motion_receipts:
         motion=w.module_owner('motion')
+        def fingerprint(source):
+            keys=('event_count','observation_count','tasks','global_active_seconds','snapshot_at','censored_cases')
+            return w.canonical_hash({key:source[key] for key in keys if key in source})
         for path in motion_receipts:
             _,_,report,effective,digest=w.verified_motion(data,path)
             observations,_=motion.prepare(effective);computed=motion.analyse(observations,effective.get('snapshot_at'))
-            if any(computed[key]!=report.get(key) for key in ('event_count','observation_count','tasks','global_active_seconds')):
+            if fingerprint(computed)!=fingerprint(report):
                 raise ValueError('motion_report_metrics_disagree')
             summary={'evidence_sha256':digest,'events':computed['event_count'],'observations':computed['observation_count'],
                      'tasks':len(computed['tasks']),'censored_cases':len(computed.get('censored_cases',[])),
@@ -295,7 +330,7 @@ def collect_telemetry(data, *, maintenance=False, motion_receipts=(), forge_plan
                      'execution_attempted':receipt['execution_attempted'],'elapsed_seconds':receipt.get('elapsed_seconds'),
                      'postcondition':destination['postcondition'] if destination else None}
             events.append(telemetry_event('forge','forge.outcome',summary))
-    if benchmark_kind:
+    if benchmark_kind is not None:
         report=frozen_json(benchmark_report,benchmark_digest,'benchmark')
         if benchmark_kind=='retrieval':
             checked=w.benchmark_compare_reports(report,report)
@@ -331,18 +366,21 @@ def validate_telemetry(document):
             document['telemetry_id']!=w.canonical_hash({k:v for k,v in document.items() if k!='telemetry_id'}) or
             not isinstance(document['events'],list) or not 1<=len(document['events'])<=33):
         raise ValueError('invalid_telemetry_document')
-    seen=set()
+    limits={'org.aegis.motion.summary.v1':10,'org.aegis.forge.outcome.v1':20}
+    seen={}
     for event in document['events']:
         if (not isinstance(event,dict) or set(event)!={'specversion','source','type','data','id'} or
-                event['specversion']!='1.0' or event['type'] not in types or event['source']!=types[event['type']] or
+                event['specversion']!='1.0' or not isinstance(event['type'],str) or event['type'] not in types or event['source']!=types[event['type']] or
                 not isinstance(event['data'],dict) or
-                event['id']!=w.canonical_hash({k:v for k,v in event.items() if k!='id'}) or event['id'] in seen):
+                event['id']!=w.canonical_hash({k:v for k,v in event.items() if k!='id'})):
             raise ValueError('invalid_telemetry_event')
-        seen.add(event['id'])
         summary=event['data']
+        selected=seen.setdefault(event['type'],set())
         if (not isinstance(summary.get('evidence_sha256'),str) or
-                not re.fullmatch(r'[0-9a-f]{64}',summary['evidence_sha256'])):
+                not re.fullmatch(r'[0-9a-f]{64}',summary['evidence_sha256']) or
+                summary['evidence_sha256'] in selected or len(selected)>=limits.get(event['type'],1)):
             raise ValueError('invalid_telemetry_evidence')
+        selected.add(summary['evidence_sha256'])
         if event['type']=='org.aegis.maintenance.summary.v1':
             names={'evidence_sha256','suite_ok','knowledge_checked','knowledge_unhealthy','knowledge_index_inconsistent',
                    'motion_checked','motion_unhealthy','forge_ledger_ok','forge_review_required'}
@@ -352,6 +390,8 @@ def validate_telemetry(document):
                         ('knowledge_checked','knowledge_unhealthy','knowledge_index_inconsistent','motion_checked','motion_unhealthy')) or
                     (summary['forge_review_required'] is not None and
                      (type(summary['forge_review_required']) is not int or not 0<=summary['forge_review_required']<=1000000)) or
+                    summary['suite_ok']!=(summary['forge_ledger_ok'] is not None) or
+                    (not summary['suite_ok'] and (summary['knowledge_checked'] or summary['motion_checked'])) or
                     (summary['forge_ledger_ok'] is True)!=(summary['forge_review_required'] is not None) or
                     summary['knowledge_unhealthy']>summary['knowledge_checked'] or
                     summary['knowledge_index_inconsistent']>summary['knowledge_checked'] or
@@ -366,26 +406,31 @@ def validate_telemetry(document):
                 raise ValueError('invalid_archive_telemetry')
         elif event['type']=='org.aegis.forge.outcome.v1':
             if (set(summary)!={'evidence_sha256','status','execution_attempted','elapsed_seconds','postcondition'} or
-                    summary['status'] not in {'succeeded','failed','timed_out','launch_failed','changed_before_execution',
-                                              'running_or_interrupted','unverified_effect'} or
-                    type(summary['execution_attempted']) is not bool or
-                    (summary['elapsed_seconds'] is not None and
-                     (type(summary['elapsed_seconds']) not in (int,float) or not math.isfinite(summary['elapsed_seconds']) or summary['elapsed_seconds']<0)) or
-                    summary['postcondition'] not in ('matched','mismatched','unknown',None)):
+                    summary['status'] not in ('succeeded','failed','timed_out','launch_failed','changed_before_execution',
+                                              'running_or_interrupted','unverified_effect') or
+                    summary['execution_attempted'] is not (summary['status'] in ('succeeded','failed','timed_out','launch_failed','unverified_effect')) or
+                    (summary['elapsed_seconds'] is not None and not w.valid_metric(summary['elapsed_seconds'])) or
+                    summary['postcondition'] not in ('matched','mismatched','unknown',None) or
+                    (not summary['execution_attempted'] and
+                     (summary['elapsed_seconds'] is not None or summary['postcondition'] not in (None,'unknown'))) or
+                    (summary['status']=='succeeded' and summary['postcondition'] not in (None,'matched')) or
+                    (summary['status']=='unverified_effect' and summary['postcondition'] not in ('unknown','mismatched'))):
                 raise ValueError('invalid_forge_telemetry')
         elif event['type']=='org.aegis.motion.summary.v1':
             if (set(summary)!={'evidence_sha256','events','observations','tasks','censored_cases','global_active_seconds'} or
                     any(type(summary[k]) is not int or not 0<=summary[k]<=1000000 for k in ('events','observations','tasks','censored_cases')) or
-                    type(summary['global_active_seconds']) not in (int,float) or not math.isfinite(summary['global_active_seconds']) or
-                    summary['global_active_seconds']<0):
+                    not 1<=summary['events']<=10000 or summary['tasks']>1000 or
+                    summary['tasks']+summary['observations']>summary['events'] or summary['censored_cases']>summary['tasks'] or
+                    not w.valid_metric(summary['global_active_seconds']) or
+                    (summary['global_active_seconds'] and not (summary['tasks'] and summary['observations']))):
                 raise ValueError('invalid_motion_telemetry')
         else:
             if (set(summary)!={'evidence_sha256','kind','cases','mean_score','mean_recall','median_seconds'} or
                     summary['kind'] not in ('retrieval','evaluation') or type(summary['cases']) is not int or not 1<=summary['cases']<=1000 or
-                    type(summary['mean_score']) not in (int,float) or not math.isfinite(summary['mean_score']) or not 0<=summary['mean_score']<=1 or
-                    (summary['mean_recall'] is not None and (type(summary['mean_recall']) not in (int,float) or
-                     not math.isfinite(summary['mean_recall']) or not 0<=summary['mean_recall']<=1)) or
-                    type(summary['median_seconds']) not in (int,float) or not math.isfinite(summary['median_seconds']) or summary['median_seconds']<0):
+                    (summary['kind']=='retrieval' and (summary['cases']>100 or summary['mean_recall'] is None)) or
+                    not w.valid_metric(summary['mean_score'],1) or
+                    (summary['mean_recall'] is not None and not w.valid_metric(summary['mean_recall'],1)) or
+                    not w.valid_metric(summary['median_seconds'])):
                 raise ValueError('invalid_benchmark_telemetry')
     return document
 
@@ -405,7 +450,6 @@ def repair_proposals(telemetry_file=None, telemetry_digest=None, *, kind=None, b
         raise ValueError('verified_workbench_revision_required')
     proposals=[];evidence=[]
     def add(code,owner,action,criterion,reference):
-        if any(item['kind']==code for item in proposals):return
         proposals.append({'kind':code,'owner':owner,'review_action':action,'acceptance':criterion,
                           'evidence_sha256':reference,'max_repairs':1,
                           'competing_explanations':['source_or_provider_state','measurement_or_environment_variation'],
@@ -439,6 +483,8 @@ def repair_proposals(telemetry_file=None, telemetry_digest=None, *, kind=None, b
             add('benchmark_regression','archive_knowledge' if kind=='retrieval' else 'workbench',
                 'review_regressed_frozen_cases_and_qualified_baseline','same_frozen_cohort_meets_reviewed_quality_and_latency_budgets',
                 w.canonical_hash(comparison))
+    if w.verify()!=suite or (suite['mode']=='monorepo_trees' and w.git('rev-parse','HEAD')!=revision):
+        raise ValueError('proposal_source_changed')
     body={'schema_version':1,'workbench_revision':revision,'module_revisions':suite['revisions'],
           'evidence':evidence,'proposals':proposals,'comparison':comparison,
           'selection':'review_one_proposal_at_a_time','execution_authorized':False,'automatic_promotion':False,
@@ -452,7 +498,7 @@ def review_queue(data,paths):
     if len(paths)>20:raise ValueError('review_queue_limit')
     f=w.module_owner('forge');result=[]
     for path in paths:
-        content=w.checked_file(path,limit=1024*1024);doc=json.loads(content)
+        content=w.checked_file(path,limit=1024*1024);doc=json.loads(content,object_pairs_hook=f.unique_pairs)
         if 'steps' in doc:
             if doc!=f.make_workflow(doc['steps']):raise ValueError('workflow_changed')
             plans=doc['steps'];identity=doc['workflow_id']
@@ -460,11 +506,11 @@ def review_queue(data,paths):
             f.validate_plan(doc);plans=[doc];identity=doc['plan_id']
         steps=[]
         for p in plans:
-            prior=f.lookup_receipt(p['plan_id'],data)
+            prior=f.plan_receipt(p,data)
             if prior:status=prior['status']
             else:
                 try:
-                    f.validate_bindings(p);f.validate_recovery_reference(p,data);f.check_destination_holds(p,data)
+                    f.preflight_plan(p,data)
                     status='ready_for_review'
                 except (ValueError,OSError):status='stale_or_unavailable'
             steps.append({'plan_id':p['plan_id'],'status':status,'executable':Path(p['argv'][0]).name,'input_count':len(p['inputs'])})

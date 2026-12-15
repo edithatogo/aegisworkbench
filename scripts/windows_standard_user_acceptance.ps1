@@ -51,7 +51,7 @@ if ($Child) {
             $env:APPDATA = Join-Path $scratch 'app-data'
             New-Item -ItemType Directory -Path $env:LOCALAPPDATA, $env:APPDATA | Out-Null
             $preflight = & $env:AEGIS_PYTHON -I -B scripts/standard_user_preflight.py --token-only | ConvertFrom-Json
-            if ($LASTEXITCODE -ne 0 -or $preflight.platform -ne 'Windows' -or $preflight.python -ne '3.15.2' -or
+            if ($LASTEXITCODE -ne 0 -or $preflight.platform -ne 'Windows' -or $preflight.python -ne '3.15.3' -or
                 $preflight.identity_sid -ne $Sid -or $preflight.windows_standard_user -ne 'candidate_non_admin' -or
                 $preflight.medium_integrity -ne $true -or $preflight.admin_membership -ne $false -or
                 $preflight.elevated_admin -ne $false -or $configuration.revision -ne $Revision) {
@@ -98,7 +98,7 @@ if ($Child) {
         }
         $preflight = & $env:AEGIS_PYTHON -I -B scripts/standard_user_preflight.py | ConvertFrom-Json
         if ($LASTEXITCODE -ne 0 -or $preflight.platform -ne 'Windows' -or
-            $preflight.python -ne '3.15.2' -or $preflight.windows_standard_user -ne 'candidate_non_admin' -or
+            $preflight.python -ne '3.15.3' -or $preflight.windows_standard_user -ne 'candidate_non_admin' -or
             $preflight.admin_membership -ne $false -or $preflight.elevated_admin -ne $false -or
             -not $preflight.application.ok -or $preflight.application.revisions.workbench -ne $Revision) {
             throw 'Standard-user token, runtime or source verification failed'

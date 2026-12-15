@@ -80,6 +80,11 @@ class DictationDistribution(unittest.TestCase):
         self.assertEqual(existing.call_count, 1)
         return destination, result
 
+    def test_builder_rejects_previous_patch_before_reading_inputs(self):
+        with patch.object(builder.sys, 'version_info', (3, 15, 2)):
+            with self.assertRaisesRegex(ValueError, 'python_3_15_3_required'):
+                builder.build_package('windows-amd64', None, None, None, None, None)
+
     def test_profile_excludes_suite_and_reuses_existing_runtime_builder(self):
         package, result = self.build()
         self.assertTrue(result['ok'])

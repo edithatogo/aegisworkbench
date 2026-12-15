@@ -61,6 +61,8 @@ def prepare(document):
         raise ValueError("unsupported document contract")
     if "snapshot_at" in document:
         instant(document["snapshot_at"])
+    if not isinstance(document.get("provenance", {}), dict):
+        raise ValueError("provenance must be an object")
     events = document.get("events")
     late = document.get("late_observations", [])
     if not isinstance(events, list) or not events or not isinstance(late, list) or len(events)+len(late) > 10000:
@@ -81,7 +83,7 @@ def prepare(document):
             raise ValueError("correction requires target, replacement, reviewer and reason")
         target = edit["event_id"]
         token(edit["reviewer"])
-        if target not in positions or target in corrected or not isinstance(edit["reason"], str) or not 1 <= len(edit["reason"]) <= 256:
+        if target not in positions or target in corrected or not isinstance(edit["reason"], str) or not edit["reason"].strip() or len(edit["reason"]) > 256:
             raise ValueError("invalid or repeated correction")
         replacement = edit["replacement"]
         if replacement is not None and (not isinstance(replacement, dict) or replacement.get("id") != target):
@@ -180,7 +182,7 @@ def analyse(events, snapshot_at=None):
             t["state"] = "paused"
         else:
             t.update(state="complete", end=at)
-            completed[e["case"]].append(e["label"])
+            completed[e["case"]].append((at, e["label"]))
     censored_cases = set()
     for t in tasks.values():
         if t["state"] == "complete":
@@ -226,10 +228,16 @@ def analyse(events, snapshot_at=None):
             rows[-1].update(status="complete" if t["state"] == "complete" else "right_censored")
             if t["state"] != "complete":
                 rows[-1]["state_at_cutoff"] = t["state"]
-    variants = Counter(tuple(v) for case, v in completed.items() if case not in censored_cases)
+    tied = {case for case, rows_in_case in completed.items()
+            if len({at for at, _ in rows_in_case}) != len(rows_in_case)}
+    variants = Counter(tuple(label for _, label in trace) for case, trace in completed.items()
+                       if case not in censored_cases and case not in tied)
     hypotheses = [{"task": r["task"], "hypothesis": "Investigate recorded waiting; its cause is unestablished", "basis": "observational", "causal_proof": False, "event_ids": r["waiting_event_ids"]} for r in rows if r["waiting_seconds"] > 0]
     report = {"schema_version": SCHEMA, "event_count": len(events), "observation_count": sum(e["kind"] == "observation" for e in events), "tasks": rows, "global_active_seconds": sum(seconds(v) for v in global_active.values()), "variants": [{"activities": list(k), "cases": v} for k, v in sorted(variants.items())], "handoffs": handoffs, "hypotheses": hypotheses, "scope": "Descriptive explicit observations; focus is not task activity. Per-task overlaps are not additive; global active time is unioned per actor. No causal inference."}
 
+    if tied:
+        report["tied_completion_cases"] = sorted(tied)
+        report["scope"] += " Cases with simultaneous completions are excluded from ordered variants."
     if steps:
         report["steps"] = steps
     if cutoff is not None:
@@ -330,6 +338,10 @@ def exports(events):
     return ocel, ET.tostring(log, encoding="utf-8", xml_declaration=True)
 
 
+def activitywatch_case(bucket):
+    return "aw:" + digest(str(bucket).encode())[:20]
+
+
 def activitywatch(document, actor, provider_version):
     token(actor)
     token(provider_version)
@@ -345,7 +357,7 @@ def activitywatch(document, actor, provider_version):
         typ = bucket.get("type")
         if typ not in {"currentwindow", "afkstatus"}:
             raise ValueError("only currentwindow/afkstatus ActivityWatch buckets are supported")
-        case = "aw:" + digest(str(bid).encode())[:20]
+        case = activitywatch_case(bid)
         for index, event in enumerate(bucket.get("events", [])):
             if not isinstance(event, dict) or not isinstance(event.get("timestamp"), str):
                 raise ValueError("ActivityWatch event requires an object with a timestamp string")

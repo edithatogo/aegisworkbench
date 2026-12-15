@@ -27,7 +27,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
-          python-version: '3.15.2'
+          python-version: '3.15.3'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: edithatogo/dapane
@@ -77,7 +77,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
-          python-version: '3.15.2'
+          python-version: '3.15.3'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: edithatogo/kairos
@@ -136,15 +136,15 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
-          python-version: '3.15.2'
+          python-version: '3.15.3'
       - name: Acquire exact existing licensed model pins
         working-directory: modules/aegisarchive
         run: |
           set -euo pipefail
           echo '2b0dcf7d3148e710a7661a929441d2e563ced671187917d02a49dc3d5beb51b1  portable/model-lock.json' | sha256sum --check
           echo '6567c65a1afe9348a6a090c66171652f3f32516667ad388c3c470c50f6d8a03d  portable/gguf_embeddings.py' | sha256sum --check
-          echo '12b86342ea0d198a58abe1a03f28193d4f8dcdb02ae8a388723b0241faeb0ea2  portable/intelligence.py' | sha256sum --check
-          echo '28928f29779be6408ce320ee1f2e267076a6d3894c72eb43a3d54e03011e3c2e  portable/local_assets.py' | sha256sum --check
+          echo '2181bfb33cc27d6d0f38f83739660dd27cf827e9a779a8fb80bec63ef16cf03c  portable/intelligence.py' | sha256sum --check
+          echo '3836c21b5d4f8550711b0e38634da71830fdeb7a30068dc994ea5d9f0a140af5  portable/local_assets.py' | sha256sum --check
           python portable/provision_models.py --output "$RUNNER_TEMP/workbench-models/weights" --roles embeddings scout --attempts 2
           python portable/provision_models.py --output "$RUNNER_TEMP/workbench-models/weights" --roles embeddings scout --audit
       - name: Execute native adapters on frozen fictional cases

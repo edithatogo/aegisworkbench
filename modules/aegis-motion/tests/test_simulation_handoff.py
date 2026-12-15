@@ -42,6 +42,11 @@ class SimulationHandoff(unittest.TestCase):
         self.assertEqual(json.loads((self.root/'motion'/'handoff'/'kairos-handoff.json').read_bytes()),result)
         self.assertEqual(json.loads(command.stdout)['status'],'complete')
 
+    def test_a_blank_assumption_is_not_a_review(self):
+        self.selection['assumptions']=['  '];self.write_selection()
+        with self.assertRaisesRegex(ValueError,'explicit model assumptions'):
+            motion.kairos_handoff(self.root,'study',self.revision,self.path,self.sha)
+
     def test_changed_inputs_and_unselected_ids_are_rejected(self):
         with self.assertRaises(ValueError): motion.kairos_handoff(self.root,'study','0'*64,self.path,self.sha)
         with self.assertRaises(ValueError): motion.kairos_handoff(self.root,'study',self.revision,self.path,'0'*64)

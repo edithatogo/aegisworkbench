@@ -1,0 +1,368 @@
+{
+  "schema_version": 1,
+  "status": "initial_attempt_partial",
+  "repository": "edithatogo/aegisworkbench",
+  "source_revision": "68eeb62985a0fa2f35613f5f03e0502dfd1c72cd",
+  "source_tree": "6099a8253c34671e8b9e892e80805f30976df17e",
+  "manual_run": {
+    "id": 49485778291,
+    "attempt": 1,
+    "event": "workflow_dispatch",
+    "workflow": ".github/workflows/dictation-qualification.yml",
+    "windows_standard_user_requested": true,
+    "diagnostic_evaluation_requested": true,
+    "all_jobs_successful": false
+  },
+  "jobs": [
+    {
+      "id": 152340022661,
+      "name": "dictation (ubuntu-latest)",
+      "conclusion": "success",
+      "ordinary_qualification": "passed",
+      "target": "linux-x86_64",
+      "artifact": {
+        "id": 16853053495,
+        "bytes": 10746,
+        "sha256": "0e13ae58015475ec630297f28ddf7627678be6f3e8afb7735ede06cbbdfc7576",
+        "retained_zip": "matrix/linux/artifact.zip"
+      },
+      "evidence": [
+        "linux_qualification",
+        "linux_reproducibility",
+        "matrix_review"
+      ]
+    },
+    {
+      "id": 152340022710,
+      "name": "dictation (macos-latest)",
+      "conclusion": "success",
+      "ordinary_qualification": "passed",
+      "target": "macos-arm64",
+      "artifact": {
+        "id": 16853452488,
+        "bytes": 8206,
+        "sha256": "6d8a8401aac35fc66e12f293722c1257a18affaefd8429dbd25845ef793a7336",
+        "retained_zip": "matrix/macos/artifact.zip"
+      },
+      "evidence": [
+        "macos_qualification",
+        "macos_reproducibility",
+        "matrix_review"
+      ]
+    },
+    {
+      "id": 152340022636,
+      "name": "dictation (windows-latest)",
+      "conclusion": "failure",
+      "ordinary_qualification": "passed",
+      "standard_user_qualification": "failed",
+      "target": "windows-amd64",
+      "artifact": {
+        "id": 16853148074,
+        "bytes": 10442,
+        "sha256": "da1094509589db158ef423a7e95f01c56dd68d1b679001f4a44a34dd3d3cf24c",
+        "retained_zip": "windows/artifact-16853148074.zip"
+      },
+      "evidence": [
+        "windows_ordinary_qualification",
+        "windows_reproducibility",
+        "windows_standard_user_summary",
+        "windows_standard_user_details",
+        "windows_standard_user_failure",
+        "windows_review"
+      ]
+    },
+    {
+      "id": 152340022408,
+      "name": "diagnostic-evaluation",
+      "conclusion": "success",
+      "measurement_status": "completed",
+      "artifact": {
+        "id": 16853278522,
+        "bytes": 2314283,
+        "sha256": "64a9123084a18a0d3a652ad63def2b04a09cbd09f01802a5713327b37602fa4f",
+        "retained_zip": "evaluation/dictation-diagnostic-68eeb-16853278522.zip"
+      },
+      "evidence": [
+        "evaluation_review",
+        "evaluation_job"
+      ]
+    }
+  ],
+  "ordinary_matrix": {
+    "platforms_passed": [
+      "linux-x86_64",
+      "macos-arm64",
+      "windows-amd64"
+    ],
+    "scope": "hosted_public_fixture_and_synthetic_browser_capture",
+    "source_bound_native_transcription": true,
+    "all_eight_browser_checks_each": true,
+    "repeat_assembly_identical_each": true,
+    "package_inventory_unchanged_each": true,
+    "qualification_scratch_removed_each": true,
+    "fixture_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+    "model_sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
+    "transcription_seconds": {
+      "linux-x86_64": 1.652,
+      "macos-arm64": 2.287,
+      "windows-amd64": 6.074
+    },
+    "linux_launch_probe": {
+      "original_long_temp_path": "failed",
+      "reason": "browser_temporary_path_too_long",
+      "existing_short_private_temp_strategy": "passed",
+      "private_temp_removed": true
+    }
+  },
+  "windows_standard_user": {
+    "status": "failed",
+    "failure_stage": "windows_acl_observation",
+    "parent_failure_stage": "standard_user_child",
+    "child_failure_stage": "qualification",
+    "observed_checks": {
+      "standard_non_admin_medium_integrity_token": true,
+      "archive_extraction_and_relocation": true,
+      "bundled_runtime": true,
+      "native_declared_imports_observed": true,
+      "native_launcher_source_bound_unreviewed_transcription": true
+    },
+    "transcription_seconds": 6.225,
+    "private_dacl_assessment_in_original_attempt": false,
+    "browser_workflow": "not_reached",
+    "post_execution_inventory_check": "not_reached",
+    "cleanup": "passed",
+    "temporary_account_profile_and_stage_cleanup": "reported_passed",
+    "cause": "qualifier_did_not_recognize_owner_rights_for_verified_current_owner",
+    "cause_evidence": "windows_review",
+    "descriptor_hash_reconstructions_matching": 3,
+    "original_attempt_reclassified": false,
+    "declared_native_imports": [
+      "advapi32.dll",
+      "kernel32.dll"
+    ],
+    "dependency_observation_scope": "msvc_dumpbin_declared_import_names_only",
+    "clean_windows_dependency_closure": "not_established"
+  },
+  "diagnostic": {
+    "status": "completed_measurements",
+    "plan_sha256": "62f868062ddbb784cef4645f0910583dc26cfa79dc85dd4e6a18576181932e48",
+    "scorer_sha256": "0c88fe663157b552e19e677b1e106e0586ec89f128a9da27f507479863d4be22",
+    "dataset": "modulate/synthetic-medical-dictation",
+    "dataset_revision": "0afca5e072c2e9d22d1a2f0e7993f3040d0ee7b4",
+    "cohort_ids": [
+      "n004-clean",
+      "n009-clean"
+    ],
+    "excluded_all_variants_of": [
+      "n003",
+      "n007"
+    ],
+    "cohort_audio_seconds": 90.425,
+    "publisher_term_labels": 40,
+    "expected_attempts": 4,
+    "completed_attempts": 4,
+    "provider_failures": 0,
+    "options": {
+      "language": "en",
+      "threads": 2,
+      "timestamps": "segment",
+      "timeout_seconds": 600,
+      "retries": 0,
+      "prompts": false,
+      "spoken_punctuation_formatting": false
+    },
+    "models": [
+      {
+        "preset": "reference-tiny-en",
+        "model_sha256": "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa",
+        "manifest_sha256": "ac24feaa7f8261e9edf514d228b71c2085379ff39bb16a753166ee7b6ec4ca27",
+        "matched_terms": 28,
+        "total_terms": 40,
+        "term_recall_percent": 70.0,
+        "failed_recordings": 0,
+        "inference_seconds": 2.9358229360000223,
+        "cases": [
+          {
+            "id": "n004-clean",
+            "matched": 14,
+            "terms": 20,
+            "seconds": 1.4437635880000244
+          },
+          {
+            "id": "n009-clean",
+            "matched": 14,
+            "terms": 20,
+            "seconds": 1.492059347999998
+          }
+        ]
+      },
+      {
+        "preset": "whisper-turbo-q8",
+        "model_sha256": "257aa7ec9121c22c167d5e2c49e3e76b4ba0e6e27ebc13074eba0a80f8190220",
+        "manifest_sha256": "6bb621dde001c74dc032f2022f803ede1b0e520ed0db84772d0bfabb899fa844",
+        "matched_terms": 37,
+        "total_terms": 40,
+        "term_recall_percent": 92.5,
+        "failed_recordings": 0,
+        "inference_seconds": 71.52654871300001,
+        "cases": [
+          {
+            "id": "n004-clean",
+            "matched": 18,
+            "terms": 20,
+            "seconds": 35.736874848000014
+          },
+          {
+            "id": "n009-clean",
+            "matched": 19,
+            "terms": 20,
+            "seconds": 35.789673865
+          }
+        ]
+      }
+    ],
+    "gains_against_tiny": 9,
+    "flips_against_tiny": 0,
+    "hosted_contract_tests": {
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 0.181
+    },
+    "clinical_acceptance": false,
+    "audible_reference_adjudication": "not_established",
+    "wer": "not_computed",
+    "confidence_interval": "not_computed",
+    "accuracy_threshold": null,
+    "metric_limitations": [
+      "Term presence can award a match from a later correct occurrence despite an earlier incorrect occurrence.",
+      "Raw text review is necessary; term recall does not measure every insertion, omission, negation or drug-dose association.",
+      "Two clean dental script families using American TTS voices are not representative clinical documentation evidence.",
+      "Hosted two-thread batch timing does not qualify end-user device performance or streaming latency."
+    ]
+  },
+  "pr_windows_module_failure": {
+    "run_id": 49485573217,
+    "job_id": 152339327388,
+    "conclusion": "failure",
+    "failed_step": "Cross-module acceptance",
+    "tests_run": 145,
+    "failures": 2,
+    "errors": 3,
+    "skipped": 3,
+    "test_command_seconds": 134.287,
+    "affected_evaluator_cases": 5,
+    "observed_error_classes": [
+      "plan_digest_mismatch",
+      "inventory_size_mismatch"
+    ],
+    "supported_cause": "Windows_style_Git_CRLF_conversion_changes_frozen_byte_pins",
+    "affected_file_count": 4,
+    "byte_experiment": "four_original_hashes_restored_by_scoped_LF_checkout_attributes",
+    "original_files_and_expected_hashes_changed": false,
+    "proposed_correction": "four_anchored_text_eol_lf_attributes",
+    "focused_local_regression": {
+      "platform": "Linux",
+      "tests": 18,
+      "status": "passed",
+      "native_asr": "not_run"
+    },
+    "hosted_correction_verification": "pending",
+    "original_attempt_reclassified": false,
+    "limitation": "Actual runner autocrlf setting and affected file hashes were not printed; the independent external checkout experiment reproduces the mismatch and restoration.",
+    "evidence": [
+      "module_windows_diagnosis",
+      "module_windows_checkout",
+      "module_windows_fixed_checkout"
+    ]
+  },
+  "G2": {
+    "status": "open",
+    "final_success": false,
+    "managed_device_policy": "not_evaluated",
+    "physical_microphone": "not_evaluated",
+    "representative_documentation_accuracy": "not_established",
+    "independent_audible_reference_adjudication": "not_established",
+    "clinical_acceptance": false,
+    "remaining_hosted_validation": [
+      "Windows_standard_user_correction",
+      "Windows_module_byte_checkout_correction",
+      "final_source_bound_privacy_and_reception"
+    ]
+  },
+  "scope_limits": [
+    "Public software fixtures and fictional recordings only.",
+    "Repeat assembly uses the same prepared inputs; native compilation reproducibility is not established.",
+    "Browser cookie/localStorage observations do not establish browser-internal memory-only handling or secure erasure.",
+    "Native/model bytes were checked on the hosted runner but excluded from the retained diagnostic ZIP; local review verifies bound receipts, not another binary rehash."
+  ],
+  "retained_evidence_base": "dictation-t6-actions-68eeb",
+  "evidence": {
+    "matrix_review": {
+      "path": "matrix/verification-index.json",
+      "sha256": "861135c58ab993a05ddada0b6db5f932bd25b67291701d389ac1fc02bca535ae"
+    },
+    "linux_qualification": {
+      "path": "matrix/linux/qualification.json",
+      "sha256": "fa9642a1b3082de4c1fd75627effa21a3f33c1b33ca4c3c8ca588b99c79141bb"
+    },
+    "linux_reproducibility": {
+      "path": "matrix/linux/reproducibility.json",
+      "sha256": "42a6b697b156cf4358ead9813f75a57a5a077508886d89c7793e079111ff1d51"
+    },
+    "macos_qualification": {
+      "path": "matrix/macos/qualification.json",
+      "sha256": "4c06ff3731338aedb461b8cd0ac0dde4327652212dcd6b318c2f4ee4be5459f5"
+    },
+    "macos_reproducibility": {
+      "path": "matrix/macos/reproducibility.json",
+      "sha256": "41e94afc32be331700769ec5295f3e90cfd63d83f50020adff2acf5e0a0d259e"
+    },
+    "windows_ordinary_qualification": {
+      "path": "windows/ordinary-qualification.json",
+      "sha256": "97afcdf28751b1e74541b1323aa969e743605543eaf0fadc6e24a2b7a3de5ac4"
+    },
+    "windows_reproducibility": {
+      "path": "windows/ordinary-reproducibility.json",
+      "sha256": "ee2716bced74f3ff95f1ebbf6b25dcb687347a048e743c0a5566f91b3a83273a"
+    },
+    "windows_standard_user_summary": {
+      "path": "windows/aegis-dictation-windows-standard-user.json",
+      "sha256": "4a6b3db3d0ddf9922c82a403f057efd7d43364cd3449a0a044cd85247d6219e1"
+    },
+    "windows_standard_user_details": {
+      "path": "windows/aegis-dictation-windows-qualification.json",
+      "sha256": "d828077e7f5d2d997c2b5652fff2489ed9011f26082f1dbead9abf0768049c90"
+    },
+    "windows_standard_user_failure": {
+      "path": "windows/aegis-dictation-windows-standard-user-failure.json",
+      "sha256": "1401b65169965095c6bd648f475eea1c756e446704a362d70c96cb2f06a2e207"
+    },
+    "evaluation_review": {
+      "path": "evaluation/evaluation-verification.json",
+      "sha256": "1660aacb9d153e3e00797fc0b91285eccdda5da806d440dfdfbd5101af64ee94"
+    },
+    "evaluation_job": {
+      "path": "evaluation/job-metadata-final.json",
+      "sha256": "c2d7bcfb08ffeb827859d1c8b8b26cae299b727a82971737af32d87acf4e89bc"
+    },
+    "module_windows_diagnosis": {
+      "path": "module-windows/diagnostic-index.json",
+      "sha256": "48002ab0f8186e33d82f013034a70e9831d91ee70d0a6cbec8a04d0fc44c6c82"
+    },
+    "module_windows_checkout": {
+      "path": "module-windows/byte-checkout-diagnosis.json",
+      "sha256": "19748beac93a2c8963f271c238b669cd98b1ab385d6fcf695170d7f78d9f53ab"
+    },
+    "module_windows_fixed_checkout": {
+      "path": "module-windows/fixed-checkout-verification.json",
+      "sha256": "ef0763758ed054266a343eac0fd0f13c5131c82ae553e0ae9a5aa4a4942fc7c3"
+    },
+    "windows_review": {
+      "path": "windows/verification-index.json",
+      "sha256": "724fd1cda45342d63ce92d04b9d6cda79a1ec3e7708e32fd45036aa399ffcca5"
+    }
+  }
+}

@@ -255,7 +255,7 @@ track, so the root needed its own index, context and registry.
 The [root index](./index.md) now opens both the Workbench planning records and
 the existing module entry points. On repo-local CPython 3.15.2, the installed
 setup probe reported all five setup artifacts and no remaining setup step.
-The status read followed the registry to the [accessibility plan](./tracks/accessibility_statement_20261129/plan.md)
+The status read followed the registry to the [accessibility plan](./archive/accessibility_statement_20261129/plan.md)
 and found one pending acceptance task. The Workbench and Archive index links
 resolved. The Archive issue form parsed with its existing field IDs and labels,
 and its backlog, contract and sample track paths resolved.
@@ -267,7 +267,7 @@ previous root layout while retaining the synced module trees.
 ## Archive terminal parity — 8 December 2026
 
 The requested console actions use the existing crawler, station and WARC
-reader. The [action map](../modules/aegisarchive/conductor/tracks/archive_console_parity_20261208/action-map.md)
+reader. The [action map](../modules/aegisarchive/conductor/archive/archive_console_parity_20261208/action-map.md)
 records the terminal commands, synthetic evidence and remaining boundaries.
 The broader consolidation track retains its own original map and scope.
 
@@ -284,8 +284,9 @@ passed. The acceptance log SHA-256 is
 `d859e8da3c859dcbe82cc90a42a47d83b5a2d8570235b96301b303559d642ecd`.
 The completion commit adds Conductor records only. Target-device, browser
 accessibility and hosted acceptance are not established by these local tests.
-The source-layout adapter requires Node and is not in the standalone Python
-wheel. The rollback base is `4fa24ea87fecb3e65379207f864ff02bd06bbafd`.
+At that checkpoint the adapter required Node and the full source layout.
+The [installed console](../modules/aegisarchive/docs/CLI.md#installed-wheel)
+is now included in the locally tested wheel with Node supplied separately. The rollback base is `4fa24ea87fecb3e65379207f864ff02bd06bbafd`.
 
 ### Documentation catalogue and review
 
@@ -296,8 +297,8 @@ is the maintained repository; the exact saved editions are identified by SHA-256
 
 | Document | SHA-256 |
 | --- | --- |
-| [Archive CLI guide](../modules/aegisarchive/docs/CLI.md) | `d84a02cff8f91d39b4a5734c079c4b9b7b23b8809f090aa0c6b6a2e623e2a477` |
-| [Console action map](../modules/aegisarchive/conductor/tracks/archive_console_parity_20261208/action-map.md) | `c45c74811b63306503b59b122c1361e48cc2ed67f02b8b7c5fbcbbac764e7a5d` |
+| [Archive CLI guide](https://github.com/edithatogo/aegisworkbench/blob/59d7adf1e8dc73ff3056a0549aef38ffa179dc95/modules/aegisarchive/docs/CLI.md) | `d84a02cff8f91d39b4a5734c079c4b9b7b23b8809f090aa0c6b6a2e623e2a477` |
+| [Console action map](https://github.com/edithatogo/aegisworkbench/blob/59d7adf1e8dc73ff3056a0549aef38ffa179dc95/modules/aegisarchive/conductor/tracks/archive_console_parity_20261208/action-map.md) | `c45c74811b63306503b59b122c1361e48cc2ed67f02b8b7c5fbcbbac764e7a5d` |
 
 CiteWeft's deterministic core at `e6a7fd88c4b1dc767953014c581abae21f8effa1`
 reported no numbered references or callouts and `reference_section_not_found`
@@ -818,3 +819,323 @@ out at 30 seconds on two hosted runs. A local test that refuses reverse DNS
 reproduced a lookup during HTTPServer binding. Workbench now uses the
 Archive station's numeric loopback binding pattern. The original deadline,
 token, Host, Origin and parity checks remain in force.
+
+### Final receiving results for PRs 145 and 146 on 15 December
+
+Both merge trees matched their tested PR heads. Each PR passed all 14
+required checks. Three additional jobs skipped by condition on each PR
+were the foundation probe, Windows standard-user browser and model test,
+and supply-chain evidence. The post-merge counts below are workflow runs.
+
+| PR | Tested head | Merge on main | PR checks passed | Successful runs after merge |
+| --- | --- | --- | ---: | ---: |
+| [145](https://github.com/edithatogo/aegisworkbench/pull/145) | `c7862a7` | `7d9c3c2` | 35 | 15 of 15 |
+| [146](https://github.com/edithatogo/aegisworkbench/pull/146) | `5e272b18cfc443f034356e78f88deb87d8dffbe4` | `c6a4a563287274d51e868e905fc98005ee3ce830` | 38 | 13 of 13 |
+
+The receiving tree is `9b3a70127acf698731d7b0a98bd9557380221a6f`.
+Git ancestry checks covered the Conductor repair `4fa24ea`, Archive `c7862a7`, Knowledge `76c99e7`,
+local intelligence `1d7252d`, Motion `f0a8d58`, Forge `9d7e6d4`,
+continuous improvement `25f7a18` and distribution `21a4e83`. All eight
+commits are ancestors of the receiving merge.
+
+The combined [module checks](https://github.com/edithatogo/aegisworkbench/actions/runs/49436823533)
+and [browser checks](https://github.com/edithatogo/aegisworkbench/actions/runs/49436823549)
+passed. The [security job](https://github.com/edithatogo/aegisworkbench/actions/runs/49436824720/job/152175841299)
+matched all 18 reviewed findings across 118 targets with zero blockers.
+For rollback, the preceding revisions were `7d9c3c2` before #146 and
+`5284e42` before #145. Keep each revision with its matching workflow pin.
+
+### Local integration after the Archive recovery fix
+
+At `3f0f7f0a60b44b9620983a6e38fc72233200de1c`, Python 3.15.3 on macOS
+ARM64 verified all four module trees with `workbench.py verify`.
+`python -B -m unittest discover -s tests -v` ran 67 tests. Of these, 66
+passed and the Windows batch launcher required a Windows interpreter.
+Three focused Node tests passed for malformed recovery requests, quick
+targets and client protection. The [Archive review](../modules/aegisarchive/conductor/archive/archive_console_parity_20261208/review.md)
+covers the correction in `6864892` and its regression test.
+
+The security policy reported `scope_changed` for `3f0f7f0`. It counted all
+18 locations as blocking because the source fingerprint changed. A new
+review of the exact source and fresh hosted checks are required before
+merging that follow-up. The [receiving plan](../modules/aegisarchive/conductor/tracks/consolidation_cli_parity_20261129/plan.md)
+retains the device and provider requirements.
+
+## 15 December 2026 — Offline security review after integration
+
+The [Workbench security review](./archive/workbench_security_20261215/review.md)
+records the 18 data flows, seven negative controls and the Motion receipt
+regression. The original security result at `c6a4a56` remains specific to
+that revision. The final source fingerprint belongs in the shared policy.
+Verify the policy and workflow references before promoting the consumer.
+
+## Knowledge calendars and provenance — 15 December 2026
+
+See the [Knowledge review](./archive/knowledge_calendars_20261215/review.md)
+for the UTC, daylight-saving and transactional withdrawal regressions.
+The CLI output remained identical while its source location moved
+from line 1370 to 1374. The final security review must bind the archived
+source before hosted integration. Keep the original receipts unchanged.
+
+## Local intelligence review — 15 December 2026
+
+The [archived review](../modules/aegisarchive/conductor/archive/local_intelligence_20261209/review.md)
+records the six findings, corrections in `5eb5caa` and two local approvals.
+The original implementation and its Knowledge base are ancestors of
+`c6a4a56`. On the corrected source, 73 Workbench tests passed. The Windows
+batch launcher requires its native command interpreter and was skipped on macOS.
+
+The [original public aggregate](evaluations/2026-12-09-scifact-summary.json)
+reconciled with the pinned public labels and stored predictions for 131
+queries. The original model run remains specific to `9475525`. Hybrid search
+remains the default. Rebuild a selected collection's embedding index after
+the adapter update. The checkpoint rehearsal used synthetic providers and
+refused a changed journal prefix before issuing a new digest.
+
+## Process Intelligence, 15 December 2026
+
+The [review](./archive/process_intelligence_20261215/review.md) records the
+fixes in `fd20044` on top of `e44be3f`. On clean `dbbd2c60aa482dedd690f2555ba946859964225b`
+the repository Python 3.15.3 interpreter passed `workbench.py verify` and
+the root `python -B -m unittest discover -s tests -v` suite. All 73 runnable
+tests passed, including the cross-module journey. The Windows command
+interpreter was unavailable on macOS ARM64, so one launcher test skipped.
+All 34 Motion tests passed. [Motion evidence](../modules/aegis-motion/conductor/verification.md)
+records the public baseline, fictional native checks, provider limitations
+and rollback. This local review does not qualify hosted or target devices.
+
+## Reviewed Automation, 15 December 2026
+
+[Review and fixes](./archive/reviewed_automation_20261215/review.md) at
+`6d0ff76` cover local file plans, workflow outcomes, recovery history and
+the Workbench review queue. On clean `f7a52e36e1b0a614b074453657a2bfd766d5b7fa`,
+`workbench.py verify` passed and `python -B -m unittest discover -s tests -v`
+recorded 73 passes and one Windows-only skip on macOS ARM64, including a
+passing file receipt exchange through Motion and Knowledge. All 40 Forge
+tests passed. [Forge verification](../modules/aegis-forge/conductor/verification.md)
+records the sandbox fixture, prior hosted evidence and device limits.
+Revert the combined code and tests together if necessary. Preserve the
+ledger, plans and evidence of effects.
+
+## Continuous Improvement review — 15 December 2026
+
+The [review and fixes](./archive/continuous_improvement_20261215/review.md)
+cover the work originally merged through PR 146. The starting revision was
+`712d18ec1fac376b088544ca27253332cf5e20ce`. Both read-only reviewers held
+closure on the original behavior and approved local archiving after reviewing
+`54c11d38b34a6641b37602a60597087b5a0330b4`. The integrator ran the tests.
+
+On macOS with repo-local CPython 3.15.3, the 12 existing tests passed before
+changes. The new fictional cases reproduced 30 failed assertions. All 19
+focused checks passed after the fixes, including legacy paired recall. At
+`8c4ac366555bd0c90a2aee8676e261354951d1c5` the suite verified all four module
+trees and ran 81 Workbench tests in 168.207 seconds. Eighty passed. The
+Windows command interpreter test skipped on macOS. The synthetic journey
+checked all five telemetry events, unchanged Knowledge and Forge databases,
+distinct evidence references and a review-only regression proposal.
+
+A 956-file source inventory verified before and after running the 19
+improvement tests from a moved export with the host interpreter. All passed.
+The relocated CLI reproduced the same frozen comparison and bound the
+proposal to the exported revision. The source archive SHA-256 was
+`3b70d04ffbabe245944fa93221a7c41f3c4e6b5738dff1917240535e7f5cd3fd`.
+This check covers the host-supplied runtime only.
+
+### Frozen public sample
+
+The saved 9 December SciFact report and both projections retained their
+recorded hashes. An independent check matched IDs, scores, recall and timings
+for all 78 labelled queries among 131 sampled queries for each method.
+
+| Method | Mean MRR@10 | Mean recall@10 | Median seconds |
+| --- | ---: | ---: | ---: |
+| Hybrid | 0.82628 | 0.94872 | 1.470 |
+| Reranked | 0.77250 | 0.96154 | 1.951 |
+
+Eighteen cases lost reciprocal rank. One of those also lost recall.
+The comparison retained `hold` and exited 2. Its only new field was
+`comparison.recall_change`. The proposal identified one benchmark review
+and disabled execution, remediation and automatic promotion. No inference
+was rerun. The sample cannot qualify a private workload, stance or answer
+correctness. Current platform, provider and hosted security checks remain
+separate from local acceptance.
+
+Private receipts live in
+`~/.aegis-workbench/evaluations/continuous-improvement-review-20261215/`.
+The comparison, proposal and projection audit SHA-256 values are respectively
+`f254ff006db62a4c9da6f968d317b15fcc2d383997e29c095659ff2964b38f8d`,
+`967db9de0d68ea849ed9c1991a983f232056e07c86d1c353349c2e8fe7f0e3d4` and
+`d7da7558aa3ef7d5421ddabd421f2102c545301f7c91af287e9926328c4857bb`.
+
+### Operator guide review
+
+The [operator guide](../docs/CONTINUOUS_IMPROVEMENT.md) was revised and
+catalogued locally on 15 December at `54c11d3`. The SHA-256 is
+`73d12188112e798c70d160ed94f15dbe36a89fb3e53471de65972b817e51b4ab`.
+This supersedes the 9 December editorial hold for the current guide.
+CiteWeft 0.1.0 detected no bibliography or citation callouts. Sourceright
+0.1.20 flagged 93 unsupported Markdown fragments with no source links.
+I checked selection flags, comparison decisions, data handling and review
+boundaries against the command parser, owner checks, CLI tests and saved
+results. The technical guide makes no scholarly citation claims. The
+AuthenText 3.2.0 review clarified maintenance options, evidence limits and
+the distinction between a hold and an input error. Textstat 0.7.13 with
+`en_AU` scored 611 words of body prose at 48.17 reading ease and grade 9.11.
+These scores are advisory. The selection and tool receipt is in
+`guide-checks.json`, SHA-256
+`14c87529b8201a924c2cf6e0601f6486c06daf51adec164865beba9434e0c632`.
+
+## Distribution and release review — 15 December 2026
+
+The [review](./archive/distribution_20261209/review.md) compares the package
+implementation with `864a587`. Two read-only reviewers accepted `9bc3007`
+for local archive. One flagged a parent-relative path. At `29fc1c1` the
+actual CLI accepted `--package ../macos-arm64-a` and the reviewer confirmed
+the fix. The [operator guide](../docs/DISTRIBUTION.md) records the workflow.
+
+### Repeated builds and relocation
+
+Tested clean commit `29fc1c150d6e75945a3669ea2b0f4b618f5d3319` with
+repo-local CPython 3.15.3 on macOS ARM64. Two runs of `scripts/build_bundle.py`
+and two runs per target of `scripts/portable_bundle.py build` gave identical
+archives and identical manifests in this build environment. Counts exclude the
+outer manifest. All extracted packages verified against the selected hashes.
+All portable packages include 25 pinned licence texts and the runtime licence.
+
+| Selection | Files | Check after extracting to a new location | Archive SHA-256 |
+| --- | ---: | --- | --- |
+| Workbench source | 958 | Inventory and revision with host interpreter | `6825a26f021d442524bf364198f177e4ead9794078e3597909a5c5ec16f8f9bd` |
+| macOS ARM64 | 2852 | Bundled runtime passed | `5936861d96cdf70e52b939d3ac20b808aff989c1c3544cd7c1e9e31054f5817b` |
+| Linux ARM64 | 2853 | Bundled runtime passed | `99a95174352e3270a55da1c9e1879581bf18230ee68b6dd52577baa3c31b2d58` |
+| Windows AMD64 | 1025 | Inventory only | `24a895ad888a2336a1e0c6826afdb80f0452dd50df462a15bce8c723b8d6b69f` |
+| macOS x86_64 | 2849 | Inventory only | `d0799ee5e2bea4124a88838b1336f3123837f2cb20b35d01e4fe4131a78aa250` |
+| Linux x86_64 | 2853 | Inventory only | `60666360d49364996dd2601999f2be7e30bb749b46be8744e876dd65182bb9d4` |
+
+The release build step ran locally with scratch output paths and a local
+preview identifier. The extracted Workbench tree matched staging. The
+separate Archive module source export reproduced with SHA-256
+`004bb81b63717be286f8cc5bab59c740e88cf29353f04c4d1833d8ca5ed553f3`.
+Both subject digests in the unsigned statement matched the actual archives.
+No tag, signature, release or upload was created.
+
+Both ARM64 runs used `scripts/qualify_portable.py` with expected archive
+and manifest digests. They exercised paths with spaces, CPython 3.15.3,
+SQLite FTS5, diagnostics, Archive help, Knowledge import and search, Motion
+analysis, one fictional Forge write, duplicate refusal and unchanged package
+contents. Linux ran as UID 1000 on Ubuntu 26.04.1 under Apple Container
+1.7.1 with a read-only root and loopback only. The macOS check did not
+establish network isolation. Receipt SHA-256 values follow.
+
+- macOS ARM64 — `cd7ecb37e5a10a33f05e44dc29c11236db42f471f6b5aff21975be04f3e9904d`
+- Linux ARM64 — `d07dce67311c36d197c79f4906c08f50c5cf934694dc0426657b95319190a457`
+
+### Tests and documentation
+
+The first regression run had nine failures and two errors. Five follow-up
+subcases reproduced the parent-relative path issue. After the fixes,
+`python -B -m unittest discover -s tests -v` ran 88 Workbench tests,
+including the cross-module journey. Eighty-seven passed. The Windows batch
+test requires the Windows interpreter. The unchanged module trees passed
+the Archive gate (390 passes, 15 skips, 19 station and 129 Node passes),
+21 provisioning tests and 40 Forge tests. Temporary storage filled during
+the initial Archive run. All 18 affected cases and then the complete gate
+passed with external scratch space.
+
+The guide SHA-256 is `8f53b7c70c3fa94e1743609d4d740b282ca8634d46447a564e582dc655056f8d`.
+CiteWeft 0.1.0 found no numbered references. Sourceright 0.1.20 extracted
+97 fragments without source links. Checked technical claims directly
+against the commands, package contents and receipts. The AuthenText 3.2.0
+review kept runtime limits explicit. On 673 selected prose words, Textstat
+0.7.13 (en_AU) gave reading ease 44.63 and grade 9.97. Scores are advisory.
+
+### Earlier results and release hold
+
+The [hosted run](https://github.com/edithatogo/aegisworkbench/actions/runs/49435283198)
+passed on Windows AMD64, Linux x86_64 and macOS ARM64. The downloaded
+receipts identify temporary merge `45dedae8c59ec1e33add9e3314c7b1ae768d3600`
+for PR head `5e272b18cfc443f034356e78f88deb87d8dffbe4`. They and the
+[Windows guest run](#windows-portable-runtime--15-december-2026) used
+Python 3.15.2. The saved NAS routes failed resolution or timed out during
+this review. There is no Windows runtime result for the new package.
+
+Retain the [release gates](./beta-readiness.md#qualification-and-release-gates).
+The hosted workflow needs an approved public push. Neither a guest nor a
+hosted runner establishes managed-device acceptance. Preserve the selected
+commit and separate digests with each receipt so a later build cannot
+inherit an earlier qualification.
+
+## Accessibility statement — 15 December 2026
+
+The [review](./archive/accessibility_statement_20261129/review.md) closes the
+statement evidence task with a historical timing exception. It supersedes
+the open status in the 8 December snapshot. Conformance with WCAG 2.2 AA
+remains unassessed.
+
+### Original statement
+
+[PR 115](https://github.com/edithatogo/aegisworkbench/pull/115) proposed
+the statement and five Conductor records. The reviewed head was
+`2fa17401f62116bad8bfc2a2f5e90c18dfbe346a`, tree
+`12b514d1a03f21841f5c1d8b41c812c7fc18fdd9`. The receiving merge
+`9ff2e2a4f1fd3a810668535c489c5095c43c9ce3` on 29 November retained
+the exact statement and left the README unchanged.
+
+The [independent Codex review](https://github.com/edithatogo/aegisworkbench/pull/115#issuecomment-7255470921)
+at 11:57:59 UTC preceded the 12:34:32 UTC merge. Its
+[summary](https://github.com/edithatogo/aegisworkbench/pull/115#issuecomment-7255402304)
+identifies that head and no findings. The submitted review list was empty.
+No formal approval or complete pre-merge panel is established.
+
+Hosted [schema, station and leak checks](https://github.com/edithatogo/aegisworkbench/actions/runs/46259697221/job/141336306420),
+[Python tests](https://github.com/edithatogo/aegisworkbench/actions/runs/46259697395/job/141336307486)
+and [Gitleaks](https://github.com/edithatogo/aegisworkbench/actions/runs/46259697193/job/141336306535)
+passed before merge. The head had 26 successful checks, two skips and
+two cancelled offline security checks. The merge had 23 successes, one
+skip and one cancellation.
+
+The [retrospective receipt](https://github.com/edithatogo/aegisworkbench/pull/115#issuecomment-7287826922)
+for that exact PR head records 391 Python tests with 12 skips, 19 station
+and 101 JavaScript passes, the profile and leak gates, four relative links
+and the six-file staged checks. It records CPython 3.15.2 and Node 24.22.3.
+This resolves the missing results. It cannot establish that local checks
+ran before merge. The original blocked event remains in the track log.
+
+### Published version and reporting route
+
+[PR 121](https://github.com/edithatogo/aegisworkbench/pull/121) broadened
+the scope to Workbench after the migration. The statement at `31c22ff`
+matches `f3af164` and [PR 136](https://github.com/edithatogo/aegisworkbench/pull/136)
+at `4d7de6a`. Qodana failed on `f3af164`. On `4d7de6a` it passed, with
+31 successes and two skips overall.
+
+On 15 December the public [Community Standards page](https://github.com/edithatogo/aegisworkbench/community)
+listed **Accessibility** under **Additional community file**. Its link
+targets `/edithatogo/aegisworkbench/blob/main/ACCESSIBILITY.md`.
+Before and after the read, main was `c6a4a563287274d51e868e905fc98005ee3ce830`.
+The [published statement](https://github.com/edithatogo/aegisworkbench/blob/c6a4a563287274d51e868e905fc98005ee3ce830/ACCESSIBILITY.md)
+had Git blob `8389c6bf17d3783645207908b5821130a695e56b`. The REST community
+profile omitted accessibility. Check the actual page and link when
+repeating this verification.
+
+The local correction `c79dd54` has statement blob
+`ebbb805d9c8567f55a7c461c1ec8fd7d51c52599`. Its reporting guidance,
+support paths and issue template passed all 15 selected checks.
+Pandoc 3.14 rendered the four Markdown files with named links and matching
+reporting anchors. GitHub reported issues and private vulnerability
+reporting enabled. Signed-out requests reached sign-in for both intended
+destinations. No issue or advisory was submitted.
+
+### Current local checks
+
+On repo-local CPython 3.15.3 and Node 26.15.0, the Archive baseline ran
+405 Python tests with 15 skips. All 19 station and 129 JavaScript tests
+passed. All three profiles, the three CLI help commands and the leak gate
+passed. The Archive tree `58acff807e9153ced3912ed8ac33ee032a200312`
+was unchanged throughout. Pre-commit 4.7.0 checked staged whitespace
+and secrets. No workflow changed.
+
+At `9f4f7c539cc772b0179630ff878ecb60c92e6432` the Workbench suite passed
+87 tests, including the cross-module journey. One Windows-only batch test
+skipped on macOS. The [beta ledger](./beta-readiness.md#qualification-and-release-gates)
+retains manual keyboard and assistive technology assessment, rendering,
+target environments and release acceptance.

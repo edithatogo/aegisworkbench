@@ -39,16 +39,63 @@ def sha256(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def verify():
-    """Committed module trees for a checkout; complete hash inventory for an export."""
-    manifest = ROOT / 'release-manifest.json'
-    if manifest.exists():
-        expected = json.loads(manifest.read_text())
+def evidence_json(raw):
+    """Decode one JSON evidence object without overwrites or non-finite numbers."""
+    def unique(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise ValueError('duplicate_json_key')
+            value[key] = item
+        return value
+
+    def finite(token):
+        number = float(token)
+        if not math.isfinite(number):
+            raise ValueError('non_finite_json_number')
+        return number
+
+    try:
+        document = json.loads(raw, object_pairs_hook=unique, parse_constant=finite, parse_float=finite)
+    except UnicodeDecodeError:
+        raise ValueError('invalid_json_evidence_encoding') from None
+    if not isinstance(document, dict):
+        raise ValueError('object_evidence_required')
+    return document
+
+
+def valid_metric(value, maximum=sys.float_info.max):
+    return type(value) in (int, float) and 0 <= value <= maximum
+
+
+SOURCE_FORMAT = {'schema_version': 1, 'revision_kind': 'git_tree', 'workbench_revision_kind': 'git_commit',
+                 'runtime_included': False}
+SOURCE_METADATA = {'schema_version': 1, 'product': 'Aegis Workbench', 'version': None,
+                   'release_state': 'not_asserted_by_builder', 'project_license': 'Apache-2.0',
+                   'runtime_included': False, 'publisher_signature': 'not_supplied',
+                   'platform_qualification': 'not_established_by_export'}
+
+
+def verify(*, export_root=None):
+    """Inspect exported files as data using this verifier, or check the current Git trees."""
+    root = ROOT if export_root is None else Path(export_root)
+    manifest = root / 'release-manifest.json'
+    if export_root is not None or manifest.exists():
+        if (any(p.is_symlink() or p.is_junction() for p in (root, *root.parents))
+                or manifest.is_symlink() or not manifest.is_file()):
+            raise ValueError('invalid_export_root')
+        root = root.resolve(strict=True)
+        expected = evidence_json(manifest.read_bytes())
         failures = []
-        inventory = list(ROOT.rglob('*'))
-        failures.extend({'file': path.relative_to(ROOT).as_posix(), 'reason': 'symlink_refused'}
+        if not isinstance(expected.get('files'),dict):
+            raise ValueError('invalid_export_inventory')
+        if (type(expected.get('schema_version')) is not int or expected.get('runtime_included') is not False or
+                any(expected.get(k)!=v for k,v in SOURCE_FORMAT.items())):
+            failures.append({'reason':'invalid_export_format'})
+        inventory = list(root.rglob('*'))
+        failures.extend({'file': path.relative_to(root).as_posix(), 'reason': 'symlink_refused'}
                         for path in inventory if path.is_symlink())
-        actual = {path.relative_to(ROOT).as_posix() for path in inventory if path.is_file()}
+        actual = {path.relative_to(root).as_posix() for path in inventory if path.is_file()}
         listed = set(expected['files']) | {'release-manifest.json'}
         for relative, record in expected['files'].items():
             parts = PurePosixPath(relative)
@@ -56,15 +103,37 @@ def verify():
                     or '\\' in relative or ':' in relative):
                 failures.append({'file': relative, 'reason': 'invalid_manifest_path'})
                 continue
-            path = ROOT / relative
-            if (not path.resolve().is_relative_to(ROOT) or
-                    any(item.is_symlink() for item in (path, *path.parents) if item != ROOT and ROOT in item.parents)
+            path = root / relative
+            if (not path.resolve().is_relative_to(root) or
+                    any(item.is_symlink() for item in (path, *path.parents) if item != root and root in item.parents)
+                    or not isinstance(record,dict) or type(record.get('bytes')) is not int
                     or not path.is_file() or path.stat().st_size != record['bytes']
-                    or sha256(path) != record['sha256']):
+                    or sha256(path) != record.get('sha256')):
                 failures.append({'file': relative, 'reason': 'missing_or_changed'})
         failures.extend({'file': relative, 'reason': 'unexpected_file'} for relative in sorted(actual - listed))
+        revisions = {}
+        if not failures:
+            # The manifest cannot hash itself. Cross-check its claims against the inventoried files.
+            try:
+                metadata = evidence_json((root / 'release-metadata.json').read_bytes())
+                if (type(metadata.get('schema_version')) is not int or metadata.get('runtime_included') is not False or
+                        any(k not in metadata or metadata[k]!=v for k,v in SOURCE_METADATA.items()) or
+                        any(not isinstance(metadata.get(k),str) or not metadata[k] for k in ('build_python','build_zlib'))):
+                    raise ValueError('invalid_release_metadata')
+                modules = metadata['module_revisions']
+                owners = evidence_json((root / 'suite.json').read_bytes())['modules']
+                if not isinstance(owners,dict) or not isinstance(modules,dict) or modules.keys()!=owners.keys() or modules.keys()!=config()['modules'].keys():
+                    raise ValueError('invalid_module_set')
+                recorded = {'workbench': metadata['source_revision'], **modules}
+                if (expected['revisions'] != recorded or
+                        any(not isinstance(value, str) or not re.fullmatch('[0-9a-f]{40}|[0-9a-f]{64}', value)
+                            for value in recorded.values())):
+                    raise ValueError('invalid_revisions')
+                revisions = recorded
+            except (KeyError, OSError, TypeError, ValueError):
+                failures.append({'reason': 'release_revision_mismatch'})
         return {'ok': not failures, 'mode': 'exported_inventory', 'failures': failures,
-                'publisher_signature': 'not_supplied', 'revisions': expected['revisions'],
+                'publisher_signature': 'not_supplied', 'revisions': revisions,
                 'revision_kind': expected.get('revision_kind', 'legacy_git_commit')}
     failures, revisions = [], {}
     try:
@@ -93,7 +162,8 @@ def verify():
 
 def data_root(value):
     path = Path(value).expanduser().resolve()
-    if path == ROOT or ROOT in path.parents:
+    portable = ROOT.name.casefold() == 'application' and (ROOT.parent / 'manifest.json').is_file()
+    if path.is_relative_to(ROOT.parent if portable else ROOT):
         raise ValueError('data_root_must_be_outside_application')
     return path
 
@@ -151,9 +221,16 @@ def maintain(data, repair_derived=False):
     collection_root = data / 'knowledge'
     collections = []
     repairs=[]
-    if report['suite']['ok'] and collection_root.is_dir():
+    if report['suite']['ok'] and collection_root.is_symlink():
+        findings.append({'kind':'knowledge_health','action':'review_linked_collection_root'})
+        collections.append({'health':{'ok':False,'reason':'linked_collection_root'}})
+    elif report['suite']['ok'] and collection_root.is_dir():
         for directory in sorted(collection_root.iterdir()):
-            if directory.is_symlink() or not (directory / 'state.sqlite3').is_file():
+            if directory.is_symlink() or (directory / 'state.sqlite3').is_symlink():
+                findings.append({'kind':'knowledge_health','collection':directory.name,'action':'review_linked_collection'})
+                collections.append({'collection':directory.name,'health':{'ok':False,'reason':'linked_collection'}})
+                continue
+            if not (directory / 'state.sqlite3').is_file():
                 continue
             health = health_json(module_command('knowledge',data,['--collection',directory.name,'health']))
             if health.get('ok') and health.get('lexical_index',{}).get('consistent') is False:
@@ -261,7 +338,7 @@ def selected_search(data, query, collections, archive_catalogues, limit):
 
 def verified_motion(data, motion_receipt):
     raw=checked_file(motion_receipt,limit=65536)
-    receipt=json.loads(raw)
+    receipt=evidence_json(raw)
     names={'events.json','report.json','events.ocel.json','events.xes'}
     if not isinstance(receipt,dict) or receipt.get('status')!='complete' or not isinstance(receipt.get('sha256'),dict) or set(receipt['sha256'])!=names:
         raise ValueError('complete_motion_receipt_required')
@@ -271,10 +348,10 @@ def verified_motion(data, motion_receipt):
     files={name:checked_file(run/name,data/'motion') for name in names}
     if any(hashlib.sha256(content).hexdigest()!=receipt['sha256'][name] for name,content in files.items()):
         raise ValueError('motion_receipt_hash_mismatch')
-    report=json.loads(files['report.json'])
+    report=evidence_json(files['report.json'])
     if report.get('schema_version')!='aegis-motion/1' or not isinstance(report.get('tasks'),list) or len(report['tasks'])>1000:
         raise ValueError('motion_report_schema_or_task_limit')
-    return run,receipt,report,json.loads(files["events.json"]),hashlib.sha256(raw).hexdigest()
+    return run,receipt,report,evidence_json(files["events.json"]),hashlib.sha256(raw).hexdigest()
 
 
 def knowledge_dependencies(values):
@@ -381,12 +458,13 @@ def verified_model_bundle(bundle, expected):
     package = archive_import('packaging').verify(root)
     if not package.get('files') or not isinstance(package.get('assets'), list) or not package['assets']:
         raise ValueError('complete_model_asset_manifest_required')
-    if checked_file(manifest, limit=16*1024*1024) != content:
+    if package != json.loads(content) or checked_file(manifest, limit=16*1024*1024) != content:
         raise ValueError('model_manifest_changed')
     # Include adapter bytes/config in the model identity; relocation does not invalidate it.
     fingerprint = canonical_hash({'manifest_sha256':expected,'adapter':sha256(archive_root()/'portable/gguf_embeddings.py'),
+                                  'asset_loader':sha256(archive_root()/'portable/local_assets.py'),
                                   'normalization':sha256(archive_root()/'portable/intelligence.py'), 'profile':'bge_gguf_cls_v1'})
-    return manifest, fingerprint
+    return archive_import('intelligence').ManifestSnapshot(manifest, content), fingerprint
 
 
 def models(bundle=None, expected=None):
@@ -395,8 +473,8 @@ def models(bundle=None, expected=None):
               'bundle_status':'not_selected','native_inference':'not_run','native_qualification':'not_established',
               'model_downloads':0,'shared_consumers':['archive','knowledge','motion','forge']}
     if bundle is not None:
-        path, fingerprint = verified_model_bundle(bundle, expected)
-        manifest=json.loads(path.read_text());assets=manifest['assets']
+        snapshot, fingerprint = verified_model_bundle(bundle, expected)
+        manifest=json.loads(snapshot.content);assets=manifest['assets']
         if len({a['id'] for a in assets})!=len(assets):raise ValueError('duplicate_model_assets')
         result.update(bundle_status='inventory_verified_not_native_qualified',model_sha256=fingerprint,
                       available_asset_ids=sorted(a['id'] for a in assets),
@@ -513,11 +591,16 @@ def model_search(data, query, collections, bundle, expected, limit=10, threads=N
     return {'scopes':scopes,'model_sha256':fingerprint,'embedding_device':device,'ranking':'per_scope_not_cross_corpus_calibrated','external_effects':False}
 
 
+def validate_rerank_request(query, min_score):
+    if (not isinstance(query,str) or not query.strip() or len(query)>4096
+            or (min_score is not None and (type(min_score) not in (int,float) or not math.isfinite(min_score)))):
+        raise ValueError('invalid_rerank_request')
+
+
 def rerank_candidates(collection, query, hits, reranker, *, limit=10, min_score=None):
     """Reorder current search candidates only, retaining their Knowledge identities."""
-    if (not isinstance(query,str) or not query.strip() or len(query)>4096
-            or type(limit) is not int or not 1 <= limit <= 50 or not isinstance(hits,list) or len(hits)>50
-            or (min_score is not None and (type(min_score) not in (int,float) or not math.isfinite(min_score)))):
+    validate_rerank_request(query,min_score)
+    if type(limit) is not int or not 1 <= limit <= 50 or not isinstance(hits,list) or len(hits)>50:
         raise ValueError('invalid_rerank_request')
     before = collection.active()
     if len({h['id'] for h in hits}) != len(hits): raise ValueError('duplicate_rerank_candidate')
@@ -554,6 +637,7 @@ def rerank_candidates(collection, query, hits, reranker, *, limit=10, min_score=
 def model_rerank(data, query, collection, bundle, expected, limit=10, candidate_limit=20, threads=None, min_score=None, device='cpu', embedding_device='cpu'):
     if type(candidate_limit) is not int or not 1 <= candidate_limit <= 50 or type(limit) is not int or not 1 <= limit <= candidate_limit:
         raise ValueError('invalid_rerank_limits')
+    validate_rerank_request(query,min_score)
     if device not in ('cpu','metal'):raise ValueError('unsupported_model_device')
     manifest, fingerprint = verified_model_bundle(bundle, expected)
     fingerprint=embedding_fingerprint(fingerprint,embedding_device)
@@ -638,14 +722,17 @@ def graph(data, collections, archive_catalogues=(), archive_query=None, links=No
         if hashlib.sha256(content).hexdigest()!=expected:
             raise ValueError('reviewed_links_digest_mismatch')
         doc = json.loads(content)
-        if doc.get('schema_version')!=1 or not isinstance(doc.get('links'),list) or len(doc['links'])>1000:
+        if not isinstance(doc,dict) or doc.get('schema_version')!=1 or not isinstance(doc.get('links'),list) or len(doc['links'])>1000:
             raise ValueError('invalid_reviewed_links')
         def endpoint(ref):
-            if not isinstance(ref,dict) or set(ref)!={'id','revision'} or nodes.get(ref['id'],{}).get('revision')!=ref['revision']:
+            if (not isinstance(ref,dict) or set(ref)!={'id','revision'}
+                    or any(not isinstance(value,str) or not value.strip() for value in ref.values())
+                    or ref['id'] not in nodes or nodes[ref['id']]['revision']!=ref['revision']):
                 raise ValueError('reviewed_link_endpoint_not_current')
             return ref['id']
         for link in doc['links']:
-            if set(link)!={'source','target','relation','evidence'} or not isinstance(link['relation'],str) or not re.fullmatch(r'[a-z][a-z0-9_-]{0,63}',link['relation']):
+            if (not isinstance(link,dict) or set(link)!={'source','target','relation','evidence'}
+                    or not isinstance(link['relation'],str) or not re.fullmatch(r'[a-z][a-z0-9_-]{0,63}',link['relation'])):
                 raise ValueError('invalid_reviewed_link')
             relationships.append({'source':endpoint(link['source']),'target':endpoint(link['target']),'relation':link['relation'],
                                   'evidence':endpoint(link['evidence']),'basis':'explicit_reviewed_manifest','manifest_sha256':expected})
@@ -675,8 +762,8 @@ def graph_jsonld(result):
 def benchmark(data, collection, cases_file, limit, bundle=None, expected=None):
     """Single-scope labelled evaluation, same rank basis for lexical and model paths."""
     content = checked_file(cases_file,limit=1024*1024)
-    doc = json.loads(content)
-    if doc.get('schema_version')!=1 or not isinstance(doc.get('cases'),list) or not 1<=len(doc['cases'])<=100 or not 1<=limit<=50:
+    doc = evidence_json(content)
+    if type(doc.get('schema_version')) is not int or doc['schema_version']!=1 or not isinstance(doc.get('cases'),list) or not 1<=len(doc['cases'])<=100 or not 1<=limit<=50:
         raise ValueError('invalid_benchmark_cases')
     if bundle is None and expected is not None: raise ValueError('model_bundle_required')
     with selected_collections(data,[collection]) as selected, ExitStack() as stack:
@@ -709,7 +796,7 @@ def benchmark(data, collection, cases_file, limit, bundle=None, expected=None):
 
 
 def benchmark_compare(baseline_file, candidate_file):
-    reports=[json.loads(checked_file(path,limit=1024*1024)) for path in (baseline_file,candidate_file)]
+    reports=[evidence_json(checked_file(path,limit=1024*1024)) for path in (baseline_file,candidate_file)]
     return benchmark_compare_reports(*reports)
 
 
@@ -717,7 +804,7 @@ def benchmark_compare_reports(a, b):
     """Recompute aggregate and paired-case changes for one frozen retrieval scope."""
     keys=('schema_version','collection','cases_sha256','corpus_sha256','k','cases')
     if (not isinstance(a,dict) or not isinstance(b,dict) or any(a[k]!=b[k] for k in keys) or
-            type(a['schema_version']) is not int or a['schema_version']!=1):
+            any(type(report['schema_version']) is not int for report in (a,b)) or a['schema_version']!=1):
         raise ValueError('benchmark_comparison_scope_changed')
     def metrics(report):
         rows=report['per_case']
@@ -733,10 +820,11 @@ def benchmark_compare_reports(a, b):
         for index,row in enumerate(rows,1):
             if all(numbered) and (type(row['case_index']) is not int or row['case_index']!=index):
                 raise ValueError('benchmark_case_order_changed')
-            if any(type(row[k]) not in (int,float) or not math.isfinite(row[k]) or not 0<=row[k]<=1 for k in ('recall','reciprocal_rank')) or type(row['elapsed_seconds']) not in (int,float) or not math.isfinite(row['elapsed_seconds']) or row['elapsed_seconds']<0:
+            if any(not valid_metric(row[k],1) for k in ('recall','reciprocal_rank')) or not valid_metric(row['elapsed_seconds']):
                 raise ValueError('invalid_benchmark_metrics')
         derived=[statistics.mean(row['recall'] for row in rows),statistics.mean(row['reciprocal_rank'] for row in rows),statistics.median(row['elapsed_seconds'] for row in rows)]
-        if derived!=[report[k] for k in ('recall_at_k','mrr_at_k','median_elapsed_seconds')]:
+        supplied=[report[k] for k in ('recall_at_k','mrr_at_k','median_elapsed_seconds')]
+        if not all(map(valid_metric,supplied)) or derived!=supplied:
             raise ValueError('benchmark_summary_mismatch')
         return derived,rows,all(numbered)
     x,ar,an=metrics(a);y,br,bn=metrics(b)
@@ -823,8 +911,9 @@ def intervention_propose(data, before_receipt, task, plan_path, minimum):
     baseline=motion_task(data,before_receipt,task)
     if baseline['elapsed_seconds']<=0 or minimum>baseline['elapsed_seconds']:
         raise ValueError('invalid_baseline_or_timing_criterion')
-    plan=json.loads(checked_file(plan_path,limit=1024*1024));forge=module_owner('forge')
-    forge.validate_plan(plan,plan.get('plan_id'));forge.validate_bindings(plan)
+    forge=module_owner('forge')
+    plan=json.loads(checked_file(plan_path,limit=1024*1024),object_pairs_hook=forge.unique_pairs)
+    forge.preflight_plan(plan,data)
     # A prospective comparison is not an execution authorization. Reject already attempted plans.
     if forge.lookup_receipt(plan['plan_id'],data) is not None:
         raise ValueError('intervention_plan_already_recorded')
@@ -859,8 +948,8 @@ def intervention_evaluate(data, proposal_file, expected, after_receipt, after_ta
 
 
 def main(argv=None):
-    if sys.version_info[:2] != (3, 15) or sys.version_info[:3] < (3, 15, 2):
-        print(json.dumps({'error': 'python_3_15_required', 'minimum': '3.15.2'}), file=sys.stderr)
+    if sys.version_info[:2] != (3, 15) or sys.version_info[:3] < (3, 15, 3):
+        print(json.dumps({'error': 'python_3_15_required', 'minimum': '3.15.3'}), file=sys.stderr)
         return 2
     argv = list(sys.argv[1:] if argv is None else argv)
     # The same Archive-owned fixed workflow is available without suite services.
@@ -959,8 +1048,8 @@ def main(argv=None):
         ext=importlib.util.module_from_spec(spec);spec.loader.exec_module(ext)
         if args.command=='grounded':result=ext.grounded(data,args.query,args.collection,args.limit,args.links,args.expect_links,args.bundle,args.expect_manifest,args.embedding_device)
         elif args.command=='reviewed-entities':result=ext.reviewed_entities(data,args.collection,args.links,args.expect_links)
-        elif args.command=='regression-guard':result=ext.guard(json.loads(checked_file(args.baseline,limit=1024*1024)),json.loads(checked_file(args.candidate,limit=1024*1024)),args.max_case_regressions,args.max_latency_ratio)
-        elif args.command=='evaluation-history':result=ext.evaluation_history([json.loads(checked_file(path,limit=1024*1024)) for path in args.reports],args.max_case_regressions,args.max_latency_ratio)
+        elif args.command=='regression-guard':result=ext.guard(evidence_json(checked_file(args.baseline,limit=1024*1024)),evidence_json(checked_file(args.candidate,limit=1024*1024)),args.max_case_regressions,args.max_latency_ratio)
+        elif args.command=='evaluation-history':result=ext.evaluation_history([evidence_json(checked_file(path,limit=1024*1024)) for path in args.reports],args.max_case_regressions,args.max_latency_ratio)
         elif args.command=='telemetry':result=ext.collect_telemetry(data,maintenance=args.maintenance,motion_receipts=args.motion_receipt,
             forge_plan_ids=args.forge_plan_id,benchmark_kind=args.benchmark_kind,benchmark_report=args.benchmark_report,benchmark_digest=args.expect_benchmark,
             archive_receipt=args.archive_receipt,archive_digest=args.expect_archive)

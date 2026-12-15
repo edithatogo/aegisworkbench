@@ -208,6 +208,26 @@ def ledger_path(data_root=None):
     return path
 
 
+def guard_ledger_file(path, data_root):
+    ledger = file_effects.path_key(ledger_path(data_root).resolve())
+    key = file_effects.path_key(path)
+    if Path(ledger).is_relative_to(key) or key in {ledger+suffix for suffix in ('-journal', '-wal', '-shm')}:
+        raise ForgeError('ledger_file_reserved')
+
+
+def write_review(path, document, data_root):
+    output = path.resolve()
+    guard_ledger_file(output, data_root)
+    targets = {document.get('destination_path_sha256')}
+    for plan in document.get('steps', [document]):
+        if 'destination' in plan:
+            targets.add(file_effects.path_digest(plan['destination']['path']))
+    if file_effects.path_digest(output) in targets:
+        raise ForgeError('review_output_is_effect_destination')
+    with path.open("x", encoding="utf-8") as stream:
+        stream.write(json.dumps(document, indent=2)+"\n")
+
+
 def checked_receipt(plan_id, raw):
     if not isinstance(plan_id, str) or not re.fullmatch(r"[0-9a-f]{64}", plan_id):
         raise ForgeError("invalid_receipt_id")
@@ -235,6 +255,9 @@ def checked_receipt(plan_id, raw):
                 not file_effects.valid_snapshot(observation['before']) or
                 not file_effects.valid_desired(observation['expected_after']) or
                 (observation['after'] is not None and not file_effects.valid_snapshot(observation['after']))):
+            raise ForgeError('invalid_destination_receipt')
+        file_effects.transition(observation['before'], observation['expected_after'])
+        if not receipt['execution_attempted'] and observation['after'] is not None:
             raise ForgeError('invalid_destination_receipt')
         state=('unknown' if observation['after'] is None else
                'matched' if file_effects.matches(observation['expected_after'],observation['after']) else 'mismatched')
@@ -278,13 +301,12 @@ def lookup_receipt(plan_id, data_root=None):
     return checked_receipt(plan_id, row[0]) if row else None
 
 
-def inspect_effect(plan, *, data_root=None):
-    """Read the recorded attempt and current destination without mutating either."""
-    validate_plan(plan)
+def check_plan_receipt(plan, receipt, data_root):
+    """Bind stored evidence to a known plan without requiring live inputs."""
+    if receipt is None: return
     if plan['schema_version'] != 3:
-        raise ForgeError('file_effect_required')
-    receipt=lookup_receipt(plan['plan_id'],data_root)
-    if receipt is None: raise ForgeError('source_receipt_unavailable')
+        if 'destination' in receipt: raise ForgeError('source_destination_receipt_mismatch')
+        return
     target=plan['destination']; recorded=receipt.get('destination')
     lineage=plan['lineage']
     if (not isinstance(recorded,dict) or recorded['path_sha256']!=file_effects.path_digest(target['path']) or
@@ -293,6 +315,30 @@ def inspect_effect(plan, *, data_root=None):
             recorded['lineage_source']!=(lineage['source_plan']['plan_id'] if lineage else None) or
             recorded['lineage_kind']!=(lineage['kind'] if lineage else None)):
         raise ForgeError('source_destination_receipt_mismatch')
+    # A prior assessment describes a historical state. Recheck each receipt
+    # without requiring the live file to match every former snapshot.
+    while lineage is not None:
+        source = lineage['source_plan']
+        prior = lookup_receipt(source['plan_id'], data_root)
+        if prior is None or digest(prior) != lineage['assessment']['source_receipt_sha256']:
+            raise ForgeError('recovery_evidence_or_destination_changed')
+        lineage = source['lineage']
+
+
+def plan_receipt(plan, data_root=None):
+    receipt = lookup_receipt(plan['plan_id'], data_root)
+    check_plan_receipt(plan, receipt, data_root)
+    return receipt
+
+
+def inspect_effect(plan, *, data_root=None):
+    """Read the recorded attempt and current destination without mutating either."""
+    validate_plan(plan)
+    if plan['schema_version'] != 3:
+        raise ForgeError('file_effect_required')
+    receipt = plan_receipt(plan, data_root)
+    if receipt is None: raise ForgeError('source_receipt_unavailable')
+    target=plan['destination']; recorded=receipt['destination']
     observed=None
     try:
         path=file_effects.target_path(target['path'],workspace_path(plan['workspace']))
@@ -335,7 +381,8 @@ def validate_recovery_lineage(plan, depth=0):
         raise ForgeError('invalid_recovery_assessment')
     target=plan['destination']; original=source['destination']
     if lineage['kind']=='compensation':
-        if (assessment['relation']!='matches_expected_after' or
+        if (assessment['source_status'] in {'changed_before_execution','launch_failed'} or
+                assessment['relation']!='matches_expected_after' or
                 not file_effects.matches(original['after'],assessment['observed']) or
                 (assessment['recorded_after'] is not None and assessment['recorded_after']!=assessment['observed']) or
                 lineage['attest_effect_owned'] is not True):
@@ -354,7 +401,7 @@ def validate_recovery_lineage(plan, depth=0):
         raise ForgeError('compensation_destination_mismatch')
     reviewer,reason=lineage['reviewer'],lineage['reason']
     if (not isinstance(reviewer,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._:-]{0,159}',reviewer) or
-            not isinstance(reason,str) or not 1<=len(reason)<=256 or
+            not isinstance(reason,str) or not reason.strip() or len(reason)>256 or
             any(ord(c)<32 or 0xD800<=ord(c)<=0xDFFF for c in reason) or
             lineage['attest_effects_reconciled'] is not True or lineage['attest_no_inflight'] is not True):
         raise ForgeError('explicit_recovery_review_required')
@@ -437,6 +484,7 @@ def check_destination_holds(plan, data_root=None, db=None):
     """Refuse unreviewed new actions on a destination with an unresolved attempt."""
     if plan['schema_version']!=3: return
     if db is None:
+        guard_ledger_file(plan['destination']['path'], data_root)
         path=ledger_path(data_root)
         if not path.exists(): return
         with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as connection:
@@ -458,6 +506,8 @@ def check_destination_holds(plan, data_root=None, db=None):
             if cursor in seen or cursor not in records: raise ForgeError('broken_destination_lineage')
             seen.add(cursor);resolved.add(cursor)
             cursor=records[cursor]['destination']['lineage_source']
+    if plan['lineage'] and plan['lineage']['source_plan']['plan_id'] in resolved:
+        raise ForgeError('destination_attempt_already_resolved')
     holds-=resolved
     reviewed=set();cursor=plan
     while cursor['lineage'] is not None:
@@ -466,18 +516,26 @@ def check_destination_holds(plan, data_root=None, db=None):
         raise ForgeError('destination_effect_requires_reconciliation')
 
 
+def preflight_plan(plan, data_root=None, db=None):
+    """Read-only checks shared by simulation, review and execution."""
+    workspace = validate_bindings(plan)
+    validate_recovery_reference(plan, data_root)
+    check_destination_holds(plan, data_root, db)
+    return workspace
+
+
 def execute_plan(plan, *, execute=False, expected=None, interactive=False, data_root=None):
     if execute and not expected:
         raise ForgeError("reviewed_plan_id_required")
     validate_plan(plan, expected)
     if not execute:
-        validate_bindings(plan)
-        validate_recovery_reference(plan, data_root)
-        check_destination_holds(plan, data_root)
+        preflight_plan(plan, data_root)
         result = {"status": "dry_run", "execution_attempted": False, "plan": plan}
         if plan['schema_version']==3:
             result['simulation']=effect_simulation(plan)
         return result
+    if plan['schema_version']==3:
+        guard_ledger_file(plan['destination']['path'], data_root)
     ledger = ledger_path(data_root)
     ledger.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     # Exclusive initialization: an existing empty/corrupt ledger is never reset.
@@ -497,10 +555,10 @@ def execute_plan(plan, *, execute=False, expected=None, interactive=False, data_
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT receipt FROM operations WHERE id = ?", (plan["plan_id"],)).fetchone()
         if row:
-            return {**checked_receipt(plan["plan_id"], row[0]), "execution_attempted": False, "duplicate": True}
-        validate_bindings(plan)
-        validate_recovery_reference(plan, data_root)
-        check_destination_holds(plan, data_root, db)
+            recorded = checked_receipt(plan["plan_id"], row[0])
+            check_plan_receipt(plan, recorded, data_root)
+            return {**recorded, "execution_attempted": False, "duplicate": True}
+        preflight_plan(plan, data_root, db)
         receipt = {"plan_id": plan["plan_id"], "status": "running_or_interrupted",
                    "execution_attempted": False, "returncode": None, "reserved_at": utc_now()}
         if plan['schema_version']==3:
@@ -514,9 +572,7 @@ def execute_plan(plan, *, execute=False, expected=None, interactive=False, data_
         db.commit()
         started = None
         try:
-            workspace = validate_bindings(plan)
-            validate_recovery_reference(plan, data_root)
-            check_destination_holds(plan, data_root)
+            workspace = preflight_plan(plan, data_root)
             started = time.monotonic()
             receipt["started_at"] = utc_now()
             result = subprocess.run(plan["argv"], cwd=workspace, shell=False,
@@ -575,9 +631,7 @@ def execute_workflow(workflow, *, execute=False, expected=None, data_root=None):
         raise ForgeError("reviewed_workflow_id_required_or_changed")
     if not execute:
         for plan in workflow["steps"]:
-            validate_bindings(plan)
-            validate_recovery_reference(plan, data_root)
-            check_destination_holds(plan, data_root)
+            preflight_plan(plan, data_root)
         result={"status": "dry_run", "workflow": workflow, "execution_attempted": False}
         simulations=[effect_simulation(plan) for plan in workflow['steps'] if plan['schema_version']==3]
         if simulations: result['simulations']=simulations
@@ -587,22 +641,28 @@ def execute_workflow(workflow, *, execute=False, expected=None, data_root=None):
     # scheduler, retry queue, templating language, or second execution ledger.
     pending = []
     for plan in workflow["steps"]:
-        receipt = lookup_receipt(plan["plan_id"], data_root)
+        receipt = plan_receipt(plan, data_root)
         if receipt:
             result["receipts"].append({**receipt, "execution_attempted": False, "duplicate": True})
             if receipt["status"] != "succeeded":
                 return {**result, "blocked_plan_id": plan["plan_id"], "reason": "recorded_outcome_requires_review"}
         else:
             pending.append(plan)
+    if pending:
+        for plan in workflow['steps']:
+            if plan['schema_version'] != 3 or plan in pending: continue
+            assessment = inspect_effect(plan, data_root=data_root)
+            if (assessment['relation'] != 'matches_expected_after' or
+                    assessment['observed'] != assessment['recorded_after']):
+                return {**result, 'blocked_plan_id':plan['plan_id'], 'reason':'recorded_destination_changed'}
+            check_destination_holds(plan, data_root)
     for plan in pending:
-        validate_bindings(plan)  # reject a stale later step before any new effect
-        validate_recovery_reference(plan, data_root)
-        check_destination_holds(plan, data_root)
+        preflight_plan(plan, data_root)  # reject stale later steps before any new effect
     result["receipts"] = []
     for plan in workflow["steps"]:
         try:
             receipt = execute_plan(plan, execute=True, expected=plan["plan_id"], data_root=data_root)
-        except ForgeError:
+        except (ForgeError, file_effects.FileEffectError, OSError):
             return {**result, "blocked_plan_id": plan["plan_id"], "reason": "step_precondition_or_receipt_failed"}
         result["receipts"].append(receipt)
         if receipt["status"] != "succeeded":
@@ -861,8 +921,7 @@ def main(argv=None):
         elif args.command == "inspect-effect":
             result = inspect_effect(read_json(args.plan),data_root=args.data_root)
             if args.output:
-                with args.output.open("x",encoding="utf-8") as output:
-                    output.write(json.dumps(result,indent=2)+"\n")
+                write_review(args.output,result,args.data_root)
         elif args.command == "health":
             result = ledger_health(args.data_root)
         elif args.command == "receipt-event":
@@ -877,6 +936,7 @@ def main(argv=None):
                 result = make_plan(args.workspace, command, args.input, args.timeout)
             elif args.command == "effect-plan":
                 command = args.argv[1:] if args.argv[:1] == ["--"] else args.argv
+                guard_ledger_file(args.destination,args.data_root)
                 result = make_effect_plan(args.workspace,command,args.destination,args.expected_after,args.input,args.timeout)
             elif args.command in {"compensation-plan", "recovery-plan"}:
                 command = args.argv[1:] if args.argv[:1] == ["--"] else args.argv
@@ -895,8 +955,7 @@ def main(argv=None):
             else:
                 result = make_workflow([read_json(path) for path in args.plans])
             if args.output:
-                with args.output.open("x", encoding="utf-8") as output:
-                    output.write(json.dumps(result, indent=2) + "\n")
+                write_review(args.output,result,args.data_root)
             if args.command == "agent" and args.execute:
                 result = execute_plan(result, execute=True, expected=args.expect_plan,
                                       interactive=True, data_root=args.data_root)

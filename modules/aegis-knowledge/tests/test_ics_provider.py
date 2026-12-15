@@ -68,6 +68,79 @@ class ICalendarProvider(unittest.TestCase):
         return self.collection.calendar_window('2026-03-01T00:00:00Z',
             '2026-04-01T00:00:00Z', ics_python=provider)
 
+    def selected_event(self, fields):
+        source = ('BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-TIMEZONE:America/New_York\n'
+                  'BEGIN:VEVENT\nUID:selected\n' + fields + '\nEND:VEVENT\nEND:VCALENDAR\n')
+        self.path.write_bytes(source.replace('\n', '\r\n').encode())
+        self.import_file()
+
+    def test_calendar_zone_does_not_rebase_utc_series_or_exceptions(self):
+        self.selected_event('DTSTART:20260301T090000Z\nDTEND:20260301T100000Z\n'
+                            'RRULE:FREQ=WEEKLY;COUNT=3\nEXDATE:20260308T090000Z\n'
+                            'RDATE:20260319T120000Z')
+        report = self.report()
+        self.assertEqual(report['unknown_events'], [])
+        self.assertEqual(report['busy_intervals'], [
+            ['2026-03-01T09:00:00+00:00', '2026-03-01T10:00:00+00:00'],
+            ['2026-03-15T09:00:00+00:00', '2026-03-15T10:00:00+00:00'],
+            ['2026-03-19T12:00:00+00:00', '2026-03-19T13:00:00+00:00']])
+
+    def test_floating_additions_and_unresolved_exclusions_are_unknown(self):
+        for field in ('RDATE:20260319T120000', 'EXDATE;TZID=Unknown/Region:20260308T090000'):
+            with self.subTest(field=field):
+                self.selected_event('DTSTART;TZID=America/New_York:20260301T090000\n'
+                                    'DTEND;TZID=America/New_York:20260301T100000\n'
+                                    'RRULE:FREQ=WEEKLY;COUNT=3\nEXDATE:20260315T130000Z\n' + field)
+                report = self.report()
+                self.assertEqual(report['busy_intervals'], [])
+                self.assertEqual(report['unknown_events'][0]['reason'], 'ics_floating_or_all_day')
+
+    def test_implicit_day_spans_fall_back_and_honours_exclusion(self):
+        self.selected_event('DTSTART;VALUE=DATE:20261101\nRRULE:FREQ=DAILY;COUNT=2\n'
+                            'EXDATE;VALUE=DATE:20261102')
+        report = self.collection.calendar_window('2026-11-01T00:00:00Z',
+            '2026-11-03T00:00:00Z', ics_python=PROVIDER)
+        self.assertEqual(report['unknown_events'], [])
+        self.assertEqual(report['busy_seconds'], 25*3600)
+        self.assertEqual(report['busy_intervals'],
+                         [['2026-11-01T04:00:00+00:00', '2026-11-02T05:00:00+00:00']])
+
+    def test_cancelled_exception_and_point_event_need_no_end(self):
+        self.selected_event('DTSTART:20260301T090000Z\nDTEND:20260301T100000Z\n'
+                            'RRULE:FREQ=DAILY;COUNT=2\nEND:VEVENT\nBEGIN:VEVENT\nUID:selected\n'
+                            'RECURRENCE-ID:20260302T090000Z\nDTSTART:20260302T090000Z\n'
+                            'STATUS:CANCELLED\nEND:VEVENT\nBEGIN:VEVENT\nUID:point\nDTSTART:20260303T090000Z')
+        report = self.report()
+        self.assertEqual(report['unknown_events'], [])
+        self.assertEqual(report['busy_intervals'],
+                         [['2026-03-01T09:00:00+00:00', '2026-03-01T10:00:00+00:00']])
+
+    def test_cancelled_instance_identified_only_by_recurrence_id(self):
+        self.selected_event('DTSTART:20260301T090000Z\nDTEND:20260301T100000Z\n'
+                            'RRULE:FREQ=DAILY;COUNT=3\nEND:VEVENT\nBEGIN:VEVENT\nUID:selected\n'
+                            'RECURRENCE-ID:20260302T090000Z\nSTATUS:CANCELLED')
+        report = self.report()
+        self.assertEqual(report['unknown_events'], [])
+        self.assertEqual(report['busy_intervals'], [
+            ['2026-03-01T09:00:00+00:00', '2026-03-01T10:00:00+00:00'],
+            ['2026-03-03T09:00:00+00:00', '2026-03-03T10:00:00+00:00']])
+
+    def test_nonexistent_local_occurrence_cannot_create_a_shifted_interval(self):
+        self.selected_event('DTSTART;TZID=America/New_York:20260301T023000\n'
+                            'DTEND;TZID=America/New_York:20260301T040000\nRRULE:FREQ=WEEKLY;COUNT=3')
+        report = self.report()
+        self.assertEqual(report['busy_intervals'], [])
+        self.assertEqual(report['unknown_events'][0]['reason'], 'ics_invalid_interval')
+        self.assertFalse(report['availability_confirmed'])
+
+    def test_invalid_source_intervals_are_never_reordered_as_busy(self):
+        for field in ('DTEND:20260311T120000Z', 'DURATION:-PT1H', 'DTEND:20260311T130000Z'):
+            with self.subTest(field=field):
+                self.selected_event('DTSTART:20260311T130000Z\n' + field)
+                report = self.report()
+                self.assertEqual(report['busy_intervals'], [])
+                self.assertEqual(report['unknown_events'][0]['reason'], 'ics_invalid_interval')
+
     def test_dst_exdate_moved_and_cancelled_occurrence(self):
         self.import_file()
         report = self.report()

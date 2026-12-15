@@ -22,6 +22,12 @@ def unambiguous_midnight(day, zone):
     return first
 
 
+def valid_moment(value, all_day):
+    if isinstance(value, datetime):
+        return not all_day and value.tzinfo is not None and value.utcoffset() is not None
+    return all_day and isinstance(value, date)
+
+
 def run(request):
     if sys.version_info[:3] != (3, 15, 3) or any(version(name) != expected for name, expected in EXPECTED.items()):
         raise ValueError('ics_provider_version_mismatch')
@@ -55,36 +61,45 @@ def run(request):
         raise ValueError('invalid_ics_operation')
     if calendar.walk('VFREEBUSY'):
         return {'ok':False, 'reason':'ics_unsupported_component'}
-    # A date-only event needs the source's declared calendar timezone. Never
-    # guess one from the machine or the operator's location.
+    # Keep the declared calendar zone for dates only. The recurrence provider
+    # otherwise rewrites explicitly zoned series, including UTC exceptions.
     try:
-        calendar_zone = zoneinfo.ZoneInfo(str(calendar.get('X-WR-TIMEZONE', '')))
+        calendar_zone = zoneinfo.ZoneInfo(str(calendar.pop('X-WR-TIMEZONE', '')))
     except (ValueError, zoneinfo.ZoneInfoNotFoundError):
         calendar_zone = None
     has_all_day = False
     for event in events:
-        start_value = getattr(event.get('DTSTART'), 'dt', None)
-        is_all_day = isinstance(start_value, date) and not isinstance(start_value, datetime)
-        if is_all_day:
+        # The provider needs an anchor even for a cancelled exception.
+        if ('DTSTART' not in event and 'RECURRENCE-ID' in event
+                and str(event.get('STATUS', '')).upper() == 'CANCELLED'):
+            event['DTSTART'] = event['RECURRENCE-ID']
+        start = getattr(event.get('DTSTART'), 'dt', None)
+        all_day = isinstance(start, date) and not isinstance(start, datetime)
+        if all_day:
             has_all_day = True
             if calendar_zone is None:
                 return {'ok':False, 'reason':'ics_floating_or_all_day'}
-        for field in ('DTSTART', 'DTEND'):
-            value = event.get(field)
-            if value is None and field == 'DTEND' and event.get('DURATION') is not None:
-                continue
-            moment = getattr(value, 'dt', None)
-            valid_date = is_all_day and isinstance(moment, date) and not isinstance(moment, datetime)
-            valid_time = not is_all_day and isinstance(moment, datetime) and moment.tzinfo is not None and moment.utcoffset() is not None
-            if not (valid_date or valid_time):
-                return {'ok':False, 'reason':'ics_floating_or_all_day'}
-        recurrence_id = event.get('RECURRENCE-ID')
-        if recurrence_id is not None:
-            moment = getattr(recurrence_id, 'dt', None)
-            valid_date = is_all_day and isinstance(moment, date) and not isinstance(moment, datetime)
-            valid_time = not is_all_day and isinstance(moment, datetime) and moment.tzinfo is not None and moment.utcoffset() is not None
-            if not (valid_date or valid_time):
-                return {'ok':False, 'reason':'ics_floating_or_all_day'}
+        if not valid_moment(start, all_day):
+            return {'ok':False, 'reason':'ics_floating_or_all_day'}
+        # Event.end supplies RFC 5545's default day or instant. Reject a
+        # reversed or empty explicit interval before expansion can reorder it.
+        end = event.end
+        if not valid_moment(end, all_day):
+            return {'ok':False, 'reason':'ics_floating_or_all_day'}
+        if ('DTEND' in event or 'DURATION' in event) and end <= start:
+            return {'ok':False, 'reason':'ics_invalid_interval'}
+        exceptions = event.exdates
+        if 'RECURRENCE-ID' in event:
+            exceptions.append(event['RECURRENCE-ID'].dt)
+        for added, until in event.rdates:
+            exceptions.append(added)
+            if until is not None:
+                if not valid_moment(added, all_day) or not valid_moment(until, all_day):
+                    return {'ok':False, 'reason':'ics_floating_or_all_day'}
+                if until <= added:
+                    return {'ok':False, 'reason':'ics_invalid_interval'}
+        if not all(valid_moment(moment, all_day) for moment in exceptions):
+            return {'ok':False, 'reason':'ics_floating_or_all_day'}
     lo = datetime.fromisoformat(request['start'])
     hi = datetime.fromisoformat(request['end'])
     margin = timedelta(days=2) if has_all_day else timedelta(0)
@@ -110,6 +125,12 @@ def run(request):
         if (not isinstance(start, datetime) or not isinstance(end, datetime)
                 or start.tzinfo is None or end.tzinfo is None):
             return {'ok':False, 'reason':'ics_floating_or_all_day'}
+        # Some generated wall times fall in a DST gap. Their UTC conversion
+        # would silently move the meeting, so withhold the series instead.
+        if any(t.astimezone(timezone.utc).astimezone(t.tzinfo) != t for t in (start, end)):
+            return {'ok':False, 'reason':'ics_invalid_interval'}
+        if start == end:
+            continue  # An instant has no busy interval.
         start, end = start.astimezone(timezone.utc), end.astimezone(timezone.utc)
         if end <= start:
             return {'ok':False, 'reason':'ics_invalid_interval'}

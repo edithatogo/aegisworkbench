@@ -51,6 +51,10 @@ jobs were skipped, and the executed privacy scan reported 130 targets, 19
 reviewed local flows and zero blocking findings. The final three-platform native
 and browser run is [49478705397](https://github.com/edithatogo/aegisworkbench/actions/runs/49478705397).
 The retained earlier receipts remain historical evidence at their recorded revisions.
+PR 149 subsequently received the Workbench beta at
+`67f358eddfe25e241345767d6a492b6a498911e9`, including Python 3.15.3 and shared
+manifest snapshots. Preserve that received source/history and qualify the
+combined T6 candidate. Earlier receipts do not qualify changed runtime/source.
 
 ## T6 Actions follow-up — owner instruction, 15 December 2026
 

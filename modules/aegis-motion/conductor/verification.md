@@ -361,3 +361,66 @@ Workbench import. Loading the sibling by path fixed that case. All 28 Motion
 tests and the new isolated owner regression passed. Revert the extraction
 and its import repair together if needed. Roll back the optional bridge and
 its lock together and reinstate the original security hold if it regresses.
+
+## Process Intelligence review, 15 December 2026
+
+The 9 December continuation through `f0a8d58` and the bridge update
+`9100f06` are ancestors of Workbench `c6a4a56` on main. The local review
+started at `e44be3f`. [Review fixes](../../../conductor/archive/process_intelligence_20261215/review.md)
+landed locally in `fd20044`. The tested Motion tree at Workbench `dbbd2c6`
+was `5bbafdfc3b94aaacf55f74e9d367cb51e2c224da`.
+
+On macOS ARM64 with repository Python 3.15.3, the original 28 tests passed.
+New cases reproduced the cutoff, stream, interpretation, ordering and costing
+defects. After repair, `python -B -m unittest discover -s tests -v` in Motion
+passed all 34 tests. Python compilation, Rust formatting and Git whitespace
+checks passed. Workbench verification passed and the root suite recorded 73
+passes with the Windows batch launcher skipped. Neither a live watcher nor a
+managed desktop was used.
+
+The synthetic report retained 900 actor-seconds of active time and 120
+seconds of waiting on `review-1`. All four output hashes matched the CLI
+receipt. A queue and a gap in observation are competing explanations.
+A future controlled comparison should keep observation coverage fixed and
+compare waiting with and without a changed queue. Discard comparisons that
+lose coverage or fabricate a completion. No intervention was run.
+
+### Task boundary check
+
+`tests/evaluate_awt.py` reproduced the earlier aggregate SHA-256
+`3ab472ab9d885124677a702a579bb5c62ee2bbdc34cfc36a4285e4ab7a4507df`
+using the [pinned public dataset](https://github.com/project-pivot/labelled-awt-data/tree/b7331f57bda976cc76b6b71396c2a7002317b7e6)
+with input SHA-256 `1bd8b749766db363ff5638e345efda99cafb0faaebd22c4fafdcb65b67171d12`.
+On the last five eligible days, 763 of 2,781 rows had positive duration.
+There were 23 ambiguous same-minute changes. At a 60-second tolerance,
+116 proposals yielded 26 one-to-one matches among 46 eligible boundaries
+(22.4% precision, 56.5% recall). These are one person's self-labelled boundaries.
+Keep human review and leave semantic task identification unqualified.
+
+### Provider checks
+
+- The previous binary failed with an unreachable first final marking.
+  Cargo 1.100.1 rebuilt the locked 0.7.1 bridge offline. The lock digest
+  matches the preceding audit, including its chrono warning. The Rust test
+  harness has no unit tests. `tests/qualify_rust4pm_bridge.py` verified the
+  rebuilt binary `e908379c67ebbe51e53b3aa1f3ef2f7add791fcfa3ce51f7991022d213eb03ea`.
+  It checked costs 0, 1 and 2, replay, CLI agreement, both input orders,
+  an unreachable ending before a one-cost deviation, no reachable ending,
+  and withheld missing, censored and tied cases. XES and gzip checks include
+  classifier scope and extensions. Motion OCEL survived XML and SQLite
+  roundtrips. A separate typed log passed JSON → XML → SQLite → XML → JSON.
+  The script also checked empty strings, optional booleans and invalid links.
+  Receipt SHA-256 `d7ee31da0270c1700f10bc4c4e1d2868174485d183c95a9017e668573729e1d4`.
+- `tests/qualify_dapane.py` used the same pinned binary recorded on 9 December.
+  Five fictional minutes at AUD 2.00 produced AUD 10.00. The CLI agreed
+  with direct invocation and duplicate components were refused. The receipt
+  matched `5e54285186ecd4df681e83b836df9e90e52c871693d6bd70fafbf4eebeacef3a`
+  byte for byte. No real use or prices were verified.
+- All three Kairos artefact hashes matched the 9 December plan, receipt and
+  summary. The fixed scheduler order was `[1,2,4,3]`. No execution was
+  repeated. The reviewed handoff rejects blank assumptions. The selected CLI
+  cannot run a Motion process model.
+
+External results remain under `~/.aegis-workbench/evaluations/process-intelligence-review-20261215/`.
+Retain session history during rollback. Revert the implementation and tests
+together as described in the review and requalify any changed binary.

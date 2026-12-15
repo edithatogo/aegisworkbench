@@ -1,6 +1,6 @@
 {
-  "version": "3.15.2",
+  "version": "3.15.3",
   "architecture": "amd64",
-  "url": "https://www.python.org/ftp/python/3.15.2/python-3.15.2-embed-amd64.zip",
-  "sha256": "d012f3aa29cf07436dae8aea1fec0fd195c2612a0b059b1f915ae0afb9ad1f62"
+  "url": "https://www.python.org/ftp/python/3.15.3/python-3.15.3-embed-amd64.zip",
+  "sha256": "7a81e95e5d28752c0a22b3eb6511738ce22749c78d58785bcd41678477b1be50"
 }

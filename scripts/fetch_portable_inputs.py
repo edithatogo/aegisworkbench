@@ -30,7 +30,7 @@ def fetch(url,expected,destination):
 
 
 def main():
-    if sys.version_info[:2]!=(3,15) or sys.version_info[:3]<(3,15,2):raise ValueError('python_3_15_2_required')
+    if sys.version_info[:2]!=(3,15) or sys.version_info[:3]<(3,15,3):raise ValueError('python_3_15_3_required')
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--target',default='native');parser.add_argument('--destination',required=True,type=Path)
     args=parser.parse_args();target=builder.native_target() if args.target=='native' else args.target

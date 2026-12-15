@@ -4,7 +4,7 @@
   "entrypoint": "motion.py",
   "runtime": {
     "kind": "python-stdlib",
-    "tested": "3.15.2 macOS arm64; older historical evidence retained in conductor"
+    "tested": "3.15.3 macOS arm64; older historical evidence retained in conductor"
   },
   "data_root": {
     "argument": "--data-root",
@@ -52,7 +52,7 @@
     {
       "id": "descriptive-variants-handoffs-waiting",
       "status": "implemented_synthetic_verified",
-      "scope": "declared case/task labels, reviewed sequence reference and stratified variant observations; not causal proof"
+      "scope": "declared case/task labels, tied completions held out of ordered variants, reviewed sequence reference and stratified variant observations; not causal proof"
     },
     {
       "id": "native-desktop-browser-capture",
@@ -94,7 +94,7 @@
     {
       "id": "selected-continuous-activitywatch",
       "status": "synthetic_loopback_verified_native_watcher_unqualified",
-      "scope": "foreground bounded selected-window polling, revision-bound resume, minimised source data, append-only late observations and fail-closed changed-source handling; no background service or capture completeness claim"
+      "scope": "foreground bounded selected-window polling, revision-bound resume, minimised source data, append-only late observations and changed-source checks before clipping; no background service or capture completeness claim"
     },
     {
       "id": "reviewed-temporal-task-candidates",
@@ -104,17 +104,17 @@
     {
       "id": "rust4pm-petri-conformance",
       "status": "native_macos_fictional_known_answer_only",
-      "scope": "caller-attested ordinary Petri-net reference and selected current revision; checked alignment path and costs, censored or ambiguous cases held; chrono maintenance warning remains, with no claim of optimality proof, model validity, real workflow or other device acceptance"
+      "scope": "caller-attested ordinary Petri-net reference and selected current revision; checked alignment path and costs across alternate endings with a shared trace budget, censored or ambiguous cases held; chrono maintenance warning remains, with no claim of optimality proof, model validity, real workflow or other device acceptance"
     },
     {
       "id": "rust4pm-exchange-roundtrips",
       "status": "native_macos_fictional_known_answer_only",
-      "scope": "fictional multi-case XES/XES.GZ and selected OCEL JSON/XML/SQLite with qualified links; XML empty string and SQLite booleans preserved, null strings and dangling links refused; chrono maintenance warning remains; broader formats unqualified"
+      "scope": "fictional multi-case XES/XES.GZ including classifiers and extensions, selected OCEL JSON/XML/SQLite paths with qualified links; XML empty string and SQLite booleans preserved, null strings and dangling links refused; chrono maintenance warning remains; broader formats unqualified"
     },
     {
       "id": "dapane-explicit-usage-costing",
       "status": "native_macos_fictional_known_answer_only",
-      "scope": "selected session revision, caller-supplied usage, quotes and event bindings; checked provider output identity/digest; no inferred quantities or independently validated prices"
+      "scope": "selected session revision, caller-supplied usage, quotes and event bindings; checked sources, components, attribution IDs and provider output digest; no inferred quantities or independently validated prices"
     },
     {
       "id": "kairos-simulation-handoff",

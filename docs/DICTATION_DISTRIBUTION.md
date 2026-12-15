@@ -39,7 +39,7 @@ Use the existing pinned Python and licence acquisition instructions in
 their manifest digest through the reviewing workflow. Preparation may need a
 network connection and a compiler; the target runtime does not.
 
-After committing the source, assemble a candidate with Python 3.15.2 or a
+After committing the source, assemble a candidate with Python 3.15.3 or a
 qualified later 3.15 patch. Every output directory must be new and outside the
 checkout. The following placeholders refer to previously reviewed local inputs:
 

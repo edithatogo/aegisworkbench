@@ -15,7 +15,7 @@ This is a working local foundation. External providers are deferred. The optiona
 
 ## Start
 
-Use the repo-local Python 3.15.2 interpreter. The launchers use an existing interpreter without downloading one or requesting elevated rights.
+Use the repo-local Python 3.15.3 interpreter. The launchers use an existing interpreter without downloading one or requesting elevated rights.
 
 ```sh
 python -I -B workbench.py verify

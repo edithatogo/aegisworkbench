@@ -1,0 +1,1 @@
+{"ts":"2026-12-15T05:59:59Z","kind":"gate_authorized","gate":"G1","actor":"user","workbench_head":"825d1fa396f5152bc661ccbc19ed9980870245c3","summary":"Integrate the reviewed security policy first, then push the 54 Workbench commits, open the pull requests and merge after checks pass. Qualify the beta. Release publication is excluded."}

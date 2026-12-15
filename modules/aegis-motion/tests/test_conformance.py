@@ -77,6 +77,14 @@ class Conformance(unittest.TestCase):
         self.assertEqual([x['case'] for x in request['traces']],['match','missing','deviate'])
         self.assertFalse(result['causal_proof'])
 
+    def test_simultaneous_completions_have_no_ordered_variant(self):
+        events=[e for e in document()['events'] if e['case']=='tied']
+        for order in (events,events[:2]+events[:1:-1]):
+            report=motion.analyse(order)
+            self.assertEqual(report['variants'],[])
+            self.assertEqual(report['tied_completion_cases'],['tied'])
+            self.assertEqual(len(motion.exports(order)[0]['events']),4)
+
     def test_bad_provider_paths_and_identities_are_rejected(self):
         for change in ('cost','order','transition','case','missing','status'):
             bad = copy.deepcopy(response())

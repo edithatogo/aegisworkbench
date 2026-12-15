@@ -12,7 +12,8 @@ Owner: Archive for inference; Workbench for entry points and distribution.
 - [Frozen synthetic model diagnostic](model-evaluation.json)
 - [Frozen Actions evaluation plan](ci-evaluation-plan.json)
 - [Actions implementation review](actions-review.md)
-- [Reviewable PR 147](https://github.com/edithatogo/aegisworkbench/pull/147)
+- [Initial Actions execution receipt](actions-qualification-initial.json)
+- [Merged PR 147](https://github.com/edithatogo/aegisworkbench/pull/147)
 - [Actions follow-up PR 148](https://github.com/edithatogo/aegisworkbench/pull/148)
 
 User decision: choose transcribe.cpp and proceed with the accepted reuse-first,
@@ -21,6 +22,9 @@ transcription-only recommendations. No interpretation or agent execution is in s
 T1–T5 source integration completed in PR 147 at
 `37ab6682e84776555cfdb2759426a3d82d0bff72`; the received tree matches the tested
 head. Its final checks passed with the explicitly scoped skips retained.
+The separately received Workbench integration in PR 149 supplies Python 3.15.3
+and shared manifest snapshots. T6 retains those changes and requires fresh
+qualification and a source-bound privacy review for the combined candidate.
 
 T6 now extends the existing GitHub Actions workflow under the owner's
 15 December follow-up instruction. Hosted standard-user Windows and frozen

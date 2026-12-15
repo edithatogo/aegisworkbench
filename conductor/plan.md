@@ -99,7 +99,7 @@ Reuse decision: do not add another retrieval or event framework. Use SQLite FTS5
 - [x] Selected local ActivityWatch bounded read-only window (synthetic loopback server).
 - [x] Reviewed exact sequence comparison and descriptive variant/wait summaries.
 - [x] Parent maintenance reads Motion ledger health; selected Knowledge import indexes reference-comparison counts and hashes.
-- [ ] Actual Windows recorder and browser/UI semantic capture, native Rust4PM/Mailweft, labelled task inference, formal conformance/causal validation, Dapane/Kairos consumers. CES remains unresolved.
+- [~] Motion has fictional native checks and a reviewed handoff. Windows recording, browser capture, independent task labels, real provider and causal validation and process simulation remain open. CES remains unresolved.
 - [ ] Hosted publication and CI.
 
 No new runtime dependency or framework; no independent recorder service, graph database, mining engine or scheduler.
@@ -236,61 +236,89 @@ The first combined candidate `7c3e519045dda95a3e92ba99c518bba4f026675a` passed a
 - [ ] Qualify evidence-linked answer quality, support-versus-contradiction interpretation and calibrated abstention on independently reviewed data beyond the sampled scientific corpus. The measured extractive selector is not a verified answer generator.
 - [ ] Evaluate additional domains and longer source inputs; the sampled evaluation truncated abstracts before indexing, and pretrained-model exposure to the public benchmark is unknown.
 - [ ] Qualify complete portable runtimes, accelerator resource use and the actual supported Windows and other target devices. The local Mac run does not establish those capabilities.
-- [ ] Integrate this local branch and its unmerged Knowledge ancestry through the repository's receiving checks; no model, runtime or code has been published by this work.
+- [x] [PR #146](https://github.com/edithatogo/aegisworkbench/pull/146) integrated the original implementation and its Knowledge ancestry at `c6a4a56`. The subsequent [local review](../modules/aegisarchive/conductor/archive/local_intelligence_20261209/review.md) covers the fixes in `5eb5caa`. Hosted checks for those fixes remain separate.
 
-## Motion process intelligence continuation — 9 December 2026
+## Process Intelligence, 15 December 2026
 
-The local Motion lane now contains bounded selected ActivityWatch polling, late
-observation reconciliation, caller-reviewed temporal candidates, a Rust4PM Petri-net
-alignment and selected XES/OCEL prototype, Dapane explicit-use valuation and a Kairos
-evidence handoff. Exact implementation and qualification details are in
-`modules/aegis-motion/conductor/verification.md`. The work is local to
-`codex/process-intelligence-20261209`, based on the preceding local Knowledge and
-intelligence changes; it has not been integrated or promoted.
+The original Motion continuation reached main through PR #146. The
+[local review](./archive/process_intelligence_20261215/review.md) covers
+recording and late observations, review of temporal candidates, Petri-net
+alignment, XES and OCEL exchange, explicit costing and the Kairos handoff.
+The locked Rust4PM 0.7.1 bridge now passes the selected XML and SQLite
+roundtrips on macOS. The chrono warning and separate statistics provider
+review remain open.
 
-Native ActivityWatch and target-device acceptance, independently reviewed
-multi-person semantic task inference, full interchange coverage and a Kairos
-Motion-model adapter remain open. Rust4PM dependency advisories block promotion;
-lossy OCEL XML empty-string and SQLite boolean cases are refused. An isolated
-dependency-update candidate failed the OCEL escaped-text interoperability test;
-the bounded follow-up is in `modules/aegis-motion/conductor/rust4pm-security-repair-proposal.md`.
-Dapane's synthetic result does not validate real usage or prices, and
-Kairos's fixed scheduler smoke is not a domain simulation or causal evidence.
+The public boundary baseline matched 26 of 46 eligible changes from 116
+proposals. Retain human review. [Motion's acceptance map](../modules/aegis-motion/conductor/tracks.md)
+keeps native capture, independent multi-person labels, broader interchange,
+real valuation and process-model simulation open.
 
-## Forge reviewed automation continuation — 9 December 2026
+## Reviewed Automation, 15 December 2026
 
-The local Forge lane adds a declared local-file simulation, destination
-postcondition receipts, same-ledger holds and separately reviewed recovery or
-compensation. Synthetic verification and narrow local macOS sandbox results are
-in `modules/aegis-forge/conductor/verification.md`. Generic commands, other
-destinations, process-tree containment, native browser and desktop providers,
-and the managed Windows target remain outside this acceptance. The branch is
-not integrated and retains the inherited Rust4PM security blocker.
+The 9 December implementation reached main through PR #146. The
+[local review](./archive/reviewed_automation_20261215/review.md) covers
+one declared file effect, its simulation and postcondition, separate
+recovery or compensation, and workflow receipts. Workbench now shares
+Forge's preflight checks. A macOS fixture verified one allowed file write
+and one denied write.
 
-## Continuous improvement continuation — 9 December 2026
+[Forge acceptance](../modules/aegis-forge/conductor/plan.md) retains other
+destination providers, broader sandbox and process-tree controls, live
+browser and desktop workflows, and the managed Windows device. Generic
+commands cannot supply file-specific recovery evidence.
 
-Owner: `codex/continuous-improvement-20261209`, based on the local reviewed
-automation branch and its unmerged ancestry. Work in progress: opt-in shared
-telemetry, exact-byte frozen benchmark comparisons with paired-case guards,
-and evidence-bound, one-repair-at-a-time proposals. Preserve the existing
-read-only defaults and Forge review boundary; no autonomous repair or promotion.
+## Continuous improvement — 15 December 2026
 
-- [x] Reproduce and repair the retrieval comparator's masked per-case regression.
-- [x] Add selected, content-free telemetry from existing owner evidence and
-  produce bounded proposals without executing them.
-- [x] Test unchanged-data, stale-evidence, hold and cross-module contracts;
-  record source revision, rollback and remaining platform limits.
-- [ ] Qualify real operating workloads, native targets and the inherited
-  provider/security gates before promoting this local branch. The new guide's
-  AuthenText editorial check is also open because the maintained skill is not
-  available in this environment.
+The [local review](./archive/continuous_improvement_20261215/review.md) covers
+selected telemetry, paired frozen comparisons and one-at-a-time proposals.
+The original work reached main in PR 146. The review fixes are local.
+The [operator guide](../docs/CONTINUOUS_IMPROVEMENT.md) now records the
+selection limits, failure handling and approval boundary.
+
+The saved public sample still holds the reranker after 18 case regressions.
+Keep real-workload quality, target-device and provider qualification, hosted
+checks and security policy adoption open for release. The
+[verification ledger](./verification.md) records the test and guide editions.
+No automated collection, repair or promotion is enabled.
 
 ## 15 December 2026 — Integration of Archive and the six Workbench branches
 
-The [Archive receiving PR](https://github.com/edithatogo/aegisworkbench/pull/145)
-and the combined branch supersede the earlier local-only checkpoints above.
-The [verification record](verification.md) identifies the tested code, security
-review and qualification limits. Keep the receiving checks on each exact
-revision. Track release and native G3 evidence separately. The optional Rust4PM
-alignment bridge now uses the locked 0.7.1 crate. Its maintenance warning
+[Archive PR 145](https://github.com/edithatogo/aegisworkbench/pull/145)
+merged at `7d9c3c2`. [PR 146](https://github.com/edithatogo/aegisworkbench/pull/146)
+brought the six Workbench branches into main at `c6a4a56`.
+The [integration review](./archive/workbench_integration_20261215/review.md)
+and [verification record](./verification.md) distinguish those hosted checks
+from the subsequent local Archive recovery fix.
+
+Release and native G3 acceptance remain separate. The optional Rust4PM
+alignment bridge uses the locked 0.7.1 crate. Its maintenance warning
 and the older statistics provider's security review remain open.
+
+## Distribution and release — 15 December 2026
+
+The [distribution review](./archive/distribution_20261209/review.md) closes
+local packaging work. The [verification ledger](./verification.md#distribution-and-release-review--15-december-2026)
+records two builds per target, the checked metadata and the available
+relocation results at `29fc1c1`. The candidate uses Python 3.15.3.
+The earlier hosted and guest receipts apply only to their recorded builds.
+
+- [ ] Complete [platform qualification](./beta-readiness.md#qualification-and-release-gates)
+  for the proposed revision, including Windows and any additional supported
+  architectures. Retain the managed-device decision separately.
+- [ ] Complete release rights, privacy, security, final independent review,
+  genuine screenshots, documentation and [accessibility](./beta-readiness.md#qualification-and-release-gates)
+  acceptance. Keep publication and Pages on hold pending explicit approval.
+
+## Accessibility statement — 15 December 2026
+
+The [statement review](./archive/accessibility_statement_20261129/review.md)
+reconciled PR 115 with its exact review and later local checks. GitHub lists
+the published statement in Community Standards. Local commit `c79dd54`
+simplifies barrier reporting and corrects the support links. The historical
+timing exception and the difference between published and local versions
+are in the [verification ledger](./verification.md#accessibility-statement--15-december-2026).
+
+- [ ] Before release, complete [J08](./beta-readiness.md#synthetic-user-journeys),
+  including keyboard, screen reader, focus, contrast, zoom, reflow and progress
+  checks across representative tasks. Recheck the statement, rendered issue
+  instructions and private reporting route on the receiving revision.

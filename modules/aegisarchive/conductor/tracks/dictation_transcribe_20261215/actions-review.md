@@ -113,6 +113,23 @@ and explicitly requested. The scanner/rules/checker are unchanged. A fresh
 receipt must bind the final source after corrections and evidence reconciliation.
 That preliminary review does not constitute receiving success.
 
+## Received Workbench integration
+
+PR 149 separately reached main at `67f358eddfe25e241345767d6a492b6a498911e9`
+while the corrected `b3f17e4` Windows run was starting. Its received Python
+3.15.3 runtime, shared manifest-snapshot fix, five-target distribution and
+archived beta work are preserved. Six overlapping workflow/Conductor sections
+were reconciled. The added Dictate child guard and diagnostic workflow use
+3.15.3, and all new build/test invocations use the selected repo-local
+interpreter. The runtime-version and source-integrity checks remain enforced.
+
+The corrected `b3f17e4` tree passed 148 root tests with one existing skip on
+Python 3.15.2 before integration. Its manual run is historical repair evidence;
+the combined source requires fresh native/browser and standard-user
+qualification on the received runtime, plus a fresh central privacy receipt.
+The original four model measurements stay attached to `68eeb629`; a newer
+runtime or shared loader does not retroactively change that recorded identity.
+
 The Windows receipt measures the tested scratch roots and CLI export DACLs and
 declared native imports. It does not claim transient-file or browser-download
 ACL coverage, complete effective access, dependency closure or a clean Windows
@@ -123,8 +140,10 @@ duplicate or retried rows. A completed measurement always records
 
 ## Receiving and rollback
 
-Publish this bounded follow-up, execute both manual options against its exact
-reviewed commit, and resolve actual failures without suppressing assertions.
+Publish the combined reviewed source and execute fresh native/browser and
+Windows standard-user qualification against its exact commit. Retain the
+original four diagnostic measurements at `68eeb629` without rerunning them to
+improve the score. Resolve actual qualification failures without suppressing assertions.
 Then refresh the existing source-bound central privacy review and qualify the
 final consumer. Historical receipts qualify only their recorded source. Keep the
 original model diagnostic and failed execution evidence. Revert this work package
