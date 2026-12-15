@@ -1,27 +1,27 @@
 ---
 name: Bug report
-about: Create a report to help us improve AegisArchive
+about: Report a bug or accessibility barrier in Aegis Workbench
 title: '[BUG] '
 labels: bug
 assignees: ''
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+For an accessibility barrier, replace `[BUG]` in the title with `[ACCESSIBILITY]`.
+A short description of where you got stuck is enough. The remaining details are optional.
 
-Review any log or screenshot before attaching it. Remove credentials, private URLs, identifiers, and captured page content.
+This report is public. Leave out medical information, credentials, private URLs,
+identifying details and captured content. Report security problems privately
+through the repository's Security tab.
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Launch AegisArchive using '...'
-2. Select profile '...'
-3. Click on '....'
-4. See error
+## What happened?
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+Which task were you trying to complete? What happened and what did you expect?
 
-**Environment (please complete the following information):**
- - OS: [e.g. macOS Sonoma, Windows 11, Ubuntu 24.04]
- - Browser: [e.g. browser name and version]
- - Python Version: [e.g. Python 3.11.8 or Embedded]
+## Optional details
+
+- Steps to reproduce the problem, using fictional data.
+- Workbench version, tool or page, operating system and browser.
+- Input method, assistive technology or an alternative format that would help.
+- Python version or the name of a built-in capture profile, if relevant.
+
+You do not need to attach logs or screenshots. Check any attachments for private information.
