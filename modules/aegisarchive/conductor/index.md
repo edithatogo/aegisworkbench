@@ -9,6 +9,7 @@
 - [Tracks Registry](./tracks.md)
 - [Tracks Directory](./tracks/)
 - [Archive Directory](./archive/)
+- [Archive GUI and CLI parity (archived)](./archive/archive_console_parity_20261208/index.md)
 - [Implementation Backlog](./backlog.md)
 - [Lessons Ledger](./lessons.md)
 - [Implementation Contract](./implementation_contract.md)

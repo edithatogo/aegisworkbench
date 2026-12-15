@@ -267,7 +267,7 @@ previous root layout while retaining the synced module trees.
 ## Archive terminal parity — 8 December 2026
 
 The requested console actions use the existing crawler, station and WARC
-reader. The [action map](../modules/aegisarchive/conductor/tracks/archive_console_parity_20261208/action-map.md)
+reader. The [action map](../modules/aegisarchive/conductor/archive/archive_console_parity_20261208/action-map.md)
 records the terminal commands, synthetic evidence and remaining boundaries.
 The broader consolidation track retains its own original map and scope.
 
