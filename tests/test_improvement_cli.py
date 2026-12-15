@@ -64,6 +64,9 @@ class ImprovementCLI(unittest.TestCase):
                           '--baseline',baseline,'--expect-baseline',bsha,'--candidate',changed,'--expect-candidate',csha)
             self.assertEqual({item['kind'] for item in proposal['proposals']},
                              {'archive_capture_review','forge_operation_review','benchmark_regression'})
+            self.assertEqual({item['evidence_sha256'] for item in proposal['proposals'] if item['kind']=='forge_operation_review'},
+                             {event['data']['evidence_sha256'] for event in telemetry['events']
+                              if event['type'] in ('org.aegis.maintenance.summary.v1','org.aegis.forge.outcome.v1')})
             self.assertFalse(proposal['execution_authorized']);self.assertFalse(proposal['automatic_remediation'])
             self.assertEqual(before,[path.read_bytes() for path in databases])
             self.assertIn('benchmark_file_digest_mismatch',call('frozen-compare','--kind','retrieval',

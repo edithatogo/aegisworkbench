@@ -32,6 +32,103 @@ class Improvement(unittest.TestCase):
         path=self.base/name; raw=json.dumps(document,sort_keys=True).encode();path.write_bytes(raw)
         return path,hashlib.sha256(raw).hexdigest()
 
+    def test_case_budget_never_waives_aggregate_recall_or_summary_checks(self):
+        before={'schema_version':1,'dataset_sha256':'a'*64,'split_sha256':'b'*64,
+                'task':'retrieval_mrr_at_3','provider':'fixture','mean_score':1,'median_seconds':1,
+                'recall_at_3':1,'per_case':[{'id':i,'score':1,'seconds':1,'recall':1} for i in ('a','b')]}
+        after=copy.deepcopy(before);after['per_case'][1]['recall']=.5;after['recall_at_3']=.75
+        result=ext.frozen_compare('evaluation',*self.save('a',before),*self.save('b',after),max_case_regressions=1)
+        self.assertEqual(result['decision'],'hold')
+        self.assertEqual(result['comparison']['recall_change'],-.25)
+        self.assertEqual(ext.evaluation_history([before,after],1)['entries'][0]['decision'],'hold')
+        for key,value in [('schema_version',True),('mean_score',True),('mean_score',0),
+                          ('median_seconds',200),('recall_at_3',0),('task',' ')]:
+            bad={**before,key:value}
+            with self.subTest(key=key,value=value),self.assertRaises(ValueError):ext.guard(bad,bad)
+        del after['per_case'][0]['recall']
+        with self.assertRaises(ValueError):ext.guard(after,after)
+
+    def test_strict_retrieval_reader_and_types(self):
+        good=self.report([1]);path,_=self.save('report',good)
+        for field in ('schema_version','mrr_at_k','recall_at_k','median_elapsed_seconds'):
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                w.benchmark_compare_reports(good,{**good,field:True})
+        for extra in ('"recall":0, "recall":1','"extra":1e999, "recall":1'):
+            path.write_text(json.dumps(good).replace('"recall": 1',extra))
+            with self.subTest(extra=extra),self.assertRaises(ValueError):w.benchmark_compare(path,path)
+
+    def telemetry(self,*events):
+        body={'schema_version':1,'events':list(events),'external_effects':False,'automatic_collection':False,
+              'basis':'explicit_local_selection_redacted_summaries_hashes_are_not_signatures'}
+        return {**body,'telemetry_id':w.canonical_hash(body)}
+
+    def test_rehashed_telemetry_must_still_be_possible(self):
+        def forge(**changes):
+            return ext.telemetry_event('forge','forge.outcome',dict(
+                {'evidence_sha256':'a'*64,'status':'failed','execution_attempted':True,
+                 'elapsed_seconds':1,'postcondition':'mismatched'},**changes))
+        def motion(**changes):
+            return ext.telemetry_event('motion','motion.summary',dict(
+                {'evidence_sha256':'b'*64,'events':2,'observations':1,'tasks':1,
+                 'censored_cases':1,'global_active_seconds':1},**changes))
+        def benchmark(**changes):
+            return ext.telemetry_event('workbench','benchmark.summary',dict(
+                {'evidence_sha256':'c'*64,'kind':'retrieval','cases':1,'mean_score':1,
+                 'mean_recall':1,'median_seconds':1},**changes))
+        ext.validate_telemetry(self.telemetry(forge(),motion(),benchmark()))
+        for events in [[forge(status='succeeded')],[forge(execution_attempted=False)],
+                       [forge(status='unverified_effect',postcondition=None)],
+                       [forge(status='running_or_interrupted',execution_attempted=False,postcondition=None)],
+                       [forge(),forge(status='succeeded',postcondition='matched')],
+                       [motion(tasks=2)],[motion(censored_cases=2)],[motion(events=10001)],
+                       [benchmark(cases=101)],[benchmark(mean_recall=None)],
+                       [benchmark(),benchmark(evidence_sha256='d'*64)],
+                       [forge(evidence_sha256=f'{n:064x}') for n in range(21)]]:
+            with self.subTest(event=events[-1]['id']),self.assertRaises(ValueError):
+                ext.validate_telemetry(self.telemetry(*events))
+
+    def test_motion_checks_snapshot_and_censoring_even_with_fresh_hashes(self):
+        motion=w.module_owner('motion')
+        recording=json.loads((ROOT/'modules/aegis-motion/fixtures/synthetic.json').read_text())
+        recording.update(events=recording['events'][:1],corrections=[],snapshot_at='2026-11-28T09:01:00Z')
+        report=motion.analyse(motion.prepare(recording)[0],recording['snapshot_at'])
+        run=self.data/'motion'/'example';run.mkdir(parents=True)
+        (run/'events.json').write_text(json.dumps(recording))
+        (run/'events.ocel.json').write_text('{}');(run/'events.xes').write_text('<log/>')
+        def collect(raw):
+            (run/'report.json').write_text(raw)
+            receipt={'status':'complete','directory':str(run),'sha256':{p.name:w.sha256(p) for p in run.iterdir()}}
+            return ext.collect_telemetry(self.data,motion_receipts=[self.save('motion',receipt)[0]])
+        self.assertEqual(collect(json.dumps(report))['events'][0]['data']['censored_cases'],1)
+        for raw in (json.dumps({**report,'censored_cases':[]}),json.dumps({**report,'snapshot_at':None}),
+                    '{"event_count":0,'+json.dumps(report)[1:]):
+            with self.subTest(raw=raw[:25]),self.assertRaises(ValueError):collect(raw)
+
+    def test_proposal_keeps_each_failed_receipt_and_checks_revisions_again(self):
+        outcomes=[ext.telemetry_event('forge','forge.outcome',{'evidence_sha256':key*64,'status':'failed',
+                  'execution_attempted':True,'elapsed_seconds':None,'postcondition':None}) for key in ('a','b')]
+        evidence=self.save('telemetry',self.telemetry(*outcomes))
+        suite={'ok':True,'mode':'monorepo_trees','revisions':{'archive':'a'*40}}
+        with patch.object(w,'verify',return_value=suite),patch.object(w,'git',return_value='a'*40):
+            proposals=ext.repair_proposals(*evidence)['proposals']
+            self.assertEqual([item['evidence_sha256'] for item in proposals],['a'*64,'b'*64])
+        with patch.object(w,'verify',return_value=suite),patch.object(w,'git',side_effect=['a'*40,'b'*40]):
+            with self.assertRaises(ValueError):ext.repair_proposals(*evidence)
+
+    def test_exported_revision_map_must_match_inventoried_metadata(self):
+        modules={owner:'a'*40 for owner in w.config()['modules']}
+        metadata={'source_revision':'b'*40,'module_revisions':modules}
+        self.save('suite.json',w.config());self.save('release-metadata.json',metadata)
+        files={p.name:{'bytes':p.stat().st_size,'sha256':w.sha256(p)} for p in self.base.iterdir()}
+        revisions={'workbench':'b'*40,**modules}
+        with patch.object(w,'ROOT',self.base):
+            for change in ({},{'forge':'c'*40},{'workbench':'c'*40},{'archive':'/private/SECRET'},{'extra':'a'*40}):
+                self.save('release-manifest.json',{'files':files,'revisions':{**revisions,**change}})
+                result=w.verify()
+                with self.subTest(change=change):
+                    self.assertEqual(result['ok'],not change)
+                    self.assertNotIn('SECRET',json.dumps(result))
+
     def test_balanced_average_cannot_hide_a_case_regression(self):
         before,_=self.save('before.json',self.report([1,0]));after,_=self.save('after.json',self.report([0,1]))
         result=w.benchmark_compare(before,after)
@@ -49,6 +146,21 @@ class Improvement(unittest.TestCase):
         changed_path,changed_sha=self.save('changed.json',changed)
         with self.assertRaisesRegex(ValueError,'benchmark_comparison_scope_changed'):
             ext.frozen_compare('retrieval',before,bsha,changed_path,changed_sha)
+
+    def test_maintenance_reports_linked_knowledge_without_following_it(self):
+        outside=self.base/'private-sentinel';outside.mkdir();self.data.mkdir()
+        (outside/'state.sqlite3').write_bytes(b'fictional')
+        root=self.data/'knowledge'
+        root.symlink_to(outside,target_is_directory=True)
+        doctor={'suite':{'ok':True,'failures':[]}}
+        with patch.object(w,'doctor',return_value=doctor),patch.object(w,'health_json') as inspect:
+            for path in (root,root/'private-sentinel'):
+                if path!=root:
+                    root.unlink();root.mkdir();path.symlink_to(outside,target_is_directory=True)
+                result=ext.collect_telemetry(self.data,maintenance=True)
+                self.assertNotIn('sentinel',json.dumps(result))
+                self.assertEqual(result['events'][0]['data']['knowledge_unhealthy'],1)
+            inspect.assert_not_called()
 
     def test_telemetry_is_selected_sanitized_and_proposals_are_review_only(self):
         report={'schema_version':1,'observed_at':'2026-12-09T00:00:00+00:00',
@@ -188,6 +300,15 @@ class Improvement(unittest.TestCase):
         self.assertEqual(ext.guard(hybrid,reranked)['regressed_cases'],1)
         with self.assertRaisesRegex(ValueError,'benchmark_file_digest_mismatch'):
             ext.project_scifact(source,'0'*64,'hybrid')
+        for edit in ('query_hash','aggregate','recall','rank'):
+            bad=copy.deepcopy(report)
+            if edit=='query_hash':bad['selection']['citation_query_ids_sha256']=w.canonical_hash(['2'])
+            if edit=='aggregate':bad['aggregate']={'queries':3,'queries_with_annotated_evidence_in_sample':2,
+                'hybrid':{'evidence':{'mrr_at_10':0,'recall_at_10':.5}}}
+            if edit=='recall':bad['cases'][0]['hybrid']['evidence']['recall_at_10']=.5
+            if edit=='rank':bad['cases'][0]['hybrid']['evidence']['mrr_at_10']=.7
+            with self.subTest(edit=edit),self.assertRaises(ValueError):
+                ext.project_scifact(*self.save('bad',bad),'hybrid')
 
 
 if __name__ == '__main__': unittest.main()
