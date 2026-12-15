@@ -142,8 +142,8 @@ jobs:
         run: |
           set -euo pipefail
           echo '2b0dcf7d3148e710a7661a929441d2e563ced671187917d02a49dc3d5beb51b1  portable/model-lock.json' | sha256sum --check
-          echo '8bccdba2745d28ae7d23acbd6658f563ea143452960af61d615fefc753cde915  portable/gguf_embeddings.py' | sha256sum --check
-          echo '628ba9023e5ec86dc7de3913a6d5c532de126e46d0453314bf2305ed89194123  portable/intelligence.py' | sha256sum --check
+          echo '6567c65a1afe9348a6a090c66171652f3f32516667ad388c3c470c50f6d8a03d  portable/gguf_embeddings.py' | sha256sum --check
+          echo '26d580bb988e7653547bd563ba23c10ce2f17e45f7456c4495282a9dd0af8618  portable/intelligence.py' | sha256sum --check
           python portable/provision_models.py --output "$RUNNER_TEMP/workbench-models/weights" --roles embeddings scout --attempts 2
           python portable/provision_models.py --output "$RUNNER_TEMP/workbench-models/weights" --roles embeddings scout --audit
       - name: Execute native adapters on frozen fictional cases

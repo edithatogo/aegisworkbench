@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import sys
 import unicodedata
 
 MAX_FILE = 512 * 1024 * 1024
@@ -71,14 +72,19 @@ def snapshot(path):
             hasher.update(chunk)
         digest=hasher.hexdigest()
         last = os.fstat(stream.fileno())
-    def identity(value):
-        return (value.st_dev,value.st_ino,value.st_size,value.st_nlink,value.st_mtime_ns,value.st_ctime_ns)
-    if identity(first) != identity(opened) or identity(opened) != identity(last):
+    def identity(value, *, handle=False):
+        # In CPython 3.15 Windows lstat exposes creation time as ctime.
+        # fstat supplies both creation and change time. Compare like fields.
+        stamp = value.st_birthtime_ns if handle and sys.platform == 'win32' else value.st_ctime_ns
+        return (value.st_dev,value.st_ino,value.st_size,value.st_nlink,value.st_mtime_ns,stamp)
+    if (identity(first) != identity(opened, handle=True) or
+            identity(opened, handle=True) != identity(last, handle=True) or
+            opened.st_ctime_ns != last.st_ctime_ns):
         raise FileEffectError('destination_changed_during_read')
     try: current=path.lstat()
     except FileNotFoundError: raise FileEffectError('destination_changed_during_read') from None
     now=parent.stat()
-    if identity(current)!=identity(last) or (now.st_dev,now.st_ino)!=(parent_stat.st_dev,parent_stat.st_ino):
+    if identity(current)!=identity(last, handle=True) or (now.st_dev,now.st_ino)!=(parent_stat.st_dev,parent_stat.st_ino):
         raise FileEffectError('destination_changed_during_read')
     return parent_id, {'state':'file','sha256':digest,'size':last.st_size,
                        'device':last.st_dev,'inode':last.st_ino,

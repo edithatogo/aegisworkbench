@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import forge
@@ -34,6 +35,22 @@ class ReviewedEffects(unittest.TestCase):
             code = "from pathlib import Path; import sys; Path(sys.argv[1]).write_bytes(Path('source.txt').read_bytes())"
         return forge.make_effect_plan(self.workspace,[sys.executable,'-c',code,str(self.target)],
                                       self.target,self.sha,inputs=['source.txt'])
+
+    def test_windows_path_and_handle_use_different_change_times(self):
+        self.target.write_bytes(self.source.read_bytes())
+        effects = forge.file_effects
+        info = self.target.stat()
+        def handle(change):
+            return SimpleNamespace(st_dev=info.st_dev, st_ino=info.st_ino, st_size=info.st_size,
+                st_nlink=info.st_nlink, st_mode=info.st_mode, st_mtime_ns=info.st_mtime_ns,
+                st_birthtime_ns=info.st_ctime_ns, st_ctime_ns=info.st_ctime_ns+change)
+        # Windows path ctime aliases creation time. Handle ctime tracks changes.
+        with patch.object(effects.sys, 'platform', 'win32'):
+            with patch.object(os, 'fstat', side_effect=[handle(1),handle(1)]):
+                self.assertEqual(effects.snapshot(self.target)[1]['ctime_ns'], info.st_ctime_ns+1)
+            with patch.object(os, 'fstat', side_effect=[handle(1),handle(2)]):
+                with self.assertRaisesRegex(effects.FileEffectError, 'destination_changed_during_read'):
+                    effects.snapshot(self.target)
 
     def test_simulation_is_read_only_and_detects_stale_destination(self):
         plan=self.create_plan()

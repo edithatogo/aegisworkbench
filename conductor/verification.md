@@ -790,3 +790,24 @@ Retain the exact reviewed revision for rollback. Reverting a combined merge
 requires matching the earlier workflow pin and source as a pair. The checks
 do not authorize a release, model promotion, real-data execution or new
 target-device claims.
+
+### Receiving checks on 15 December
+
+Archive PR 145 merged at `7d9c3c2a639595935a572cfb367fefa4a48db542`.
+The received tree matched the tested revision. Of 38 checks, 35 succeeded
+and three were skipped by workflow conditions. The [offline job](https://github.com/edithatogo/aegisworkbench/actions/runs/49409806190/job/152081683795)
+reported 11 reviewed and zero blocking findings.
+
+[PR 146](https://github.com/edithatogo/aegisworkbench/pull/146) exposed two
+Windows Forge failures at `31f6cd8`. The bundle now copies both licences and
+the notice byte for byte. Windows path ctime in CPython 3.15 represents
+creation time, while fstat on an open handle also provides change time.
+Compare creation timestamps across the two views and verify change time
+on the open handle across the read. The regression reproduced the original
+failure and also rejects a changing handle. All 32 Forge tests passed on
+macOS. The hosted Windows check remains the native oracle.
+
+The neural job rejected the pre-integration adapter hashes. Both reviewed
+source pins now match the accumulated code. The independent model lock
+and benchmark expectations are unchanged. Use the final PR checks for
+the result at the reviewed source and workflow pin.
