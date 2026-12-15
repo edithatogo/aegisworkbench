@@ -85,3 +85,69 @@ Rust4PM dependency-security blocker from Motion and is not promoted to main.
 Rollback the source increment by reverting its implementation commit and the
 associated Conductor documentation together. Preserve the private plans and
 ledger receipts; a source rollback must not erase evidence of attempted effects.
+
+## Reviewed Automation, 15 December 2026
+
+[Local review](../../../conductor/tracks/reviewed_automation_20261215/review.md)
+started at `d3a6a3e` with Forge tree `985b808347512871f99d63b271a64b435ab702a4`.
+The implementation and test corrections are in `6d0ff76`. Workbench
+`f7a52e36e1b0a614b074453657a2bfd766d5b7fa` verified Forge tree
+`019b48f8ef0f79cf54187b57890607707295766d`.
+
+### Tests and review
+
+On macOS ARM64, repository Python 3.15.3 passed all 32 baseline Forge
+tests. The new cases reproduced destination changes during planning, stale
+receipt reuse, incomplete recovery history and lost workflow results.
+After repair, `python -B -m unittest -v` in Forge passed all 40 tests,
+including temporary Git and offline uv work, CLI recovery, the browser
+bundle fixture and its relocated file and licence checks.
+
+Two focused Workbench queue tests passed. The first intervention check
+refused a dirty checkout. On the clean revision above it passed with the
+rest of the root suite. Of 74 tests, 73 passed and one required the
+Windows command interpreter. The file receipt travelled through Motion and
+Knowledge. Both read-only reviewers approved local closure, including the
+case where a pending step depended on an earlier recovery with a missing
+ancestor. Compiler and Git whitespace checks passed.
+
+### One selected file restriction on this Mac
+
+Fresh private fixtures live under
+`~/.aegis-workbench/evaluations/reviewed-automation-review-20261215/mac-file-probe/`.
+The simulation left both markers and the ledger absent. The reviewed plan
+`f010cd7159f8b49cbc44e3f67fbf0df5d8c2c7b88159a9e458f715c79466e5d1`
+ran once with `/usr/bin/sandbox-exec`. The profile allowed other operations
+and denied writes under one fictional directory. The probe caught a
+permission refusal there and wrote the expected marker elsewhere.
+`inspect-effect` matched the receipt and `health` counted one success.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Sandbox executable | `10cf4a46a575e4747d2419cf343800db0d11ae6e6e9b8415998d3d8f336b2a92` |
+| Selected interpreter | `635ed205310195dfe5d70eea5dce52c138e315fab289c90b1f61f7e79072308e` |
+| Allowed marker | `fda0c6dbbd27bb4682f2931877d6c3e6b408e65b07feb9b4c1e9cc29b1a2cda2` |
+| Saved receipt | `22d578665f35c691f050c9a5c0ba666fc38c8cdd6254d0b8f26c17e2a949bb90` |
+| Saved assessment | `68f4c1fabacdeaf1caf23b602e4f960004022795db073a9f9e710bcad1b296e3` |
+| Readback | `d8ecb4b646cccfb34a401c12f904901a609412a14d7c2bab4924a2ba72b5ac3e` |
+
+Both executables matched their selected hashes before and after the run.
+The earlier macOS plan and readback and the Codex recovery plan and
+readback matched all four 9 December hashes. No prior attempt was replayed.
+These observations cover only the selected local writes.
+
+### Hosted and device limits
+
+The 9 December implementation and the later Windows identity fix reached
+main in PR #146. At `c6a4a56`, [Forge module checks](https://github.com/edithatogo/aegisworkbench/actions/runs/49436823533)
+passed on Ubuntu, macOS and Windows. The [Windows portable run](https://github.com/edithatogo/aegisworkbench/actions/runs/49436823632)
+skipped its optional Forge browser job. Neither run tested the new local
+revision. The bridge repair in Motion supersedes the earlier integration
+blocker. Its remaining dependency limits are tracked in Motion.
+
+The configured PleiadesWIN SSH route timed out. Forge's local environment
+reported no Python Playwright, Robot Framework, RPA.Windows or pywinauto
+distribution. Browser and desktop interaction, managed policy, wider
+sandbox controls, process descendants and other destination providers remain
+unqualified. No real account or workflow ran. Roll back the code and tests
+together as described in the review and retain every original receipt.

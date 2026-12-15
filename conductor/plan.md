@@ -236,15 +236,19 @@ proposals. Retain human review. [Motion's acceptance map](../modules/aegis-motio
 keeps native capture, independent multi-person labels, broader interchange,
 real valuation and process-model simulation open.
 
-## Forge reviewed automation continuation — 9 December 2026
+## Reviewed Automation, 15 December 2026
 
-The local Forge lane adds a declared local-file simulation, destination
-postcondition receipts, same-ledger holds and separately reviewed recovery or
-compensation. Synthetic verification and narrow local macOS sandbox results are
-in `modules/aegis-forge/conductor/verification.md`. Generic commands, other
-destinations, process-tree containment, native browser and desktop providers,
-and the managed Windows target remain outside this acceptance. The branch is
-not integrated and retains the inherited Rust4PM security blocker.
+The 9 December implementation reached main through PR #146. The
+[local review](./tracks/reviewed_automation_20261215/review.md) covers
+one declared file effect, its simulation and postcondition, separate
+recovery or compensation, and workflow receipts. Workbench now shares
+Forge's preflight checks. A macOS fixture verified one allowed file write
+and one denied write.
+
+[Forge acceptance](../modules/aegis-forge/conductor/plan.md) retains other
+destination providers, broader sandbox and process-tree controls, live
+browser and desktop workflows, and the managed Windows device. Generic
+commands cannot supply file-specific recovery evidence.
 
 ## Continuous improvement continuation — 9 December 2026
 

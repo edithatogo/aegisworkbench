@@ -903,3 +903,16 @@ interpreter was unavailable on macOS ARM64, so one launcher test skipped.
 All 34 Motion tests passed. [Motion evidence](../modules/aegis-motion/conductor/verification.md)
 records the public baseline, fictional native checks, provider limitations
 and rollback. This local review does not qualify hosted or target devices.
+
+## Reviewed Automation, 15 December 2026
+
+[Review and fixes](./tracks/reviewed_automation_20261215/review.md) at
+`6d0ff76` cover local file plans, workflow outcomes, recovery history and
+the Workbench review queue. On clean `f7a52e36e1b0a614b074453657a2bfd766d5b7fa`,
+`workbench.py verify` passed and `python -B -m unittest discover -s tests -v`
+recorded 73 passes and one Windows-only skip on macOS ARM64, including a
+passing file receipt exchange through Motion and Knowledge. All 40 Forge
+tests passed. [Forge verification](../modules/aegis-forge/conductor/verification.md)
+records the sandbox fixture, prior hosted evidence and device limits.
+Revert the combined code and tests together if necessary. Preserve the
+ledger, plans and evidence of effects.
