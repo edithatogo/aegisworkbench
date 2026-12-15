@@ -18,13 +18,14 @@ let receiptPath;
 function argumentsFromCommandLine() {
   const {values} = parseArgs({options: {
     manifest: {type: 'string'}, 'expect-manifest': {type: 'string'}, audio: {type: 'string'},
-    'expect-text': {type: 'string'}, python: {type: 'string'}, browser: {type: 'string'},
+    'expect-text': {type: 'string'}, python: {type: 'string'}, browser: {type: 'string'}, channel: {type: 'string'},
     entrypoint: {type: 'string'}, receipt: {type: 'string'}, help: {type: 'boolean'}
   }});
   if (values.help) {
-    console.log('Usage: node scripts/dictation_browser_acceptance.cjs --manifest PATH --expect-manifest SHA256 --audio PUBLIC_OR_SYNTHETIC_WAV --expect-text LITERAL [--python EXECUTABLE] [--browser EXECUTABLE] [--entrypoint DICTATE_PY] [--receipt NEW_EXTERNAL_JSON]\n' +
+    console.log('Usage: node scripts/dictation_browser_acceptance.cjs --manifest PATH --expect-manifest SHA256 --audio PUBLIC_OR_SYNTHETIC_WAV --expect-text LITERAL [--python EXECUTABLE] [--browser EXECUTABLE | --channel CHANNEL] [--entrypoint DICTATE_PY] [--receipt NEW_EXTERNAL_JSON]\n' +
       'Use only a non-sensitive speech fixture. Reuses the installed Playwright development dependency.\n' +
-      'Python defaults to AEGIS_TEST_PYTHON or python3 (python on Windows). Chromium uses its installed Playwright runtime unless --browser is supplied.\n' +
+      'Python defaults to AEGIS_TEST_PYTHON or python3 (python on Windows). Chromium uses its installed Playwright runtime unless --browser or --channel is supplied.\n' +
+      'The channel defaults to AEGIS_BROWSER_CHANNEL when set; a channel and --browser are mutually exclusive.\n' +
       'A receipt contains counts and hashes only; downloads are read transiently, and no transcript or screenshot is retained.');
     return null;
   }
@@ -32,6 +33,8 @@ function argumentsFromCommandLine() {
     if (!values[name]) throw Error('required_argument_missing');
   }
   if (!/^[a-f0-9]{64}$/.test(values['expect-manifest'])) throw Error('invalid_manifest_digest');
+  values.channel = values.channel || process.env.AEGIS_BROWSER_CHANNEL || undefined;
+  if (values.browser && values.channel) throw Error('browser_and_channel_mutually_exclusive');
   return values;
 }
 
@@ -92,6 +95,7 @@ async function main() {
   const child = spawn(python, ['-I', '-B', entrypoint, '--manifest', manifest,
     '--expect-manifest', args['expect-manifest'], 'serve'], {cwd: root, stdio: ['ignore', 'pipe', 'pipe']});
   child.stderr.resume();
+  const closed = new Promise(resolve => child.once('close', resolve));
   let browser;
   try {
     stage = 'startup';
@@ -101,7 +105,7 @@ async function main() {
     const origin = address.origin;
     stage = 'browser_launch';
     browser = await playwright.chromium.launch({headless: true, chromiumSandbox: true,
-      executablePath: args.browser || undefined,
+      executablePath: args.browser || undefined, channel: args.channel,
       args: ['--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + audio]});
     receipt.browser_version = browser.version();
     const context = await browser.newContext({viewport: {width: 1180, height: 1000}, serviceWorkers: 'block', acceptDownloads: true});
@@ -175,8 +179,11 @@ async function main() {
     receipt.status = 'passed';
     receipt.acceptance_scope = 'public_or_synthetic_browser_workflow_not_actual_microphone_or_domain_accuracy';
   } finally {
-    if (browser) await browser.close();
-    child.kill('SIGTERM');
+    try { if (browser) await browser.close(); }
+    finally {
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
+      await closed;
+    }
   }
 }
 
