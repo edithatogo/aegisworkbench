@@ -1,0 +1,226 @@
+name: Prepare one Windows Dictate evaluation candidate
+
+on:
+  push:
+    branches: [ops/dictation-g2-windows-candidate-20261215]
+    paths: [.github/workflows/dictation-g2-windows-candidate-once.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dictation-g2-windows-candidate-20261215
+  cancel-in-progress: false
+
+jobs:
+  windows-candidate:
+    if: >-
+      github.repository == 'edithatogo/aegisworkbench' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/ops/dictation-g2-windows-candidate-20261215' &&
+      github.event.before == '069f2e6c047d255719e4b4112df511a608f8da1d' &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.run_attempt == 1
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      AEGIS_APPLICATION_REVISION: 069f2e6c047d255719e4b4112df511a608f8da1d
+      AEGIS_WORKFLOW_REVISION: ${{ github.sha }}
+      AEGIS_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      AEGIS_MODEL_PRESET: whisper-turbo-q8
+    steps:
+      - name: Audit runner egress
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Check out the frozen application source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 069f2e6c047d255719e4b4112df511a608f8da1d
+          persist-credentials: false
+      - name: Verify the source and hosted environment
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $revision = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -cne $env:AEGIS_APPLICATION_REVISION) { throw 'Application source mismatch' }
+          $dirty = git status --porcelain --untracked-files=no
+          if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Application source is not clean' }
+          if ($env:RUNNER_OS -cne 'Windows' -or $env:AEGIS_RUNNER_ENVIRONMENT -cne 'github-hosted') { throw 'GitHub-hosted Windows is required' }
+          if ($env:AEGIS_WORKFLOW_REVISION -cnotmatch '^[0-9a-f]{40}$') { throw 'Operational workflow revision is missing' }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.3'
+      - name: Select the existing build interpreter and external scratch
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m venv .venv
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot create the repo-local environment' }
+          $python = "$PWD/.venv/Scripts/python.exe"
+          & $python -I -B -c "import sys; assert sys.version_info[:3] == (3,15,3); print(sys.version)"
+          if ($LASTEXITCODE -ne 0) { throw 'Wrong selected interpreter' }
+          $scratch = & $python -I -B -c "from pathlib import Path; import os,tempfile; print(Path(tempfile.mkdtemp(prefix='aegis-dictation-candidate-',dir=os.environ['RUNNER_TEMP'])).resolve())"
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot create candidate scratch' }
+          "AEGIS_BUILD_PYTHON=$python" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "DICTATION_SCRATCH=$scratch" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "TMPDIR=$scratch" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $tree = git rev-parse 'HEAD^{tree}'
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot identify application tree' }
+          @{ schema_version=1; repository=$env:GITHUB_REPOSITORY; application_revision=$env:AEGIS_APPLICATION_REVISION; application_tree=$tree; workflow_revision=$env:AEGIS_WORKFLOW_REVISION; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; model_preset=$env:AEGIS_MODEL_PRESET; purpose='owner_evaluation_candidate'; G2='not_asserted'; release='not_asserted' } | ConvertTo-Json -Depth 10 | Set-Content "$scratch/source-binding.json" -Encoding utf8
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: modules/aegisarchive/package-lock.json
+      - name: Install the existing browser development dependency
+        working-directory: modules/aegisarchive
+        run: npm ci
+      - name: Verify the existing package and qualification contracts
+        run: |
+          & $env:AEGIS_BUILD_PYTHON -I -B -m unittest discover -s tests -p test_dictation_bundle.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Dictate package contract failed' }
+          & $env:AEGIS_BUILD_PYTHON -I -B -m unittest discover -s tests -p test_qualify_dictation.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Dictate qualification contract failed' }
+      - name: Prepare the pinned Windows runtime and existing turbo model
+        id: prepare
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inputs = & $env:AEGIS_BUILD_PYTHON -I -B scripts/fetch_portable_inputs.py --target windows-amd64 --destination "$env:DICTATION_SCRATCH/inputs" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $inputs.target -cne 'windows-amd64') { throw 'Pinned Windows Python acquisition failed' }
+          $inputs | ConvertTo-Json -Depth 20 | Set-Content "$env:DICTATION_SCRATCH/inputs.json" -Encoding utf8
+          $speech = & $env:AEGIS_BUILD_PYTHON -I -B modules/aegisarchive/portable/provision_transcribe.py --model whisper-turbo-q8 --destination "$env:DICTATION_SCRATCH/speech" --jobs 2 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $speech.target -cne 'windows-amd64') { throw 'Pinned turbo ASR preparation failed' }
+          $speech | ConvertTo-Json -Depth 20 | Set-Content "$env:DICTATION_SCRATCH/speech-preparation.json" -Encoding utf8
+      - name: Assemble two identical standalone candidate archives
+        id: build
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inputs = Get-Content -Raw "$env:DICTATION_SCRATCH/inputs.json" | ConvertFrom-Json
+          $speech = Get-Content -Raw "$env:DICTATION_SCRATCH/speech-preparation.json" | ConvertFrom-Json
+          $archive = "$env:DICTATION_SCRATCH/dictate-windows-whisper-turbo-q8-069f2e6.zip"
+          $a = & $env:AEGIS_BUILD_PYTHON -I -B scripts/dictation_bundle.py build --target windows-amd64 --python-archive $inputs.python_archive --licences $inputs.licences --assets $speech.manifest --expect-assets $speech.sha256 --destination "$env:DICTATION_SCRATCH/one" --archive $archive | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $a.ok -ne $true -or $a.source_revision -cne $env:AEGIS_APPLICATION_REVISION) { throw 'First Dictate build failed or source changed' }
+          $a | ConvertTo-Json -Depth 20 | Set-Content "$env:DICTATION_SCRATCH/first-build.json" -Encoding utf8
+          $b = & $env:AEGIS_BUILD_PYTHON -I -B scripts/dictation_bundle.py build --target windows-amd64 --python-archive $inputs.python_archive --licences $inputs.licences --assets $speech.manifest --expect-assets $speech.sha256 --destination "$env:DICTATION_SCRATCH/two" --archive "$env:DICTATION_SCRATCH/repeat.zip" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $b.ok -ne $true -or $b.source_revision -cne $env:AEGIS_APPLICATION_REVISION -or $a.archive_sha256 -cne $b.archive_sha256 -or $a.manifest_sha256 -cne $b.manifest_sha256) { throw 'Dictate archives are not identical' }
+          @{ first=$a; second=$b; identical=$true; scope='same_prepared_inputs_archive_assembly' } | ConvertTo-Json -Depth 20 | Set-Content "$env:DICTATION_SCRATCH/reproducibility.json" -Encoding utf8
+          "DICTATION_ARCHIVE=$archive" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "DICTATION_ARCHIVE_SHA256=$($a.archive_sha256)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "DICTATION_MANIFEST_SHA256=$($a.manifest_sha256)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Exercise the relocated candidate and real sandboxed browser with the existing public fixture
+        id: qualify
+        timeout-minutes: 30
+        run: |
+          & $env:AEGIS_BUILD_PYTHON -I -B scripts/qualify_dictation.py --archive "$env:DICTATION_ARCHIVE" --expect-archive $env:DICTATION_ARCHIVE_SHA256 --expect-manifest $env:DICTATION_MANIFEST_SHA256 --browser-channel chrome --output "$env:DICTATION_SCRATCH/qualification.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual Dictate candidate qualification failed' }
+      - name: Bind the delivery metadata to the verified candidate
+        id: metadata
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $q = Get-Content -Raw "$env:DICTATION_SCRATCH/qualification.json" | ConvertFrom-Json
+          $lock = Get-Content -Raw modules/aegisarchive/portable/transcribe-lock.json | ConvertFrom-Json
+          $model = $lock.models.'whisper-turbo-q8'
+          if ($q.status -cne 'passed' -or $q.target -cne 'windows-amd64' -or $q.source_revision -cne $env:AEGIS_APPLICATION_REVISION -or $q.engine_revision -cne $lock.engine.revision -or $q.model -cne $model.id -or $q.model_sha256 -cne $model.artifacts.model.sha256 -or $q.python_version -cne '3.15.3' -or $q.archive_sha256 -cne $env:DICTATION_ARCHIVE_SHA256 -or $q.manifest_sha256 -cne $env:DICTATION_MANIFEST_SHA256) { throw 'Candidate receipt binding mismatch' }
+          $verified = & $env:AEGIS_BUILD_PYTHON -I -B scripts/dictation_bundle.py verify --package "$env:DICTATION_SCRATCH/one" --expect-manifest $env:DICTATION_MANIFEST_SHA256 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $verified.ok -ne $true -or $verified.source_revision -cne $env:AEGIS_APPLICATION_REVISION) { throw 'Delivery package verification failed' }
+          $actual = (Get-FileHash -LiteralPath $env:DICTATION_ARCHIVE -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -cne $env:DICTATION_ARCHIVE_SHA256) { throw 'Delivery archive changed' }
+          $revision = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -cne $env:AEGIS_APPLICATION_REVISION) { throw 'Application source changed' }
+          $dirty = git status --porcelain --untracked-files=no
+          if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Application source changed during preparation' }
+          $inputs = Get-Content -Raw "$env:DICTATION_SCRATCH/inputs.json" | ConvertFrom-Json
+          $pythonArchive = [System.IO.Compression.ZipFile]::OpenRead($inputs.python_archive)
+          try {
+            $entry = $pythonArchive.GetEntry('LICENSE.txt')
+            if ($null -eq $entry) { throw 'Official embedded Python licence is missing' }
+            $stream = $entry.Open()
+            $hasher = [System.Security.Cryptography.SHA256]::Create()
+            try { $licenceSha256 = [Convert]::ToHexString($hasher.ComputeHash($stream)).ToLowerInvariant() }
+            finally { $hasher.Dispose(); $stream.Dispose() }
+          } finally { $pythonArchive.Dispose() }
+          $licencePath = "$env:DICTATION_SCRATCH/one/runtime/python/LICENSE.txt"
+          if ((Get-FileHash -LiteralPath $licencePath -Algorithm SHA256).Hash.ToLowerInvariant() -cne $licenceSha256) { throw 'Embedded Python licence bytes were not preserved' }
+          $licenceText = Get-Content -Raw -LiteralPath $licencePath
+          foreach ($notice in @('Additional Conditions for this Windows binary build','Microsoft Distributable Code','Redistribution of the Windows binary build of the Python interpreter')) {
+            if (-not $licenceText.Contains($notice, [StringComparison]::Ordinal)) { throw 'Required Windows Python redistribution notice is missing' }
+          }
+          $runtimeLicence = @{ path='runtime/python/LICENSE.txt'; sha256=$licenceSha256; matches_pinned_python_archive=$true; microsoft_distributable_code_notice_present=$true }
+          Copy-Item -LiteralPath "$env:DICTATION_SCRATCH/one/manifest.json" -Destination "$env:DICTATION_SCRATCH/package-manifest.json"
+          Copy-Item -LiteralPath "$env:DICTATION_SCRATCH/one/runtime/speech/manifest.json" -Destination "$env:DICTATION_SCRATCH/speech-manifest.json"
+          @(
+            'Aegis Dictate - Windows evaluation candidate',
+            '',
+            'Application source: 069f2e6c047d255719e4b4112df511a608f8da1d',
+            'Target: Windows AMD64. Model: whisper-large-v3-turbo Q8_0.',
+            'This software candidate is not G2 accepted or clinically accepted.',
+            'candidate.json records the separate workflow revision, hashes and software checks.',
+            '',
+            '1. Check the inner ZIP SHA-256 against the separately retained candidate receipt.',
+            '2. Extract dictate-windows-whisper-turbo-q8-069f2e6.zip into a new permitted local folder.',
+            '3. Double-click START_WINDOWS.cmd in that extracted folder and keep its window open.',
+            '4. Open the full localhost link printed in that window in your local browser.',
+            '5. Use fictional familiarisation recordings first. Start microphone capture only when ready.',
+            '6. Review the raw transcript and save any exports outside the extracted application folder.',
+            '7. Close the launcher window to stop the local server.',
+            '',
+            'The package contains Python, the native transcription engine and the selected model.',
+            'No Python installation, pip installation, compilation or model download is needed on the target.',
+            'Use the existing recording-and-review session packet; retain recordings and review evidence locally in the authorised private location.',
+            'Fictional familiarisation does not establish representative documentation accuracy or specialist acceptance.',
+            'Do not upload patient recordings, references, transcripts or review materials to GitHub Actions.',
+            '',
+            'Read and preserve runtime/python/LICENSE.txt and runtime/speech/transcribe/licenses/.',
+            'The Windows Python runtime includes Microsoft Distributable Code under its supplied terms.',
+            'Preserve the native and model licence notices with the software.',
+            'The package is an evaluation software candidate; no public Release or device-policy acceptance is asserted.'
+          ) | Set-Content "$env:DICTATION_SCRATCH/READ-ME-FIRST.txt" -Encoding utf8
+          $binding = Get-Content -Raw "$env:DICTATION_SCRATCH/source-binding.json" | ConvertFrom-Json
+          $files = @{}
+          foreach ($name in @('dictate-windows-whisper-turbo-q8-069f2e6.zip','READ-ME-FIRST.txt','source-binding.json','inputs.json','speech-preparation.json','first-build.json','reproducibility.json','qualification.json','package-manifest.json','speech-manifest.json')) {
+            $path = Join-Path $env:DICTATION_SCRATCH $name
+            $files[$name] = @{ sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant(); bytes=(Get-Item -LiteralPath $path).Length }
+          }
+          @{ schema_version=1; kind='windows_dictation_evaluation_candidate'; source=$binding; target='windows-amd64'; model_preset=$env:AEGIS_MODEL_PRESET; model=$model.id; model_revision=$model.revision; model_sha256=$model.artifacts.model.sha256; engine_revision=$lock.engine.revision; runtime_licence=$runtimeLicence; status='software_candidate_qualified_on_hosted_runner'; qualification_scope=$q.scope; files=$files; G2='not_asserted'; release='not_asserted'; physical_microphone='not_evaluated'; managed_device_policy='not_evaluated'; representative_documentation_accuracy='not_evaluated'; specialist_adjudication='not_performed'; standard_user_execution='not_performed_by_this_run' } | ConvertTo-Json -Depth 20 | Set-Content "$env:DICTATION_SCRATCH/candidate.json" -Encoding utf8
+      - name: Retain the usable Windows evaluation candidate
+        if: success() && steps.build.outcome == 'success' && steps.qualify.outcome == 'success' && steps.metadata.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dictation-windows-evaluation-candidate-069f2e6-${{ github.sha }}
+          path: |
+            ${{ env.DICTATION_SCRATCH }}/dictate-windows-whisper-turbo-q8-069f2e6.zip
+            ${{ env.DICTATION_SCRATCH }}/READ-ME-FIRST.txt
+            ${{ env.DICTATION_SCRATCH }}/candidate.json
+            ${{ env.DICTATION_SCRATCH }}/source-binding.json
+            ${{ env.DICTATION_SCRATCH }}/inputs.json
+            ${{ env.DICTATION_SCRATCH }}/speech-preparation.json
+            ${{ env.DICTATION_SCRATCH }}/first-build.json
+            ${{ env.DICTATION_SCRATCH }}/reproducibility.json
+            ${{ env.DICTATION_SCRATCH }}/qualification.json
+            ${{ env.DICTATION_SCRATCH }}/package-manifest.json
+            ${{ env.DICTATION_SCRATCH }}/speech-manifest.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Retain software and public-fixture diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dictation-windows-candidate-diagnostics-${{ github.sha }}
+          path: |
+            ${{ env.DICTATION_SCRATCH }}/source-binding.json
+            ${{ env.DICTATION_SCRATCH }}/inputs.json
+            ${{ env.DICTATION_SCRATCH }}/speech-preparation.json
+            ${{ env.DICTATION_SCRATCH }}/speech-build.log
+            ${{ env.DICTATION_SCRATCH }}/first-build.json
+            ${{ env.DICTATION_SCRATCH }}/reproducibility.json
+            ${{ env.DICTATION_SCRATCH }}/qualification.json
+            ${{ env.DICTATION_SCRATCH }}/candidate.json
+            ${{ env.DICTATION_SCRATCH }}/package-manifest.json
+            ${{ env.DICTATION_SCRATCH }}/speech-manifest.json
+            ${{ env.DICTATION_SCRATCH }}/READ-ME-FIRST.txt
+          if-no-files-found: warn
+          retention-days: 30
