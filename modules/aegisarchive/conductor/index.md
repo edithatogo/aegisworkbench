@@ -9,6 +9,7 @@
 - [Tracks Registry](./tracks.md)
 - [Tracks Directory](./tracks/)
 - [Archive Directory](./archive/)
+- [Local intelligence and held-out evaluation (archived)](./archive/local_intelligence_20261209/index.md)
 - [Archive GUI and CLI parity (archived)](./archive/archive_console_parity_20261208/index.md)
 - [Implementation Backlog](./backlog.md)
 - [Lessons Ledger](./lessons.md)

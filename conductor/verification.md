@@ -876,3 +876,18 @@ for the UTC, daylight-saving and transactional withdrawal regressions.
 The CLI output remained identical while its source location moved
 from line 1370 to 1374. The final security review must bind the archived
 source before hosted integration. Keep the original receipts unchanged.
+
+## Local intelligence review — 15 December 2026
+
+The [archived review](../modules/aegisarchive/conductor/archive/local_intelligence_20261209/review.md)
+records the six findings, corrections in `5eb5caa` and two local approvals.
+The original implementation and its Knowledge base are ancestors of
+`c6a4a56`. On the corrected source, 73 Workbench tests passed. The Windows
+batch launcher requires its native command interpreter and was skipped on macOS.
+
+The [original public aggregate](evaluations/2026-12-09-scifact-summary.json)
+reconciled with the pinned public labels and stored predictions for 131
+queries. The original model run remains specific to `9475525`. Hybrid search
+remains the default. Rebuild a selected collection's embedding index after
+the adapter update. The checkpoint rehearsal used synthetic providers and
+refused a changed journal prefix before issuing a new digest.

@@ -219,7 +219,7 @@ The first combined candidate `7c3e519045dda95a3e92ba99c518bba4f026675a` passed a
 - [ ] Qualify evidence-linked answer quality, support-versus-contradiction interpretation and calibrated abstention on independently reviewed data beyond the sampled scientific corpus. The measured extractive selector is not a verified answer generator.
 - [ ] Evaluate additional domains and longer source inputs; the sampled evaluation truncated abstracts before indexing, and pretrained-model exposure to the public benchmark is unknown.
 - [ ] Qualify complete portable runtimes, accelerator resource use and the actual supported Windows and other target devices. The local Mac run does not establish those capabilities.
-- [ ] Integrate this local branch and its unmerged Knowledge ancestry through the repository's receiving checks; no model, runtime or code has been published by this work.
+- [x] [PR #146](https://github.com/edithatogo/aegisworkbench/pull/146) integrated the original implementation and its Knowledge ancestry at `c6a4a56`. The subsequent [local review](../modules/aegisarchive/conductor/archive/local_intelligence_20261209/review.md) covers the fixes in `5eb5caa`. Hosted checks for those fixes remain separate.
 
 ## Motion process intelligence continuation — 9 December 2026
 
