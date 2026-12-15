@@ -81,8 +81,10 @@ def verify(*, export_root=None):
     root = ROOT if export_root is None else Path(export_root)
     manifest = root / 'release-manifest.json'
     if export_root is not None or manifest.exists():
-        if root.is_symlink() or manifest.is_symlink() or not manifest.is_file():
+        if (any(p.is_symlink() or p.is_junction() for p in (root, *root.parents))
+                or manifest.is_symlink() or not manifest.is_file()):
             raise ValueError('invalid_export_root')
+        root = root.resolve(strict=True)
         expected = evidence_json(manifest.read_bytes())
         failures = []
         if not isinstance(expected.get('files'),dict):

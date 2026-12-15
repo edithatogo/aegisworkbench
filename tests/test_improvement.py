@@ -122,12 +122,14 @@ class Improvement(unittest.TestCase):
         self.save('suite.json',w.config());self.save('release-metadata.json',metadata)
         files={p.name:{'bytes':p.stat().st_size,'sha256':w.sha256(p)} for p in self.base.iterdir()}
         revisions={'workbench':'b'*40,**modules}
+        neighbor=self.base/'neighbor'; neighbor.mkdir()
         with patch.object(w,'ROOT',self.base):
             for change in ({},{'forge':'c'*40},{'workbench':'c'*40},{'archive':'/private/SECRET'},{'extra':'a'*40}):
                 self.save('release-manifest.json',{**w.SOURCE_FORMAT,'files':files,'revisions':{**revisions,**change}})
                 result=w.verify()
                 with self.subTest(change=change):
                     self.assertEqual(result['ok'],not change)
+                    self.assertEqual(w.verify(export_root=neighbor/'..'),result)
                     self.assertNotIn('SECRET',json.dumps(result))
             for change in ({'revision_kind':'commit'},{'runtime_included':True},{'schema_version':True}):
                 self.save('release-manifest.json',{**w.SOURCE_FORMAT,'files':files,'revisions':revisions,**change})
