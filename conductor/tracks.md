@@ -9,4 +9,4 @@ for suite milestones and the [Conductor index](./index.md) for module plans.
 
 - [~] **Track: Workbench distribution**
   *Link: [./tracks/distribution_20261209/index.md](./tracks/distribution_20261209/index.md)*
-  *Reproducible builds and synthetic relocation passed on macOS ARM64, Linux ARM64 and Windows AMD64. Hosted checks and release review remain open.*
+  *Reviewing the integrated builders, runtime pins, release gates and platform evidence at `864a587`.*

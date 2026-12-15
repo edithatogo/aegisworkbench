@@ -15,3 +15,14 @@
   rights gaps and rollback without publishing an unqualified package.
 - [ ] Resolve release rights, inherited security gates, accessibility and the
   open documentation review before a release decision.
+
+## Distribution and release review — 15 December 2026
+
+- [~] Reconcile the recorded platform runs and the supported runtime pins.
+- [ ] Check source export identity, portable inventory, receipts and output isolation.
+- [ ] Rebuild twice, verify relocated runtimes and check the release metadata.
+- [ ] Review the distribution guide and reconcile outstanding release gates.
+
+## Phase: Review Fixes
+
+- [~] Task: Apply review suggestions
