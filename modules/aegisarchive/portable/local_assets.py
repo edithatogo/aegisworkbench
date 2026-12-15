@@ -1,4 +1,5 @@
 """Shared local asset integrity and explicit process boundary; no model policy."""
+from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -76,14 +77,29 @@ def verify_inventory(root, files, *, excluded=()):
     return {"ok": True, "files": len(files)}
 
 
+@dataclass(frozen=True)
+class ManifestSnapshot:
+    """Bytes bound to the reviewed bundle root, shared across provider starts."""
+    path: Path
+    content: bytes
+
+
 class AssetBundle:
     """Existing Archive mapping/list asset manifests, optionally externally pinned."""
     def __init__(self, manifest, *, expected_sha256=None):
-        self.manifest_path = _file(manifest)
-        self.root = self.manifest_path.parent.resolve()
-        if self.manifest_path.stat().st_size > 16 * 1024 * 1024:
+        if isinstance(manifest, ManifestSnapshot):
+            self.manifest_path = manifest.path
+            if self.manifest_path.resolve() != self.manifest_path:
+                raise ValueError("Model manifest path changed")
+            content = manifest.content
+        else:
+            self.manifest_path = _file(manifest)
+            if self.manifest_path.stat().st_size > 16 * 1024 * 1024:
+                raise ValueError("manifest_size_limit")
+            content = self.manifest_path.read_bytes()
+        if len(content) > 16 * 1024 * 1024:
             raise ValueError("manifest_size_limit")
-        content = self.manifest_path.read_bytes()
+        self.root = self.manifest_path.parent
         self.manifest_sha256 = hashlib.sha256(content).hexdigest()
         if expected_sha256 is not None and (
                 not isinstance(expected_sha256, str)

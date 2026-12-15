@@ -191,8 +191,8 @@ def main():
     parser.add_argument("scratch", type=Path)
     args = parser.parse_args()
     if (platform.system() != "Windows" or platform.machine().lower() not in {"amd64", "x86_64"}
-            or sys.version_info[:3] != (3, 15, 2)):
-        raise RuntimeError("The smoke test requires the bundled Windows x64 Python 3.15.2")
+            or sys.version_info[:3] != (3, 15, 3)):
+        raise RuntimeError("The smoke test requires the bundled Windows x64 Python 3.15.3")
     manifest = json.loads((args.bundle / "browser-bundle-manifest.json").read_bytes())
     result = exercise(args.bundle, args.scratch, manifest)
     print(json.dumps({**result, "platform": platform.system(), "architecture": platform.machine(),

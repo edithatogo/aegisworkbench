@@ -498,6 +498,27 @@ test('Archive CLI closes its native session when signalled during connection', {
   assert.ok(existsSync(join(directory, 'stop-seen')), 'client closed its own native session before exiting');
 });
 
+test('start and capture reject incomplete checkpoints and invalid routes before station access', async t => {
+  const requests = [];
+  const address = await site(t, (request, response) => {
+    requests.push(request.url);
+    response.writeHead(404).end();
+  });
+  const client = peer(address);
+  t.after(() => { if (client.child.exitCode === null) client.child.kill(); });
+  for (const command of ['start', 'capture']) {
+    for (const fields of [{generation: 1}, {archive_id: 'fixture'}, {restore_settings: true}, {route: null}]) {
+      const reply = await client.request({command, ...fields});
+      assert.equal(reply.error?.code, 'invalid_request', JSON.stringify({command, fields, reply}));
+    }
+  }
+  assert.deepEqual(requests, []);
+  assert.equal(value(await client.request({command: 'status'})).state, 'idle');
+  value(await client.request({command: 'quit'}));
+  client.child.stdin.end();
+  assert.equal((await client.exited)[0], 0);
+});
+
 test('Archive CLI resumes a verified checkpoint and extracts saved bytes', fixtureGate, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'aegis-console-'));
   t.after(() => rm(directory, {recursive: true, force: true}));

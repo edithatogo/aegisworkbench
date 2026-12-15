@@ -1,9 +1,5 @@
 # AegisArchive Track Registry
 
-- [x] **Track: Local intelligence and held-out evaluation**
-  *Status: Local implementation and bounded public evaluation completed; quality and native qualification remain open.*
-  *Link: [./tracks/local_intelligence_20261209/index.md](./tracks/local_intelligence_20261209/index.md)*
-
 - [x] **Track: Archive module composition**
   *Status: Completed. PR #114 passed exact-head checks and independent review.*
   *Link: [./tracks/module_composition_20261128/index.md](./tracks/module_composition_20261128/index.md)*
@@ -217,13 +213,9 @@
   *Status: In progress*
   *Link: [./tracks/workflow_reconciliation_20261127/index.md](./tracks/workflow_reconciliation_20261127/index.md)*
 
-- [ ] **Track: Consolidation and GUI to CLI receiving contract**
-  *Status: In progress. Documentation slice; migration and action qualification remain with existing owners.*
+- [~] **Track: Consolidation and GUI to CLI receiving contract**
+  *Status: PRs 145 and 146 merged. T2 remains open for G3 device and provider acceptance.*
   *Link: [./tracks/consolidation_cli_parity_20261129/index.md](./tracks/consolidation_cli_parity_20261129/index.md)*
-
-- [x] **Track: Archive console parity**
-  *Status: Completed for the listed local terminal actions. Native-device and hosted qualification remain separate.*
-  *Link: [./tracks/archive_console_parity_20261208/index.md](./tracks/archive_console_parity_20261208/index.md)*
 
 ---
 
@@ -233,4 +225,4 @@
 
 - [~] **Track: Documentation transcription with transcribe.cpp**
   *Link: [./tracks/dictation_transcribe_20261215/index.md](./tracks/dictation_transcribe_20261215/index.md)*
-  *Status: T1–T5 implementation/review complete; protected receiving checks remain in PR 147. Hosted Windows/macOS/Linux native and browser workflows passed. T6 awaits actual devices, physical microphones and representative accuracy acceptance. No release claim.*
+  *Status: PR #147 delivered T1–T5 at `37ab668`. Hosted Windows/macOS/Linux native and browser workflows passed. T6 awaits actual devices, physical microphones and representative accuracy acceptance. No release claim.*

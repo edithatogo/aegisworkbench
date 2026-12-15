@@ -18,14 +18,15 @@ without IDs and generated controls were checked by their handlers.
 
 ## Current repository and distribution
 
-The one-repository, four-module Workbench is present on remote `main` at
-`5284e42ab03af3b942de91e4ccfab120cd0c5174`, checked on 8 December 2026.
+The four Workbench modules share one repository. On 15 December 2026,
+remote `main` was `c6a4a563287274d51e868e905fc98005ee3ce830`.
 [PR 114](https://github.com/edithatogo/aegisworkbench/pull/114) received R11 at
 `487b3eda7d9202eec3db552230309f8c4a55daf1`; that commit is an ancestor of the
 checked main, and the tracked tree has no Git submodules. The former statement
 that R11 was local-only and main still had a standalone layout is historical.
-The CLI-parity implementation remains on a local branch based on the Workbench
-Conductor repair; it was not present on that remote main at this check.
+[PR 145](https://github.com/edithatogo/aegisworkbench/pull/145) merged the
+console changes at `7d9c3c2`. [PR 146](https://github.com/edithatogo/aegisworkbench/pull/146)
+integrated the six Workbench branches at `c6a4a56`.
 
 The chosen [Python package](../pyproject.toml) includes the console adapter,
 its required project-owned JavaScript and profile data, with installed
@@ -64,13 +65,12 @@ overwrite existing files.
   the terminal disposition; this is not an automatic acceptance of exclusion.
 - **Gap**: no equivalent command was found in the inspected terminal surface.
 
-The [console fixture](../tests/js/archive_console.test.js) is run on
+The original [console fixture](../tests/js/archive_console.test.js) ran on
 CPython 3.15.2 and Node 24.22.3. Its wizard comparison runs
 the GUI save function for one valid multi-tier profile. Other CLI fixtures and
 the browser tests listed below are separate evidence unless a row says
 otherwise. A first robots-policy fixture run timed out before later isolated
-and full runs passed; its cause was not established. Automated browser tests
-were not rerun for this inventory.
+and full runs passed; its cause was not established. See the hosted results below for the later receiving revision.
 
 ## Capture page: navigation and profile controls
 
@@ -82,7 +82,7 @@ were not rerun for this inventory.
 | Preset selector and custom JSON file input (`profileSelect`, `profileFileInput`, `onProfileSelected`, `handleCustomProfileUpload`) | `profiles` lists presets; `profile-select` validates and retains a preset, inline profile, `profile_path` or station `profile_url` during `--stdio`. `profile` returns it and an explicit source overrides it for that request. | Local: fixtures check selection, override and rejection without replacing the selected profile. The CLI deliberately applies schema and crawler checks before selection; the GUI import checks JSON and `target.allowed_domains` earlier and validates more during capture. |
 | Launcher `?profile=` hand-off | GUI accepts a bundled ID or same-origin profile URL. CLI accepts `preset` or `profile_url` on the selected station. | Local: same-origin profile loading, off-origin and redirect rejection, and the 1 MiB response bound are tested. |
 | Quick capture address (`simpleTarget`) | `profile-create`, `profile-validate`, `start` or `capture` accepts `target` as an HTTP(S) URL without credentials. It cannot be combined with explicit `allowed_domains` or `seeds`. | Local: a paired source-function fixture verifies that both interfaces clear `domain_aliases` and `sitemap_seeds`, and reject non-HTTP or credential-bearing quick targets before acquisition. |
-| Acquisition route and robots policy selectors (`captureRoute`, `robotsPolicy`) | `start` or `capture` accepts `route` (`native` or `browser`) and `robots_policy` (`respect` or `ignore_authorised`). Invalid routes are rejected; the CLI rejects explicit authentication profiles on the browser route. The override is an operator assertion of authority. | Local: route, robots and CORS fixture cases exist. GUI and CLI route behavior has not been compared end to end on the same fixture. |
+| Acquisition route and robots policy selectors (`captureRoute`, `robotsPolicy`) | `start` or `capture` accepts `route` (`native` or `browser`) and `robots_policy` (`respect` or `ignore_authorised`). Invalid routes are rejected; the CLI rejects explicit authentication profiles on the browser route. The override is an operator assertion of authority. | The paired fixture compares the default native route with `respect`. Separate console tests cover `browser`, CORS and the authorised override. Omitting `route` on a new capture selects `native`. A null route fails before station access. |
 | Configure Profile, name, domains and seeds (`openProfileWizard`, `wizProfileName`, `wizDomains`, `wizSeeds`) | `profile-select`, `profile-create` or `profile-validate` accepts `name`, `allowed_domains` and `seeds`; domains and seeds are arrays. A supplied `seeds` replaces all seed tiers with the core tier, matching the GUI wizard's valid multi-tier fixture. | Local: the wizard fixture compares valid values. CLI selection applies schema and scope validation before retaining edits; GUI required-field handling is not identical. |
 | Wizard minimum delay, maximum delay, requests per minute and blacklist (`wizMinDelay`, `wizMaxDelay`, `wizMaxRpm`, `wizBlacklist`) | The same commands accept `min_delay_ms`, `max_delay_ms`, `max_requests_per_minute` and `path_blacklist_regex`; the CLI checks schema, delay ordering and supported matcher syntax. `max_pages` and `max_depth` are additional CLI fields. | Local: fixtures cover valid wizard values and CLI negative cases. Invalid-input timing differs because the CLI validates before retaining the profile; it does not weaken schema or scope checks to match the GUI. |
 | Apply, cancel or close the profile wizard (`profileForm`, `saveProfileWizard`, `closeModal`) | `profile-select` applies a validated profile in the current session; `profile-create` returns a profile or writes a fresh `output`. Omit a request to discard unsubmitted edits. | Local: selection is retained until the session ends. Opening and closing an unsubmitted modal are presentation state. |
@@ -95,7 +95,7 @@ were not rerun for this inventory.
 | Pause and resume (`btnPause`, `togglePause`) | `pause` requires an active crawler; `resume` requires a paused crawler. Both return session `state` and progress. | Local: the console checkpoint fixture pauses and resumes an in-flight fictional capture. |
 | Stop and finalize (`btnStop`, `stopHarvest`) | `stop` waits for the current capture to settle and returns final state and storage receipt; `quit` also ends `--stdio`. EOF finalizes an active run. | Local: a fixture checks an incomplete saved prefix. GUI stop initiates finalization asynchronously. |
 | Recover previous local session (`btnRecoverNative`, `recoverNativeSession`) | `recover` requires a station and refuses while this CLI owns an active capture; it returns the station recovery result. | Local: abandoned-session and active-owner refusal fixtures. Use an owned station. |
-| Select and resume a saved capture (`resumeArchive`, `resumeFromCheckpoint`) | `discover` returns IDs, generations, profile fingerprints and frontier counts. `start` or `capture` accepts the same profile and route, or an explicit `restore_settings: true` with ID and generation to load matching private station settings. | Local: a fictional checkpoint resumes from station settings; wrong generation, route, profile fingerprint and conflicting edits are rejected before reopening. Current authentication may be supplied separately, and credentials are not stored in checkpoints. |
+| Select and resume a saved capture (`resumeArchive`, `resumeFromCheckpoint`) | `discover` returns IDs, generations, profile fingerprints and frontier counts. Supply both `archive_id` and `generation` to `start` or `capture`. An incomplete pair fails before station access. Supply the matching profile and route or use `restore_settings: true` to read private station settings. | Local: a fictional checkpoint resumes from station settings; wrong generation, route, profile fingerprint and conflicting edits are rejected before reopening. Current authentication may be supplied separately, and credentials are not stored in checkpoints. |
 | Hide resume prompt (`discardCheckpoint`) | GUI clears its pending selection and hides the banner without deleting saved bytes. CLI has no pending selection or banner; do not send a resume request. | Presentation: neither omitting a request nor using `discover` changes or deletes an archive. |
 | Debug button and debug status (`btnDebug`, `enableDebug`) | `debug-start` attaches the existing `DebugRecorder`; `debug-status` returns station and terminal-client state. A declared terminal origin distinguishes its client events from GUI events, but is not an identity attestation. | Local: a fictional station fixture records terminal events and pauses/resumes around an injected delivery failure; focused fixtures also cover activation failure, permanent storage failure and acknowledged recovery of the same batch. Browser, hosted and target-device acceptance remain separate. |
 | Live telemetry, activity and captured-assets table | `status` returns state, processing, progress, receipt and diagnostic path; `activity` returns the crawler's messages with an incremental sequence and explicit loss count; `assets` returns discovered document rows. | Local: a fictional capture checks start and resume messages, and a bounded-buffer fixture checks overflow. The GUI asset link opens its URL in a browser; terminal output supplies the URL for the user's chosen application. |
@@ -131,25 +131,27 @@ were not rerun for this inventory.
 | GUI control or input | Terminal request, validation and result | Status and evidence |
 | --- | --- | --- |
 | Replay landing link to viewer | `viewer-open {archive}` selects the archive in `--stdio`; the landing-page link is GUI navigation. | Presentation plus the viewer actions above. |
-| Isolated replay page selector and archived links (`pages`, replay-frame anchors) | `python -B -m cli.replay_serve ARCHIVE` starts a private loopback replay server for a saved `.warc` or `.warc.gz`; `viewer-list`, `viewer-select` and `viewer-follow` provide terminal record navigation. | Local navigation fixtures; visual rendering belongs to the isolated browser surface. Browser and CLI fixtures exist separately, and browser acceptance has not been rerun. |
-| Stop isolated replay (`stop`) | The GUI clears displayed content, asks the server to stop and unregisters its worker. After Ctrl+C, active replay tabs detect server loss and invoke the same worker clear and unregister path. | Local: synthetic worker/client tests cover two tabs and server loss; an exact-origin server fixture checks health. Two internal-browser tabs visibly cleared after Ctrl+C, but the inspection interface did not expose worker-registration readback. Browser suspension can delay cleanup; the updated automated browser test remains unrun. |
+| Isolated replay page selector and archived links (`pages`, replay-frame anchors) | `python -B -m cli.replay_serve ARCHIVE` starts a private loopback replay server for a saved `.warc` or `.warc.gz`; `viewer-list`, `viewer-select` and `viewer-follow` provide terminal record navigation. | Local navigation fixtures; visual rendering belongs to the isolated browser surface. The hosted replay fixture checks the viewer fallback. Separate console fixtures check navigation. |
+| Stop isolated replay (`stop`) | The GUI clears displayed content, asks the server to stop and unregisters its worker. After Ctrl+C, active replay tabs detect server loss and invoke the same worker clear and unregister path. | Local: synthetic worker/client tests cover two tabs and server loss; an exact-origin server fixture checks health. Two internal-browser tabs visibly cleared after Ctrl+C, but the inspection interface did not expose worker-registration readback. The hosted replay test checks both tabs and verifies zero worker registrations after server exit. Browser suspension can delay cleanup. |
 | Browser-provided audio/video controls in a replayed record | `viewer-download {output}` or `record {archive,url,output}` saves the record bytes for a terminal user's chosen media player. | Presentation: playback controls belong to the chosen player; the fixture verifies extraction, not a particular player's behavior. |
 | Station status page | `station-status` requires a local station and returns its JSON or `station_unavailable`. The GUI renders the same endpoint or an unavailable message. | Local station-status fixture; formatting differs. |
 
 ## Evidence and remaining acceptance
 
-The local console fixture is linked above. Separate GUI fixtures cover capture
+At `c6a4a56` the [hosted browser suite](https://github.com/edithatogo/aegisworkbench/actions/runs/49436823549)
+passed on Linux (17 tests), macOS and Windows (16 each, with the Linux-only
+WACZ validator skipped). The [paired scenarios](../tests/browser/gui_cli_parity.spec.js)
+compare the same fictional success, HTTP 403, robots exclusion, checkpoint
+resume and WARC/CDX exports. These runs predate the local checks for incomplete
+checkpoint fields and a null route.
+
+Separate GUI fixtures cover capture
 and debug behavior in [capture.spec.js](../tests/browser/capture.spec.js),
 reports and rule preview in [crawl_controls.spec.js](../tests/browser/crawl_controls.spec.js),
 viewer/reload behavior in [mirroring_acceptance.spec.js](../tests/browser/mirroring_acceptance.spec.js),
 and worker isolation in [isolated_worker_replay.spec.js](../tests/browser/isolated_worker_replay.spec.js).
-Their presence is not a same-input GUI/CLI comparison or a new hosted receipt.
-
-Local fictional comparisons and cleanup fixtures are recorded above.
-Distribution scope and platform qualification remain separate. Run the
-applicable existing hosted and target-device
-checks for the receiving revision, and update the open
-[receiving track](../conductor/tracks/consolidation_cli_parity_20261129/plan.md).
+The [receiving track](../conductor/tracks/consolidation_cli_parity_20261129/plan.md)
+keeps native Windows browser policy, removable media, sync and provider acceptance open.
 Search, indexing, WARC.gz/CDXJ/WACZ export and document-lifecycle APIs are
 separate terminal or library surfaces; they do not turn an absent GUI control
 into a demonstrated GUI/CLI pair.

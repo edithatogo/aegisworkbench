@@ -35,7 +35,16 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.15.2'
+          python-version: '3.15.3'
+      - name: Select the repo-local interpreter
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot create the repo-local environment' }
+          $python = if ($env:RUNNER_OS -eq 'Windows') { "$PWD/.venv/Scripts/python.exe" } else { "$PWD/.venv/bin/python" }
+          & $python -I -B -c "import sys; assert sys.version_info[:3] >= (3,15,3) and sys.version_info[:2] == (3,15); print(sys.version)"
+          if ($LASTEXITCODE -ne 0) { throw 'Wrong selected interpreter' }
+          "AEGIS_BUILD_PYTHON=$python" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
@@ -47,26 +56,28 @@ jobs:
       - name: Prepare a physical scratch directory
         shell: pwsh
         run: |
-          $scratch = python -I -B -c "from pathlib import Path; import os,tempfile; p=Path(tempfile.mkdtemp(prefix='aegis-dictation-',dir=os.environ['RUNNER_TEMP'])).resolve(); print(p)"
+          $scratch = & $env:AEGIS_BUILD_PYTHON -I -B -c "from pathlib import Path; import os,tempfile; p=Path(tempfile.mkdtemp(prefix='aegis-dictation-',dir=os.environ['RUNNER_TEMP'])).resolve(); print(p)"
           if ($LASTEXITCODE -ne 0) { throw 'Cannot create qualification scratch' }
           "DICTATION_SCRATCH=$scratch" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "TMPDIR=$scratch" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Verify the shared qualification contract
-        run: python -I -B -m unittest discover -s tests -p test_qualify_dictation.py -v
+        shell: pwsh
+        run: |
+          & $env:AEGIS_BUILD_PYTHON -I -B -m unittest discover -s tests -p test_qualify_dictation.py -v
       - name: Build native ASR and two identical standalone archives
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $inputs = python -I -B scripts/fetch_portable_inputs.py --target native --destination "$env:DICTATION_SCRATCH/inputs" | ConvertFrom-Json
+          $inputs = & $env:AEGIS_BUILD_PYTHON -I -B scripts/fetch_portable_inputs.py --target native --destination "$env:DICTATION_SCRATCH/inputs" | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Pinned Python acquisition failed' }
-          $speech = python -I -B modules/aegisarchive/portable/provision_transcribe.py --destination "$env:DICTATION_SCRATCH/speech" --jobs 2 | ConvertFrom-Json
+          $speech = & $env:AEGIS_BUILD_PYTHON -I -B modules/aegisarchive/portable/provision_transcribe.py --destination "$env:DICTATION_SCRATCH/speech" --jobs 2 | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Pinned native ASR preparation failed' }
           $suffix = if ($inputs.target -eq 'windows-amd64') { 'zip' } else { 'tar.gz' }
           $licenceArgs = @()
           if ($inputs.licences) { $licenceArgs = @('--licences', $inputs.licences) }
-          $a = python -I -B scripts/dictation_bundle.py build --target $inputs.target --python-archive $inputs.python_archive @licenceArgs --assets $speech.manifest --expect-assets $speech.sha256 --destination "$env:DICTATION_SCRATCH/one" --archive "$env:DICTATION_SCRATCH/one.$suffix" | ConvertFrom-Json
+          $a = & $env:AEGIS_BUILD_PYTHON -I -B scripts/dictation_bundle.py build --target $inputs.target --python-archive $inputs.python_archive @licenceArgs --assets $speech.manifest --expect-assets $speech.sha256 --destination "$env:DICTATION_SCRATCH/one" --archive "$env:DICTATION_SCRATCH/one.$suffix" | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'First Dictate build failed' }
-          $b = python -I -B scripts/dictation_bundle.py build --target $inputs.target --python-archive $inputs.python_archive @licenceArgs --assets $speech.manifest --expect-assets $speech.sha256 --destination "$env:DICTATION_SCRATCH/two" --archive "$env:DICTATION_SCRATCH/two.$suffix" | ConvertFrom-Json
+          $b = & $env:AEGIS_BUILD_PYTHON -I -B scripts/dictation_bundle.py build --target $inputs.target --python-archive $inputs.python_archive @licenceArgs --assets $speech.manifest --expect-assets $speech.sha256 --destination "$env:DICTATION_SCRATCH/two" --archive "$env:DICTATION_SCRATCH/two.$suffix" | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $a.archive_sha256 -ne $b.archive_sha256 -or $a.manifest_sha256 -ne $b.manifest_sha256) { throw 'Dictate builds are not identical' }
           @{ first=$a; second=$b; identical=$true; scope='software_reference_only' } | ConvertTo-Json -Depth 10 | Set-Content "$env:DICTATION_SCRATCH/reproducibility.json" -Encoding utf8
           "DICTATION_ARCHIVE=$env:DICTATION_SCRATCH/one.$suffix" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
@@ -75,7 +86,7 @@ jobs:
       - name: Exercise the relocated native launcher and sandboxed browser
         shell: pwsh
         run: |
-          python -I -B scripts/qualify_dictation.py --archive "$env:DICTATION_ARCHIVE" --expect-archive $env:DICTATION_ARCHIVE_SHA256 --expect-manifest $env:DICTATION_MANIFEST_SHA256 --browser-channel chrome --output "$env:DICTATION_SCRATCH/qualification.json"
+          & $env:AEGIS_BUILD_PYTHON -I -B scripts/qualify_dictation.py --archive "$env:DICTATION_ARCHIVE" --expect-archive $env:DICTATION_ARCHIVE_SHA256 --expect-manifest $env:DICTATION_MANIFEST_SHA256 --browser-channel chrome --output "$env:DICTATION_SCRATCH/qualification.json"
           if ($LASTEXITCODE -ne 0) { throw 'Actual Dictate qualification failed' }
       - name: Retain qualification receipts and native build diagnostics
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

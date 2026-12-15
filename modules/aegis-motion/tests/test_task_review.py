@@ -52,6 +52,10 @@ class TaskReview(unittest.TestCase):
         with self.assertRaises(ValueError):motion.review_task_candidates(self.root,'study',self.revision,'analyst',bad)
         bad=copy.deepcopy(review);bad['decisions'][0]['completion']='complete'
         with self.assertRaises(ValueError):motion.review_task_candidates(self.root,'study',self.revision,'analyst',bad)
+        for key in ('label','reason'):
+            bad=copy.deepcopy(review);bad['decisions'][0][key]='   '
+            with self.subTest(key=key),self.assertRaises(ValueError):
+                motion.review_task_candidates(self.root,'study',self.revision,'analyst',bad)
         source=motion.load_session(self.root,'study',self.revision);source['snapshot_at']='2026-01-01T09:00:31Z'
         motion.record(self.root,'study',self.revision,source)
         with self.assertRaisesRegex(ValueError,'source session changed'):
@@ -77,10 +81,17 @@ class TaskReview(unittest.TestCase):
                  obs('b','00:12','00:20','focus')], 'snapshot_at':'2026-01-01T09:00:30Z'}
         revision=motion.record(self.root,'gaps','none',doc)['revision']
         self.assertEqual(len(motion.propose_task_candidates(self.root,'gaps',revision,'analyst')['candidates']),2)
-        candidate=motion.propose_task_candidates(self.root,'gaps',revision,'analyst',max_gap_seconds=5)['candidates'][0]
+        proposal=motion.propose_task_candidates(self.root,'gaps',revision,'analyst',max_gap_seconds=5)
+        candidate=proposal['candidates'][0]
         self.assertEqual(candidate['covered_signal_seconds'],18)
         self.assertEqual(candidate['unobserved_gap_seconds'],2)
         self.assertEqual(candidate['signal_states'],['focus'])
+        review={'schema_version':'aegis-motion-task-review/1','proposal_sha256':proposal['proposal_sha256'],
+                'reviewer':'reader','decisions':[{'candidate_id':candidate['id'],'decision':'accept',
+                 'case':'case1','task':'task1','label':'Review','reason':'confirmed'}]}
+        accepted=motion.review_task_candidates(self.root,'gaps',revision,'analyst',review,max_gap_seconds=5)['accepted'][0]
+        for key in ('actor','signal_states','unobserved_gap_seconds','covered_signal_seconds'):
+            self.assertEqual(accepted[key],candidate[key])
 
 
 if __name__=='__main__':unittest.main()

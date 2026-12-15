@@ -10,16 +10,16 @@ Owner: Archive for inference; Workbench for entry points and distribution.
 - [Software qualification receipt](qualification.json)
 - [Hosted qualification receipts](hosted-qualification.json)
 - [Frozen synthetic model diagnostic](model-evaluation.json)
-- [Reviewable PR 147](https://github.com/edithatogo/aegisworkbench/pull/147)
+- [Merged PR 147](https://github.com/edithatogo/aegisworkbench/pull/147)
 
 User decision: choose transcribe.cpp and proceed with the accepted reuse-first,
 transcription-only recommendations. No interpretation or agent execution is in scope.
 
 T1–T5 implementation and local independent review are complete. The Windows
-newline defect and neural source-pin drift are repaired. The final consumer tree
-is frozen for its central privacy review and normalized caller-only pin update;
-the paired review and final protected receiving status are linked from PR 147.
-Those checks remain required before integration.
+newline defect and neural source-pin drift are repaired. PR #147 merged at
+`37ab6682e84776555cfdb2759426a3d82d0bff72` on 15 December 2026 after its
+receiving checks. Its central policy review applies to that source. The
+combined Workbench candidate requires a fresh review and hosted checks.
 
 T6 has successful hosted Windows AMD64, macOS arm64 and Linux x86-64 native and
 browser receipts, plus a frozen two-recording synthetic model diagnostic. The

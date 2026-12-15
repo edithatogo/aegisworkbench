@@ -45,11 +45,10 @@ The owner's 15 December 2026 instruction accepts the previously discussed design
 
 T1–T5 implementation and local independent review are recorded in
 [PR 147](https://github.com/edithatogo/aegisworkbench/pull/147). The observed Windows
-newline defect and neural source-pin drift are repaired. The final consumer tree
-is frozen for the separately reviewed central privacy receipt; only the caller's
-normalized central policy SHA may change afterward. The paired central review
-and final protected receiving checks are linked from PR 147 and remain required
-before integration. A completed implementation task is not a release approval.
+newline defect and neural source-pin drift are repaired. PR #147 merged at
+`37ab6682e84776555cfdb2759426a3d82d0bff72` on 15 December 2026 after its
+receiving checks. Its central policy review applies to that source. The
+combined Workbench candidate requires a fresh review and hosted checks.
 
 [qualification.json](qualification.json) preserves the original Linux software
 evidence. [hosted-qualification.json](hosted-qualification.json) records the

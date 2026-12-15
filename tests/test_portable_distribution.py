@@ -6,6 +6,8 @@ import importlib.util
 import io
 import json
 import os
+import platform
+import subprocess
 from pathlib import Path
 import tarfile
 import tempfile
@@ -56,6 +58,92 @@ class PortableDistribution(unittest.TestCase):
             for member,data in members:
                 archive.addfile(member,io.BytesIO(data) if member.isfile() else None)
         return path
+
+    def test_source_export_reserves_destination_and_uses_verified_revision(self):
+        source=builder.source_builder
+        dest=self.root/'source'
+        def competing_export(*args,**kwargs):
+            if not dest.exists():
+                dest.mkdir();(dest/'keep.txt').write_text('original')
+            return subprocess.CompletedProcess([],0,self.tar('source.tar.gz',[(tarfile.TarInfo('keep.txt'),b'')]).read_bytes())
+        with patch.object(source.subprocess,'run',side_effect=competing_export):
+            with self.assertRaises(FileExistsError):source.export(ROOT,dest,'a'*40)
+        self.assertEqual((dest/'keep.txt').read_text(),'original')
+
+    def test_source_refuses_a_revision_change(self):
+        source=builder.source_builder
+        dest=self.root/'changed'
+        def revision(*args):
+            return '' if args[0]=='status' else ('b' if dest.exists() else 'a')*40
+        def export(repo,path,*args):path.mkdir()
+        with patch.object(source.workbench,'git',side_effect=revision),patch.object(source,'export',side_effect=export) as emit, \
+                patch.object(source.workbench,'verify',return_value={'ok':True,'revisions':{}}):
+            with self.assertRaisesRegex(ValueError,'source_revision_changed'):
+                source.build_source(dest)
+        self.assertEqual(emit.call_args.args[2],'a'*40)
+        self.assertFalse((dest/'release-manifest.json').exists())
+
+    def test_portable_inventory_requires_real_payload_and_ignores_candidate_code(self):
+        app=self.root/'application';app.mkdir()
+        (app/'workbench.py').write_text("raise AssertionError('candidate imported')")
+        pin=builder.runtime_spec('windows-amd64')
+        manifest={'schema_version':1,'target':pin['target'],'runtime':pin,'revisions':{},
+                  'format':'aegis-workbench-portable/1','release_state':'not_asserted_by_builder',
+                  'runtime_scope':'core_python_only_optional_models_node_and_providers_not_included',
+                  'files':builder.package_files(self.root)}
+        path=self.root/'manifest.json';path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError,'portable_payload_missing'):
+            builder.verify_package(self.root,builder.digest(path))
+        path.write_text('{"schema_version":2,'+json.dumps(manifest)[1:])
+        with self.assertRaisesRegex(ValueError,'duplicate_json_key'):
+            builder.check_inventory(self.root,builder.digest(path))
+
+    def test_package_data_root_must_be_external(self):
+        app=self.root/'application';app.mkdir();(self.root/'manifest.json').write_text('{}')
+        wb=builder.source_builder.workbench
+        with patch.object(wb,'ROOT',app):
+            for where in (self.root,app,self.root/'runtime'/'data',self.root/'writable'):
+                with self.subTest(where=where),self.assertRaisesRegex(ValueError,'data_root_must_be_outside'):
+                    wb.data_root(where)
+            self.assertEqual(wb.data_root(self.root.parent/'sibling'),self.root.parent/'sibling')
+
+    @unittest.skipIf(os.name=='nt','POSIX shell launcher requires /bin/sh')
+    def test_verification_cannot_select_a_different_package(self):
+        builder.create_launchers(self.root)
+        exe=self.root/'runtime/python/bin/python3';exe.parent.mkdir(parents=True)
+        exe.write_text('#!/bin/sh\nexit 0\n');exe.chmod(0o755)
+        for args in ([],['--expect-manifest','a'*64],['--package','other'],['--expect','a'*64],
+                     ['--expect-manifest','a'*64,'--expect-manifest','b'*64]):
+            with self.subTest(args=args):
+                p=subprocess.run([self.root/'aegis.sh','--verify-package',*args],capture_output=True)
+                self.assertEqual(p.returncode,0 if not args or args==['--expect-manifest','a'*64] else 2)
+
+    def test_qualifier_rejects_mismatched_runtime_and_owner_results(self):
+        result={'version':'3.15.3','target':builder.native_target(),'revisions':{'workbench':'a'*40}}
+        env={'system':platform.system(),'machine':platform.machine(),'python':result['version'],'sqlite_fts5':True}
+        doctor={'python':result['version'],'suite':{'ok':True,'revisions':result['revisions']},'data_root':str(self.root)}
+        qualifier.check_runtime(env,result,doctor,self.root)
+        for bad in ({'system':'other'},{'machine':'other'},{'sqlite_fts5':1}):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                qualifier.check_runtime({**env,**bad},result,doctor,self.root)
+        with self.assertRaises(ValueError):
+            qualifier.check_runtime(env,result,{**doctor,'data_root':'wrong'},self.root)
+        with self.assertRaises(ValueError):qualifier.check_motion_fixture({'status':'complete'},self.root)
+        with self.assertRaises(ValueError):qualifier.check_archive_help('')
+
+    def test_runtime_can_only_be_extracted_from_checked_bytes(self):
+        original=self.root/'input.zip';original.write_bytes(b'fixture')
+        pin={**builder.runtime_spec('windows-amd64'),'source_sha256':builder.digest(original)}
+        def swap(app):
+            app.mkdir();original.write_bytes(b'changed')
+        def inspect(path,dest):
+            self.assertEqual(path.read_bytes(),b'fixture')
+            raise ValueError('stopped_after_check')
+        with patch.object(builder,'runtime_spec',return_value=pin),patch.object(builder,'licence_pins',return_value={}), \
+                patch.object(builder.source_builder,'build_source',side_effect=swap), \
+                patch.object(builder,'extract_windows_python',side_effect=inspect):
+            with self.assertRaisesRegex(ValueError,'stopped_after_check'):
+                builder.build_package('windows-amd64',original,self.root,self.root/'output')
 
     def test_runtime_links_are_materialized_and_escape_is_refused(self):
         file=tarfile.TarInfo('python/bin/python3.15');data=b'fictional executable';file.size=len(data);file.mode=0o755

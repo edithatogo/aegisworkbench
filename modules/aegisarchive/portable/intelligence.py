@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 if __package__ in (None, ""):
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from portable.local_assets import AssetBundle, _file, run_tool
+from portable.local_assets import AssetBundle, ManifestSnapshot, _file, run_tool
 
 
 class LocalTools(AssetBundle):

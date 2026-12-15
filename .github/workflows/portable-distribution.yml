@@ -8,6 +8,7 @@ on:
       - 'scripts/qualify_portable.py'
       - 'tests/test_portable_distribution.py'
       - '.github/workflows/portable-distribution.yml'
+      - 'suite.json'
       - 'workbench.py'
       - 'extensions.py'
       - 'modules/**'
@@ -19,11 +20,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - {os: ubuntu-latest, target: linux-x86_64}
+          - {os: ubuntu-24.04-arm, target: linux-arm64}
+          - {os: macos-latest, target: macos-arm64}
+          - {os: macos-15-intel, target: macos-x86_64}
+          - {os: windows-latest, target: windows-amd64}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
       PYTHONDONTWRITEBYTECODE: '1'
+      EXPECTED_TARGET: ${{ matrix.target }}
     steps:
       - name: Audit runner egress
         uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
@@ -34,14 +41,14 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.15.2'
+          python-version: '3.15.3'
       - name: Select the repo-local interpreter
         shell: pwsh
         run: |
           python -m venv .venv
           if ($LASTEXITCODE -ne 0) { throw 'Cannot create the repo-local environment' }
           $python = if ($env:RUNNER_OS -eq 'Windows') { "$PWD/.venv/Scripts/python.exe" } else { "$PWD/.venv/bin/python" }
-          & $python -I -B -c "import sys; assert sys.version_info[:3] >= (3,15,2) and sys.version_info[:2] == (3,15); print(sys.version)"
+          & $python -I -B -c "import sys; assert sys.version_info[:3] >= (3,15,3) and sys.version_info[:2] == (3,15); print(sys.version)"
           if ($LASTEXITCODE -ne 0) { throw 'Wrong selected interpreter' }
           "AEGIS_BUILD_PYTHON=$python" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Run package-contract tests
@@ -55,19 +62,22 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $inputs = & $env:AEGIS_BUILD_PYTHON -I -B scripts/fetch_portable_inputs.py --target native --destination "$env:RUNNER_TEMP/aegis-inputs" | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Pinned input acquisition failed' }
+          if ($inputs.target -ne $env:EXPECTED_TARGET) { throw 'Unexpected runner architecture' }
           $suffix = if ($inputs.target -eq 'windows-amd64') { 'zip' } else { 'tar.gz' }
           $licenceArgs = @()
           if ($inputs.licences) { $licenceArgs = @('--licences', $inputs.licences) }
           $a = & $env:AEGIS_BUILD_PYTHON -I -B scripts/portable_bundle.py build --target $inputs.target --python-archive $inputs.python_archive @licenceArgs --destination "$env:RUNNER_TEMP/aegis-one" --archive "$env:RUNNER_TEMP/aegis-one.$suffix" | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0) { throw 'First portable build failed' }
+          if ($LASTEXITCODE -ne 0 -or $a.revisions.workbench -ne $env:GITHUB_SHA) { throw 'First portable build failed or revision changed' }
           $b = & $env:AEGIS_BUILD_PYTHON -I -B scripts/portable_bundle.py build --target $inputs.target --python-archive $inputs.python_archive @licenceArgs --destination "$env:RUNNER_TEMP/aegis-two" --archive "$env:RUNNER_TEMP/aegis-two.$suffix" | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $a.archive_sha256 -ne $b.archive_sha256 -or $a.manifest_sha256 -ne $b.manifest_sha256) { throw 'Portable builds are not identical' }
           & $env:AEGIS_BUILD_PYTHON -I -B scripts/qualify_portable.py --archive "$env:RUNNER_TEMP/aegis-one.$suffix" --expect-archive $a.archive_sha256 --expect-manifest $a.manifest_sha256 --output "$env:RUNNER_TEMP/portable-receipt.json"
           if ($LASTEXITCODE -ne 0) { throw 'Relocated portable runtime failed' }
+          $receipt = Get-Content -Raw "$env:RUNNER_TEMP/portable-receipt.json" | ConvertFrom-Json
+          if ($receipt.target -ne $env:EXPECTED_TARGET -or $receipt.revisions.workbench -ne $env:GITHUB_SHA -or $receipt.artifact_sha256 -ne $a.archive_sha256 -or $receipt.manifest_sha256 -ne $a.manifest_sha256) { throw 'Receipt does not match the selected build' }
       - name: Retain platform receipt
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: portable-core-${{ runner.os }}-${{ github.sha }}
+          name: portable-core-${{ matrix.target }}-${{ github.sha }}
           path: ${{ runner.temp }}/portable-receipt.json
           if-no-files-found: error
           retention-days: 30

@@ -208,8 +208,8 @@ async function buildProfile(request, python, station) {
     'spec = importlib.util.spec_from_file_location("aegis_profile_schema", sys.argv[1])',
     'module = importlib.util.module_from_spec(spec)',
     'spec.loader.exec_module(module)',
-    'if not (3, 15, 2) <= sys.version_info[:3] < (3, 16, 0):',
-    '    raise ValueError("Use the qualified Python 3.15.2 or later 3.15 interpreter")',
+    'if not (3, 15, 3) <= sys.version_info[:3] < (3, 16, 0):',
+    '    raise ValueError("Use the qualified Python 3.15.3 or later 3.15 interpreter")',
     'with open(sys.argv[2], encoding="utf-8") as f:',
     '    module.validate(json.load(sys.stdin), json.load(f))',
   ].join('\n');
@@ -566,19 +566,21 @@ class ArchiveConsole {
   }
 
   async connect(request) {
+    if (request.restore_settings !== undefined && typeof request.restore_settings !== 'boolean') {
+      throw new CommandError('invalid_request', 'restore_settings must be a boolean.');
+    }
+    let {route = 'native'} = request;
+    if (!['native', 'browser'].includes(route)) throw new CommandError('invalid_request', 'Choose native or browser route.');
+    const resuming = request.restore_settings || request.archive_id !== undefined || request.generation !== undefined;
+    const id = resuming && text(request.archive_id, 'archive_id');
+    const generation = resuming && positive(request.generation, 'generation');
     await this.running;
     if (this.debugRecorder?.terminal) await this.requireDebugReady();
     try { await this.attachDebug(false); } catch { /* A disabled journal must not prevent station diagnostics. */ }
     await this.requireDebugReady();
-    if (request.restore_settings !== undefined && typeof request.restore_settings !== 'boolean') {
-      throw new CommandError('invalid_request', 'restore_settings must be a boolean.');
-    }
     let existing;
     let profileRequest = this.withSelectedProfile(request);
-    let route = request.route ?? 'native';
     if (request.restore_settings) {
-      const id = text(request.archive_id, 'archive_id');
-      const generation = positive(request.generation, 'generation');
       existing = (await NativeCapture.discoverArchives()).find(item => item.archive_id === id && item.generation === generation);
       if (!existing) throw new CommandError('checkpoint_mismatch', 'The saved archive ID and generation must match.');
       const fields = ['target', 'name', 'robots_policy', 'max_pages', 'allowed_domains', 'path_blacklist_regex',
@@ -602,7 +604,6 @@ class ArchiveConsole {
       profileRequest = {profile: restored};
       route = saved.route;
     }
-    if (!['native', 'browser'].includes(route)) throw new CommandError('invalid_request', 'Choose native or browser route.');
     const profile = await buildProfile(profileRequest, this.python, this.station);
     if (route === 'browser' && profile.authentication?.mode && profile.authentication.mode !== 'none') {
       throw new CommandError('invalid_profile', 'Use the native route for explicit authentication profiles.');
@@ -612,9 +613,7 @@ class ArchiveConsole {
       ...profile, politeness: {...profile.politeness, respect_retry_after: true, adaptive_ewma_backoff: true},
     };
     let checkpoint;
-    if (request.archive_id !== undefined) {
-      const id = text(request.archive_id, 'archive_id');
-      const generation = positive(request.generation, 'generation');
+    if (resuming) {
       existing ??= (await NativeCapture.discoverArchives()).find(item => item.archive_id === id && item.generation === generation);
       if (!existing || existing.profile_hash !== profileHash) {
         throw new CommandError('checkpoint_mismatch', 'The saved archive ID, generation and profile must all match.');

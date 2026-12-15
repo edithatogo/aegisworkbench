@@ -1,20 +1,17 @@
 # Continuous improvement
 
-These commands use the existing owner modules and run only when explicitly
-invoked. They print JSON to the terminal; they do not start a collector, send
-telemetry, schedule work, execute repairs, change source records or promote a
-candidate. Keep saved summaries and their hashes in private storage: counts,
-timings and content hashes can still be sensitive.
+Run these commands with the repository’s Python interpreter and a data root
+outside the application. Each command prints JSON and stops. None schedules
+work, sends data, runs repairs or promotes a model. Store reports and hashes
+privately because counts, timings and fingerprints can reveal activity.
 
 ## Select telemetry
 
-Use the trusted repo-local Python and an explicit data root. Select one or
-more of `--maintenance`, `--archive-receipt PATH --expect-archive SHA256`,
-`--motion-receipt PATH`, `--forge-plan-id ID`, or `--benchmark-kind
-retrieval|evaluation --benchmark-report PATH --expect-benchmark SHA256`.
-Motion receipts and Forge plan IDs may be repeated within the command's
-limits. `--maintenance` checks the explicitly selected data root and its
-collections and session ledgers; it is read-only without `--repair-derived`.
+Choose at least one source. You can combine one maintenance check, one
+Archive receipt, up to ten Motion receipts, up to twenty Forge plan IDs
+and one benchmark report. Supply the SHA-256 of the exact Archive receipt
+and benchmark file you reviewed. Replace the example paths and identifiers
+with your selections.
 
 ```sh
 .venv/bin/python -I -B workbench.py --data-root /private/aegis-data telemetry \
@@ -23,33 +20,32 @@ collections and session ledgers; it is read-only without `--repair-derived`.
   > /private/selected-telemetry.json
 ```
 
-The result contains content-free CloudEvents-shaped summaries and hashes,
-without resource URLs, file paths, collection names, task labels or captured
-content. Archive's existing receipt validator checks the selected capture
-assertions; the receipt does not prove its WARC or CDX files were verified.
-Motion's owner recomputes selected task metrics from the hash-checked run;
-Forge validates the selected stored receipt. The retrieval benchmark is the
-existing Archive/Knowledge evaluation, and the evaluation form uses the R8
-per-case guard. A missing, corrupt or mismatched selected source is refused;
-the command does not silently replace it with an empty success. No source is
-selected merely because it exists.
+- `--maintenance` reads health records for the selected root. It flags
+  linked Knowledge collections without following them. Telemetry has no
+  repair option. The separate `maintain --cloud-event` diagnostic can include
+  paths and collection or session names.
+- Archive checks the receipt’s counts and completeness assertions.
+  Verifying WARC and CDX bytes requires a separate check.
+- Motion checks the receipt’s file hashes and recomputes the task metrics,
+  snapshot time and censored cases. Forge validates the stored receipt for
+  each selected plan.
+- Use `--benchmark-kind retrieval` for Archive and Knowledge retrieval
+  reports or `--benchmark-kind evaluation` for R8 per-case evaluations.
+  Include `--benchmark-report PATH --expect-benchmark SHA256` in either case.
 
-The summaries are bounded snapshots. Source hashes establish byte identity,
-not publisher authentication or semantic accuracy. Before a later action,
-review the original evidence and check that it remains current. `maintain
---cloud-event` remains available for a more detailed local diagnostic; it may
-contain paths and collection or session names and should remain private.
+The summaries omit resource URLs, file paths, collection names, task labels
+and captured content. Each event carries an evidence hash. The reader
+rejects duplicate evidence within an event type, impossible counts and
+contradictory execution outcomes. A hash alone cannot establish who supplied
+a report or whether it accurately describes the source. Review the original
+records before taking action.
 
 ## Compare frozen benchmarks
 
-Save the baseline and candidate reports separately, and independently record
-the SHA-256 of each exact file before selecting it. Both must refer to the same
-labelled cohort and corpus. Retrieval reports must use the same collection,
-case-file hash, corpus hash and `k`; newer reports also retain explicit case
-ordinals. Older reports can be compared in their frozen case order. R8
-evaluation reports must have the same dataset, split, task, case IDs and
-metrics. Neither a hash nor a user-supplied label proves the cohort is truly
-held out.
+Save the baseline and candidate separately. Record each file’s SHA-256
+before comparing them. Retrieval reports must match on collection, case-file
+hash, corpus hash and `k`. Keep older reports in their original case order.
+Newer reports include case numbers that the reader checks against row order.
 
 ```sh
 .venv/bin/python -I -B workbench.py --data-root /private/aegis-data frozen-compare \
@@ -57,30 +53,39 @@ held out.
   --candidate /private/candidate.json --expect-candidate CANDIDATE_SHA256
 ```
 
-The default permits zero case regressions and a median latency ratio of at
-most two; both limits can be set explicitly. Per-case recall and reciprocal
-rank losses are counted even when other cases keep the average unchanged.
-Aggregate quality losses and latency-budget breaches also produce `hold`.
-The command prints its comparison and exits 2 on a hold or invalid evidence;
-an eligible result is for human review and exits 0. Latency is descriptive,
-not a statistical comparison. Existing `benchmark-compare` now also reports
-paired-case losses and cannot label an offsetting average as no regression.
+R8 evaluations must match on dataset, split, task, case IDs and metrics.
+The reader checks supplied summaries against the case rows. The retrieval
+and SciFact evaluations require recall for every case. Older classification
+reports can supply recall for the same subset on both sides. To include an
+evaluation in telemetry, supply recall for every case or omit it throughout.
 
-`project-scifact --report PATH --expect-report SHA256 --provider
-lexical|hybrid|reranked` projects the existing sampled public SciFact report
-into an R8 evaluation report. It selects only cases with an annotated evidence
-document in that sample, binds the source report, sample and labels, and uses
-evidence MRR and recall at ten. Save two explicit projections and use
-`frozen-compare --kind evaluation` to compare them. The projection does not
-rerun the models or independently verify the original report. Support and
-contradiction both count as evidence; stance and answer correctness are not
-measured. The sample is not a full-corpus or private-workload benchmark.
+The default allows zero case regressions and at most twice the baseline
+median latency. Use `--max-case-regressions` and `--max-latency-ratio` to set
+explicit limits. A case that loses both score and recall counts once. A drop
+in either mean always triggers a hold, even within the case budget. Timing
+describes these runs only.
+
+`frozen-compare` exits 0 for a candidate eligible for human review. Exit 2
+with a JSON decision of `hold` means a comparison failed a check. Exit 2
+with an error means the reader could not compare the evidence. The older
+`benchmark-compare` command also reports paired losses. Inspect its JSON
+result for the decision.
+
+Use `project-scifact --report PATH --expect-report SHA256 --provider PROVIDER`
+with `lexical`, `hybrid` or `reranked`. Save two projections and compare them
+with `frozen-compare --kind evaluation`. The projection checks supplied query
+IDs and selected aggregate metrics against the saved rows. It uses only
+queries with annotated evidence in the sample and reports reciprocal rank
+and recall at ten. Both supporting and contradicting documents count.
+The command does not rerun models or measure stance or answer correctness.
+The sampled public results cannot establish quality on a private workload.
 
 ## Produce a bounded proposal
 
-Select a saved telemetry summary, a frozen benchmark pair, or both. The hashes
-are mandatory for every selected file. The proposal rechecks the benchmark
-pair and binds the current verified Workbench revision and module trees.
+Select saved telemetry, a frozen pair or both. Supply a hash for every
+selected file. Workbench rechecks the comparison and verifies the source
+revision and module trees before and after reading the evidence. In a source
+export the manifest must agree with the inventoried release metadata.
 
 ```sh
 .venv/bin/python -I -B workbench.py --data-root /private/aegis-data repair-propose \
@@ -89,12 +94,13 @@ pair and binds the current verified Workbench revision and module trees.
   --candidate /private/candidate.json --expect-candidate CANDIDATE_SHA256
 ```
 
-Only recognized conditions produce fixed review proposals. Each identifies
-the owner, evidence hash, acceptance check, competing explanations and a
-rollback boundary. Review one repair at a time. An inconsistent Knowledge
-index requires authoritative-health verification before any separately
-authorized derived rebuild. An incomplete Archive capture or a failed Forge
-attempt requires reconciliation before a revised action. Recheck evidence
-and authority at the moment of any action; a proposal is neither a Forge plan
-nor permission to execute. No proposal installs, resets, merges or promotes
-anything. Unknown native/browser/managed-device behavior remains unqualified.
+Each proposal identifies the owner, evidence hash, acceptance check,
+competing explanations and rollback point. A Forge ledger warning and
+individual failed receipts retain separate evidence references. Review
+one proposal at a time and reconcile related records together.
+
+Verify authoritative Knowledge records before authorizing an index rebuild.
+Reconcile incomplete captures and failed or uncertain Forge operations
+before revising a plan. Check the original evidence and authority again at
+execution time. A proposal grants no permission to act. Browser, desktop
+and managed-device behavior still require separate qualification.

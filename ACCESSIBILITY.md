@@ -1,38 +1,48 @@
 # Accessibility statement
 
-Aegis Workbench aims to make its preservation, knowledge, process analysis and reviewed automation tools, documentation and contribution process usable by people with disabilities. We welcome reports of barriers, including barriers encountered using keyboard navigation, assistive technology or alternative input.
+Aegis Workbench aims to make its tools, documentation and contribution process usable by people with disabilities. We welcome [reports of barriers](#reporting-a-barrier), including problems with keyboard navigation, assistive technology or alternative input.
 
 ## Scope and conformance
 
-Our accessibility target for project-controlled web interfaces and documentation is [WCAG 2.2 Level AA](https://www.w3.org/TR/WCAG22/). Conformance status: **not yet assessed**. No comprehensive WCAG audit or assistive-technology qualification is recorded. Functional capture, replay and platform tests do not establish accessibility conformance.
+Our target for web interfaces and documentation we maintain is [WCAG 2.2 Level AA](https://www.w3.org/TR/WCAG22/). Conformance is **not yet assessed**. We have yet to complete a comprehensive audit or assess specific combinations of browsers and assistive technology.
 
-The statement applies to project-maintained interfaces, launchers, command-line tools and documentation. Captured third-party content, its original accessibility, external services and the host operating system or browser are not under the project's control. This statement does not claim accessibility of third-party archived pages.
+This statement covers the Workbench console, module interfaces, launchers, command-line tools and documentation. We do not control third-party sites, captured pages, external services, browsers or operating systems. Extracted text may lose the original reading order or omit information shown in images.
 
 ## Supported environments and limitations
 
-The web console uses standard HTML, CSS and JavaScript in a compatible modern browser. See the [README](README.md) for platform and runtime requirements. The command line is an alternative for some operations, but not all graphical actions have a qualified command-line equivalent. Archive capture/replay, Knowledge search and graph exploration, Motion observation and the optional Study interface, and Forge plan review and terminal execution require separate assessment. The Workbench console does not execute reviewed commands.
+The web console uses HTML, CSS and JavaScript in a modern browser. See the [README](README.md) for runtime requirements. The command line offers another way to complete some tasks. The [Archive action inventory](modules/aegisarchive/docs/CONSOLIDATION_CLI_PARITY.md) maps graphical controls to terminal commands and records their limits. The Workbench console does not execute reviewed commands.
 
-Keyboard-only operation, screen-reader output, focus order and visibility, contrast, zoom and reflow, dynamic progress announcements, replay navigation and native or optional interfaces still require systematic testing. Specific browser and assistive-technology combinations have not been qualified for accessibility. Text extraction from an archive does not necessarily preserve reading order or provide accessible alternatives to its visual content.
+Automated tests exercise selected keyboard actions, including opening graph details and returning focus. These checks cover individual interactions. We still need to test complete tasks using only the keyboard or a screen reader. We also need to check focus order and visibility, contrast, zoom, reflow, progress announcements and replay navigation.
 
 ## Reporting a barrier
 
-Open an [issue](https://github.com/edithatogo/aegisworkbench/issues/new/choose) using the bug report template and prefix the title with `[ACCESSIBILITY]`. A useful report includes, where possible:
+If the problem involves a security vulnerability or sensitive leak, [report it privately](SECURITY.md). Do not post the details publicly.
 
-- The affected interface, operation and version or commit.
-- The operating system, browser and assistive technology, if relevant.
-- Steps to reproduce, the barrier encountered and the expected accessible behaviour.
-- An alternative interaction or format that would help, if known.
+For other barriers, sign in to GitHub, [open a new issue](https://github.com/edithatogo/aegisworkbench/issues/new/choose) and choose **Bug report**. Replace `[BUG]` in the title with `[ACCESSIBILITY]`. A short description of what you tried and where you got stuck is enough.
 
-No disability or medical information is required. Avoid including private archive contents, credentials or identifying information in a public report. Follow the [support guidance](SUPPORT.md) and use the [private security reporting process](SECURITY.md) if the issue involves a security vulnerability.
+If helpful, include any of the following details.
 
-The maintainers triage accessibility reports alongside other defects on a best-effort basis; no response time or remediation date is guaranteed. If a workflow is blocked, please say so in the report and indicate whether an alternative format or workflow would help.
+- The tool or page, version and steps to reproduce the problem.
+- What you expected, what happened and whether you could finish the task.
+- Your operating system, browser, input method or assistive technology.
+- An alternative interaction or format that would help.
+
+Capture details are optional. You do not need to share logs, screenshots, a diagnosis or any medical information. Leave out private content, credentials, identifying details and private URLs.
+
+Maintainers review reports alongside other defects on a best-effort basis. We cannot promise a response or fix by a particular date. See [support](SUPPORT.md) for other questions.
 
 ## Contributor expectations and assessment
 
-Contributions should preserve semantic structure and accessible names, keyboard operation, visible focus, meaningful text alternatives and understandable status and error messages. Do not rely solely on colour, pointer input or audio to convey essential information. Provide an equivalent non-visual path for new functionality where practical.
+Use semantic structure, clear control names, visible keyboard focus and meaningful text alternatives. Make progress and errors understandable without relying on colour, pointer input or sound alone. Provide a non-visual way to complete a task wherever practical.
 
-The next assessment should combine automated checks of project-controlled interfaces with manual keyboard, screen-reader and zoom/reflow testing of representative capture, search, graph exploration, replay, manual observation, plan review and configuration tasks. Include native Study and terminal workflows where supported; record which actions have an equivalent keyboard or non-visual route. Record the tested revision, environments, results and known limitations; fix reproducible failures and add regression coverage. The maintainer should review this statement when interfaces change or new assessment evidence becomes available.
+For the next assessment, combine automated checks with manual tests. Use the keyboard and a screen reader, then check how each page reflows when enlarged. Use fictional examples to check the following tasks.
 
-See [contribution guidelines](CONTRIBUTING.md) for review and verification requirements.
+- Capture, search and replay content in Archive.
+- Search Knowledge and navigate its graph.
+- Record an observation in Motion and check the optional Study interface where supported.
+- Review a Forge plan and check its terminal workflow.
+- Configure the Workbench and use its launchers and command-line tools.
 
-Last reviewed: 29 November 2026.
+Record the revision, environment, results, known barriers and available keyboard or non-visual alternatives for each task. Fix reproducible problems and add regression checks. Review this statement when interfaces change or new evidence becomes available. See the [contribution guidelines](CONTRIBUTING.md).
+
+Last reviewed on 15 December 2026.

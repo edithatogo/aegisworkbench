@@ -1,25 +1,10 @@
 # Forge delivery
 
-## Reviewed automation continuation — 9 December 2026
-
-Owner: `codex/reviewed-automation-20261209`, based on the local Motion and
-Knowledge/intelligence histories, with the existing root Conductor repair
-merged separately. User-requested scope: explicit simulation, selected
-destination preconditions, recovery and compensation through the existing
-plan/receipt boundary. Native qualification remains distinct from synthetic
-tests; never infer that an ambiguous effect failed or replay it automatically.
-
-- [x] Implement bounded local-file destination simulation and reviewed recovery/compensation using the existing plan and receipt ledger.
-- [x] Exercise stale destinations and receipts, duplicate execution, partial effects and uncertain recovery using fictional local fixtures.
-- [~] Probe locally available sandbox/provider capabilities and retain target-device and browser/desktop limitations. The local macOS file probes passed; the actual managed Windows, browser and desktop providers remain open.
-- [x] Run the Forge suite and Workbench cross-module acceptance; record revisions, evidence and rollback in [verification.md](verification.md).
-- [ ] Qualify destination providers beyond one local regular file, full sandbox and process-tree behavior, and the actual target device; integrate the local branch through receiving checks after the inherited Rust4PM security blocker is resolved.
-
 ## Scope
 
-Independent Git module for portable preparation, existing-agent launch and
-reviewed command execution. Parent integration uses its exact commit. This is a
-module plan, not a claim that the Gemini Conductor extension has been installed.
+Forge owns portable preparation, existing-agent launch and reviewed
+execution within the Workbench monorepo. The parent verifies the Forge
+tree and owns cross-module acceptance. See [verification](verification.md).
 
 ## Implemented source and local synthetic acceptance
 
@@ -42,7 +27,12 @@ module plan, not a claim that the Gemini Conductor extension has been installed.
   skips on Linux / Python 3.12.14. No new provider or native qualification is
   claimed.
 
+- [x] [Reviewed Automation](../../../conductor/archive/reviewed_automation_20261215/index.md) completed locally on 15 December 2026. The single-file profile checks planning destinations, simulated transitions, prior receipts, workflow holds, recovery and compensation. All 40 Forge tests passed. One macOS sandbox profile enforced the selected file restriction.
+
 ## Open acceptance
+
+- [ ] Qualify recovery for additional destination providers. Preserve separate review, source and destination bindings and evidence of ambiguous attempts.
+- [ ] Run the new file and workflow regressions in the hosted platform matrix and on the managed target. Keep the earlier hosted checks tied to their original revisions.
 
 - [ ] Verify official publisher signatures and fully resolved dependency bundles.
 - [ ] Test standard-user Windows x64/ARM64 preparation and relocation.

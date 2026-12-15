@@ -95,7 +95,7 @@ def verified_snapshot(row):
     return json.loads(row[1], object_pairs_hook=unique_pairs)
 
 
-def record(root, session, expected, document):
+def record(root, session, expected, document, *, from_poll=False):
     if expected != "none" and not re.fullmatch(r"[a-f0-9]{64}", expected or ""):
         raise ValueError("require expected previous revision or none")
     if not isinstance(document, dict) or "snapshot_at" not in document:
@@ -126,6 +126,10 @@ def record(root, session, expected, document):
             return {"status":"recorded", "session":session, "revision":revision, "replayed":True}
         if expected != (last[0] if last else "none"):
             raise ValueError("stale session revision")
+        if not from_poll and any("stream" in doc.get("provenance", {}) for doc in (previous or {}, document)):
+            if previous is None or any(previous.get(key) != document.get(key)
+                                       for key in ("provenance", "snapshot_at", "events", "late_observations")):
+                raise ValueError("manual stream revisions may only change reviewed corrections")
         if previous is not None:
             if document["events"][:len(previous["events"])] != previous["events"]:
                 raise ValueError("original events are append-only; use reviewed corrections")
@@ -133,7 +137,10 @@ def record(root, session, expected, document):
                 raise ValueError("late observations are append-only; use reviewed corrections")
             if not {c["event_id"] for c in previous.get("corrections", [])} <= {c["event_id"] for c in document.get("corrections", [])}:
                 raise ValueError("existing corrections cannot silently disappear; explicitly restore original evidence with a reviewed replacement")
-            if instant(document["snapshot_at"]) < instant(previous["snapshot_at"]):
+            cutoff = instant(previous["snapshot_at"])
+            if any(instant(event["at"]) < cutoff for event in document["events"][len(previous["events"]):]):
+                raise ValueError("new event precedes prior cutoff; use late_observations for late signals")
+            if instant(document["snapshot_at"]) < cutoff:
                 raise ValueError("snapshot horizon cannot regress")
             if last[2] >= 100:
                 raise ValueError("session revision ceiling reached; preserve this session and start a new one")
@@ -172,7 +179,7 @@ def session_health(root, session):
     return {"ok":True,"session":session,"head":predecessor,"revisions":count,"source_mutated":False}
 
 
-def collect_activitywatch(selection, actor, provider_version, port=5600, *, allow_empty=False, include_source_events=False):
+def collect_activitywatch(selection, actor, provider_version, port=5600, *, allow_empty=False, include_source_events=False, previous_sources=None):
     """One explicitly selected read-only window; no watcher startup or raw-body retention."""
     if not isinstance(selection, dict) or set(selection) != {"buckets", "start", "end"}:
         raise ValueError("select buckets and explicit observation window")
@@ -207,17 +214,25 @@ def collect_activitywatch(selection, actor, provider_version, port=5600, *, allo
             raise ValueError("ActivityWatch window exceeds event limit")
         # Require stable provider IDs; zero-duration heartbeats contribute no interval.
         seen, clipped = set(), []
+        case = _events.activitywatch_case(bucket)
         for row in rows:
             if not isinstance(row,dict) or type(row.get("id")) is not int or row["id"] in seen:
                 raise ValueError("ActivityWatch requires distinct integer event IDs")
             seen.add(row["id"])
+            source_id = case + ":" + str(row["id"])
+            old = previous_sources.get(source_id) if previous_sources is not None else None
             if type(row.get("duration")) in {float,int} and row["duration"] == 0:
+                if old is not None:
+                    raise ValueError("provider event changed or regressed; review source before continuing")
                 continue
             item = activitywatch({"buckets":{bucket:{"type":meta["type"],"events":[row]}}},actor,provider_version)["events"][0]
+            if old is not None and (old["at"] != item["at"] or old["state"] != item["state"]
+                                    or instant(item["until"]) < instant(old["until"])):
+                raise ValueError("provider event changed or regressed; review source before continuing")
             a,b=max(start,instant(item["at"])),min(end,instant(item["until"]))
             if a < b:
-                source_events[item["case"]+":"+str(row["id"])]={key:item[key] for key in ("at","until","state")}
-                item.update(id=item["case"]+":"+str(row["id"])+":"+digest((a.isoformat()+b.isoformat()).encode())[:16],
+                source_events[source_id]={key:item[key] for key in ("at","until","state")}
+                item.update(id=source_id+":"+digest((a.isoformat()+b.isoformat()).encode())[:16],
                             at=a.isoformat().replace("+00:00","Z"),until=b.isoformat().replace("+00:00","Z"))
                 clipped.append(item)
         normalized["buckets"][bucket] = clipped
@@ -279,14 +294,9 @@ def observe_activitywatch(root, session, expected, selection, actor, provider_ve
         if horizon>lower:
             window={'buckets':selection['buckets'],'start':lower.isoformat().replace('+00:00','Z'),
                     'end':horizon.isoformat().replace('+00:00','Z')}
-            acquired=collect_activitywatch(window,actor,provider_version,port,allow_empty=True,include_source_events=True)
-            incoming=acquired['provenance']['source_events']
-            for key,value in incoming.items():
-                old=source_events.get(key)
-                if old is not None and (old['at']!=value['at'] or old['state']!=value['state']
-                                        or instant(value['until'])<instant(old['until'])):
-                    raise ValueError("provider event changed or regressed; review source before continuing")
-            merged_sources={**source_events,**incoming}
+            acquired=collect_activitywatch(window,actor,provider_version,port,allow_empty=True,
+                                           include_source_events=True,previous_sources=source_events)
+            merged_sources={**source_events,**acquired['provenance']['source_events']}
             if len(merged_sources)>10000:raise ValueError("stream source event limit reached")
             successes+=1
             if acquired['events']:
@@ -327,7 +337,7 @@ def observe_activitywatch(root, session, expected, selection, actor, provider_ve
                                 'stream':{'config_sha256':config_hash,'source_events':merged_sources}}
                     candidate={'schema_version':SCHEMA,'events':primary,'late_observations':late,
                                'corrections':corrections,'snapshot_at':window['end'],'provenance':provenance}
-                    receipt=record(root,session,expected,candidate)
+                    receipt=record(root,session,expected,candidate,from_poll=True)
                     expected=receipt['revision'];document=candidate;source_events=merged_sources;new_events+=additions
             watermark=horizon
             if horizon>=end:break
@@ -397,7 +407,7 @@ def review_task_candidates(root, session, revision, actor, review, *, max_gap_se
         if not isinstance(decision,dict):raise ValueError("invalid candidate review")
         identifier=decision.get('candidate_id');action=decision.get('decision');reason=decision.get('reason')
         if (not isinstance(identifier,str) or identifier not in available or identifier in seen
-                or action not in ('accept','reject') or not isinstance(reason,str) or not 1<=len(reason)<=256
+                or action not in ('accept','reject') or not isinstance(reason,str) or not reason.strip() or len(reason)>256
                 or any(ord(c)<32 or 0xD800<=ord(c)<=0xDFFF for c in reason)):
             raise ValueError("invalid or repeated candidate review")
         seen.add(identifier)
@@ -408,12 +418,13 @@ def review_task_candidates(root, session, revision, actor, review, *, max_gap_se
             raise ValueError("accepted candidate requires reviewed case, task and label")
         case,task=token(decision['case']),token(decision['task'])
         label=decision['label']
-        if (task in tasks or not isinstance(label,str) or not 1<=len(label)<=256
+        if (task in tasks or not isinstance(label,str) or not label.strip() or len(label)>256
                 or any(ord(c)<32 or 0xD800<=ord(c)<=0xDFFF or ord(c) in {0xFFFE,0xFFFF} for c in label)):
             raise ValueError("invalid reviewed task identity or label")
         tasks.add(task);candidate=available[identifier]
         accepted.append({'candidate_id':identifier,'case':case,'task':task,'label':label,'reason':reason,
-                         'start':candidate['start'],'end':candidate['end'],'event_ids':candidate['event_ids'],
+                         **{k:candidate[k] for k in ('actor','start','end','event_ids','signal_states',
+                                                     'covered_signal_seconds','unobserved_gap_seconds')},
                          'completion':'not_assessed'})
     if session_health(root,session)['head']!=revision:raise ValueError("source session changed; refresh proposals")
     return {'schema_version':'aegis-motion-reviewed-tasks/1','session':session,'source_revision':revision,
@@ -758,6 +769,13 @@ def exact_quantity(value):
     raise ValueError('invalid explicit exact quantity')
 
 
+def same_dapane_source(requested, received):
+    # Dapane emits null for absent optional fields.
+    defaults = {'locator':None,'content_digest':None}
+    return (isinstance(requested,dict) and isinstance(received,dict) and
+            defaults | requested == defaults | received)
+
+
 def dapane_evaluate(root, session, revision, bundle_path, bundle_hash, executable, executable_hash):
     """Price explicitly supplied usage; never derive quantities from observations."""
     if session_health(root,session)['head'] != revision: raise ValueError('stale session revision')
@@ -798,7 +816,7 @@ def dapane_evaluate(root, session, revision, bundle_path, bundle_hash, executabl
         if (not isinstance(identifier,str) or identifier not in lines or identifier in selected or
                 not isinstance(task,str) or task not in tasks or not isinstance(ids,list) or not 1 <= len(ids) <= 1000 or
                 any(not isinstance(i,str) or i not in by_id or by_id[i].get('task') != task for i in ids) or
-                len(set(ids)) != len(ids) or not isinstance(basis,str) or not 1 <= len(basis) <= 256 or
+                len(set(ids)) != len(ids) or not isinstance(basis,str) or not basis.strip() or len(basis) > 256 or
                 any(ord(c) < 32 or 0xD800 <= ord(c) <= 0xDFFF for c in basis)):
             raise ValueError('usage binding does not resolve to selected task evidence')
         use_id = lines[identifier].get('use_id')
@@ -812,6 +830,13 @@ def dapane_evaluate(root, session, revision, bundle_path, bundle_hash, executabl
     quote_ids = [quote.get('id') for quote in quotes if isinstance(quote,dict)]
     if len(quote_ids) != len(quotes) or any(not isinstance(q,str) or not q for q in quote_ids) or len(set(quote_ids)) != len(quote_ids):
         raise ValueError('invalid quotation identity')
+    if any(not isinstance(quote.get('components'),list) or not quote['components']
+           or any(not isinstance(c,str) or not c.strip() for c in quote['components']) for quote in quotes):
+        raise ValueError('require explicit quotation components')
+    quote_map = {quote['id']:quote for quote in quotes}
+    for line in usage:
+        if not isinstance(line.get('quote_id'),str) or line['quote_id'] not in quote_map:
+            raise ValueError('usage references an unknown quotation')
     binary = trusted_executable(executable,executable_hash)
     request_bytes = encoded(request)
     if len(request_bytes) > 4*1024*1024: raise ValueError('Dapane request exceeds bound')
@@ -844,15 +869,15 @@ def dapane_evaluate(root, session, revision, bundle_path, bundle_hash, executabl
         original = lines[line['id']]; seen.add(line['id'])
         if (any(line.get(k) != original.get(k) for k in ('use_id','kind','target','unit','quote_id','service_date')) or
                 exact_quantity(line.get('quantity')) != exact_quantity(original['quantity']) or
-                not isinstance(original.get('source'),dict) or not isinstance(line.get('source'),dict) or
-                any(line['source'].get(k) != v for k,v in original['source'].items()) or
-                ('object_ids' in original and (not isinstance(original['object_ids'],list) or
-                 not isinstance(line.get('object_ids'),list) or sorted(line['object_ids']) != sorted(original['object_ids']))) or
-                any(k in original and line.get(k) != original[k] for k in ('event_id','process_id','activity_id','attribution_object_id'))):
+                not same_dapane_source(original.get('source'),line.get('source')) or
+                not isinstance(line.get('object_ids',[]),list) or not isinstance(original.get('object_ids',[]),list) or
+                sorted(line.get('object_ids',[])) != sorted(original.get('object_ids',[])) or
+                not isinstance(line.get('components'),list) or
+                sorted(line['components']) != sorted(quote_map[original['quote_id']]['components']) or
+                any(line.get(k) != original.get(k) for k in ('event_id','process_id','activity_id','attribution_object_id'))):
             raise ValueError('Dapane usage content mismatch')
     snapshots = response.get('quote_snapshots')
     if not isinstance(snapshots,list) or len(snapshots) != len(quotes): raise ValueError('Dapane quotation mismatch')
-    quote_map = {quote['id']:quote for quote in quotes}
     seen = set()
     for quote in snapshots:
         if not isinstance(quote,dict) or quote.get('id') not in quote_map or quote['id'] in seen:
@@ -860,7 +885,7 @@ def dapane_evaluate(root, session, revision, bundle_path, bundle_hash, executabl
         seen.add(quote['id']); original = quote_map[quote['id']]
         for key,value in original.items():
             if key == 'source':
-                if not isinstance(value,dict) or not isinstance(quote.get(key),dict) or any(quote[key].get(k) != v for k,v in value.items()):
+                if not same_dapane_source(value,quote.get(key)):
                     raise ValueError('Dapane quotation source mismatch')
             elif key == 'components':
                 if not isinstance(value,list) or sorted(quote.get(key,[])) != sorted(value): raise ValueError('Dapane quotation mismatch')
@@ -896,7 +921,7 @@ def kairos_handoff(root, session, revision, selection_path, selection_hash):
             any(not isinstance(i,str) or i not in by_id for i in ids) or len(set(ids)) != len(ids)):
         raise ValueError('select distinct effective source event IDs')
     if (not isinstance(assumptions,list) or not 1 <= len(assumptions) <= 100 or
-            any(not isinstance(a,str) or not 1 <= len(a) <= 500 or
+            any(not isinstance(a,str) or not a.strip() or len(a) > 500 or
                 any(ord(c)<32 or 0xD800<=ord(c)<=0xDFFF for c in a) for a in assumptions)):
         raise ValueError('provide explicit model assumptions')
     artifacts = {}

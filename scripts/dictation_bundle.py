@@ -149,8 +149,8 @@ def verify_package(root, expected=None):
 
 
 def build_package(target, python_archive, licences, assets, expected_assets, destination, output=None):
-    if sys.version_info[:2] != (3, 15) or sys.version_info[:3] < (3, 15, 2):
-        raise ValueError('python_3_15_2_required')
+    if sys.version_info[:2] != (3, 15) or sys.version_info[:3] < (3, 15, 3):
+        raise ValueError('python_3_15_3_required')
     destination = Path(destination).absolute()
     if (destination.exists() or destination.is_symlink() or destination.resolve().is_relative_to(ROOT)
             or any(part.is_symlink() for part in destination.parents) or not destination.parent.is_dir()):
