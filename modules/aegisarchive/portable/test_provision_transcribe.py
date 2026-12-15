@@ -3,6 +3,8 @@ import io
 import json
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -13,6 +15,12 @@ from portable.transcription import Transcriber
 
 
 class TranscribeProvisionTests(unittest.TestCase):
+    def test_preparer_help_runs_with_isolated_source_imports(self):
+        result = subprocess.run([sys.executable, "-I", "-B", str(Path(provider.__file__)), "--help"],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("whisper-turbo-q8", result.stdout)
+
     def test_unknown_model_is_refused_before_any_preparation(self):
         with tempfile.TemporaryDirectory() as directory:
             destination = Path(directory) / "bundle"

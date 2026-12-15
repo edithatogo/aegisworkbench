@@ -11,13 +11,14 @@ import json
 from pathlib import Path, PurePosixPath
 import platform
 import shutil
+import sys
 import tarfile
 import tempfile
 
-try:
-    from .provision_speech import digest, download, run
-except ImportError:
-    from provision_speech import digest, download, run
+if __package__ in (None, ""):
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from portable.provision_speech import digest, download, run
 
 
 def native_target():
