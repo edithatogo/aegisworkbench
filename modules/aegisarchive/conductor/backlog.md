@@ -14,7 +14,7 @@ Archived tracks in `conductor/tracks.md` are `done` here. Hosted G1 work already
 
 | priority | track_id | task | status | owner | blocked_by |
 | --- | --- | --- | --- | --- | --- |
-| P1 | local_intelligence_20261209 | T2 | done | codex | - |
+| P1 | local_intelligence_20261209 | T3 | in_progress | codex | - |
 | P1 | module_composition_20261128 | T4 | done | root | - |
 | P0 | repository_health_20261127 | T1 | done | codex | - |
 | P0 | workflow_reconciliation_20261127 | T3 | done | codex | - |

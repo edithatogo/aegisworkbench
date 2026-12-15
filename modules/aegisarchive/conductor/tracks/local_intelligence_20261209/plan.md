@@ -17,3 +17,22 @@ Owner: local-intelligence-20261209 worktree. Rollback point: `76c99e76a1b9101c29
   - **Do not**: Claim general workplace representativeness or automatic model promotion from a sampled scientific benchmark.
 
 Local evaluation is complete at `94755251d72730feff7fba7bf6c52dfb837e1ff9`. Its quality, source-domain, native package and target-device limits remain open in the parent plan; completion does not promote a model.
+
+## Phase: Review Fixes
+
+- [ ] T3 Apply review suggestions. *(AC1, AC2, AC3, AC4, AC5)*
+  - **Files**: `portable/intelligence.py`, `portable/test_intelligence.py`, parent `workbench.py`, `extensions.py`, `scripts/benchmark_scifact.py`, `tests/test_local_intelligence.py`, `tests/test_scifact_benchmark.py`, `.github/workflows/workbench-remaining-qualification.yml`, `docs/R7_SHARED.md`, `conductor/plan.md` and `conductor/verification.md`. Include this pack, its review, Archive's registry, backlog, index, lessons and review ledger.
+  - **Change**: Bind the model providers and inventory to the approved manifest. Validate requests and reviewed endpoints before use. Separate source links from reviewed links, handle the full link limit and check the saved evaluation against the public labels. Roll back to `9b0534b` by reverting T3.
+  - **Verify**: From the repository root with the local Python 3.15 interpreter in `Q` and Archive directory in `M`, run the focused checks below, the Archive baseline, then the root suite on committed source.
+
+    ```sh
+    "$Q" -B -m unittest discover -s tests -p 'test_local_intelligence.py' -v
+    "$Q" -B -m unittest discover -s tests -p 'test_scifact_benchmark.py' -v
+    (cd "$M" && "$Q" -B -m unittest portable.test_intelligence portable.test_gguf_reranker -v)
+    (cd "$M" && "$Q" -B scripts/gate.py test)
+    "$Q" -I -B workbench.py verify
+    "$Q" -B -m unittest discover -s tests -v
+    ```
+
+  - **Done when**: Both reviewers' reproductions pass, the checkpoint and aggregate reconcile with the pinned scientific cohort, and local results and limits are recorded.
+  - **Do not**: Deploy or promote a model, publish private data, weaken provider pins or transfer the earlier native measurements to changed source.
