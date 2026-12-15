@@ -91,7 +91,11 @@ class CaptureBridge:
         hosts = scope_hosts(hosts, target.get('domain_aliases'))
         policy = profile.get('politeness') or {}
         # Validate bounded pacing parameters before constructing the engine.
-        schema_path = Path(__file__).resolve().parents[1] / 'profiles' / 'schema.json'
+        module_dir = Path(__file__).resolve().parent
+        resource_root = module_dir.parent
+        if __package__ == 'aegisarchive_cli' and module_dir.name == 'aegisarchive_cli':
+            resource_root /= 'aegisarchive_console'
+        schema_path = resource_root / 'profiles' / 'schema.json'
         fields = json.loads(schema_path.read_text(encoding='utf-8'))['properties']['politeness']['properties']
         for key, value in policy.items():
             rule = fields.get(key, {})
@@ -406,7 +410,7 @@ def handle(handler):
             if not isinstance(payload, dict):
                 raise ValueError('JSON object required')
             if path == '/__station/capture/debug-start':
-                result = bridge.debug.start()
+                result = bridge.debug.start(payload.get('source', 'browser'))
             elif path == '/__station/capture/debug-status':
                 result = bridge.debug.status()
             elif path == '/__station/capture/debug-events':

@@ -14,6 +14,7 @@ const assetAttributes = {img:['src'], link:['href'], source:['src'], audio:['src
 let registration;
 let stopped = false;
 let displayed = 0;
+let livenessTimer;
 
 function targetUrl(raw, base) {
   try {
@@ -64,12 +65,13 @@ function passiveDocument(text, url) {
 }
 
 async function get(name, target) {
-  if (name !== 'catalogue' && name !== 'document') throw new TypeError('Unknown replay endpoint');
+  if (name !== 'catalogue' && name !== 'document' && name !== 'health') throw new TypeError('Unknown replay endpoint');
   const url = new URL(name, location.href);
   if (target) url.searchParams.set('url', target);
   if (globalThis.location?.protocol === 'http:' &&
       /^[0-9a-f]{32}\.localhost$/.test(globalThis.location.hostname)) {
-    return globalThis.fetch(url, {mode:'same-origin', cache:'no-store', credentials:'omit', redirect:'error'});
+    return globalThis.fetch(url, {mode:'same-origin', cache:'no-store', credentials:'omit', redirect:'error',
+      signal:name === 'health' ? AbortSignal.timeout(5000) : undefined});
   }
   throw new TypeError('Replay requires the local viewer');
 }
@@ -117,6 +119,8 @@ async function start() {
       return;
     }
     await waitForControl();
+    if (stopped) return;
+    monitorServer();
     const reply = await get('catalogue');
     if (!reply.ok) throw new Error('Could not read the selected WARC.');
     const urls = await reply.json();
@@ -147,6 +151,7 @@ frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><meta http-equi
 pages.addEventListener('change', () => show(pages.value).catch(reportError));
 function clearPage(message) {
   stopped = true;
+  clearTimeout(livenessTimer);
   frame.hidden = true;
   const view = frame.contentDocument;
   if (view) {
@@ -163,15 +168,33 @@ navigator.serviceWorker?.addEventListener('message', event => {
     clearPage('Replay cleared. You can close this tab.');
   }
 });
-stop.addEventListener('click', async () => {
-  clearPage('Closing replay…');
+async function closeReplay(automatic = false) {
+  if (stopped) return;
+  clearPage(automatic ? 'Clearing replay…' : 'Closing replay…');
   try {
     const reply = await fetch('stop', {method:'POST', mode:'same-origin', signal:AbortSignal.timeout(10000)});
     if (!reply.ok) throw new Error('Replay server did not confirm stop');
     status.textContent = stoppedMessage;
   } catch (_) {
-    status.textContent = 'Replay cleared. If the replay server is still running, press Ctrl+C in its terminal.';
+    status.textContent = automatic ? 'Replay cleared after the server stopped or became unavailable.' :
+      'Replay cleared. If the replay server is still running, press Ctrl+C in its terminal.';
   } finally {
     await registration?.unregister();
   }
-});
+}
+
+function monitorServer() {
+  if (stopped) return;
+  livenessTimer = setTimeout(async () => {
+    try {
+      const reply = await get('health');
+      if (!reply.ok) throw new Error('Replay server unavailable');
+    } catch (_) {
+      await closeReplay(true);
+      return;
+    }
+    monitorServer();
+  }, 2000);
+}
+
+stop.addEventListener('click', () => { void closeReplay(); });

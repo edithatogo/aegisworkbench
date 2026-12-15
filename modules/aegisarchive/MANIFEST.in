@@ -1,0 +1,2 @@
+include web/lib/minisearch.min.js
+include web/lib/minisearch.LICENSE.txt

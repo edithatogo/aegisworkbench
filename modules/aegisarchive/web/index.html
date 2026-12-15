@@ -16,7 +16,7 @@
           for (const path of ['lib/minisearch.min.js',
             'lib/warc_writer.js', 'lib/politeness_engine.js', 'lib/opfs_streamer.js',
             'lib/self_reflection.js', 'lib/mirror_resources.js', 'lib/crawl_rules.js',
-            'lib/core_crawler.js', 'lib/native_capture.js', 'lib/debug_recorder.js']) {
+            'lib/core_crawler.js', 'lib/native_capture.js', 'lib/debug_recorder.js', 'lib/audit_csv.js']) {
             await new Promise((loaded, failed) => {
               const script = document.createElement('script');
               const executionError = event => {
@@ -38,11 +38,12 @@
             ['PolitenessEngine', typeof PolitenessEngine, 'function'], ['OpfsStreamer', typeof OpfsStreamer, 'function'],
             ['SelfReflectionEngine', typeof SelfReflectionEngine, 'object'], ['MirrorResources', typeof MirrorResources, 'object'],
             ['CrawlRules', typeof CrawlRules, 'object'], ['CoreCrawler', typeof CoreCrawler, 'function'],
-            ['NativeCapture', typeof NativeCapture, 'function'], ['DebugRecorder', typeof DebugRecorder, 'function']]) {
+            ['NativeCapture', typeof NativeCapture, 'function'], ['DebugRecorder', typeof DebugRecorder, 'function'],
+            ['AuditCSV', typeof AuditCSV, 'object']]) {
             if (actual !== expected) throw new Error('Unable to initialize local component: ' + name);
           }
           for (const method of [SelfReflectionEngine.analyze, MirrorResources.discover,
-            CrawlRules.validateRules, CrawlRules.evaluateRules, CrawlRules.scopeHosts, CrawlRules.discoverSitemap]) {
+            CrawlRules.validateRules, CrawlRules.evaluateRules, CrawlRules.scopeHosts, CrawlRules.discoverSitemap, AuditCSV.serialize]) {
             if (typeof method !== 'function') throw new Error('Unable to initialize local component API');
           }
           const bootstrap = document.createElement('script');
@@ -288,7 +289,7 @@
       <div style="display: flex; flex-direction: column; gap: 16px; font-size: 0.9rem; line-height: 1.6;">
         <h3 style="color: var(--accent-blue);">1. Server Preservation by Design</h3>
         <p>AegisArchive enforces human-cadence browsing, decorrelated exponential backoff, and real-time latency monitoring. It automatically slows down when target servers experience load spikes, ensuring servers are protected against accidental denial-of-service (DDoS).</p>
-        
+
         <h3 style="color: var(--accent-blue);">2. ISO 28500 WARC/1.1 Archival Standard</h3>
         <p>All captured HTTP request and response records are serialized into standard WARC containers accompanied by 11-field CDX indexes. Content-addressable SHA-256 deduplication ensures identical styles, images, and documents write lightweight revisit records, reducing storage footprints by up to 70%.</p>
 
@@ -571,7 +572,12 @@
         const seeds=activeProfile.target?.seed_urls || {};
         const target = document.getElementById('simpleTarget').value.trim() || seeds.tier_1_core?.[0] || seeds.tier_2_breadth?.[0] || seeds.tier_3_discovery?.[0] || activeProfile.target?.sitemap_seeds?.[0] || '';
         if (!target) { document.getElementById('captureOutcome').textContent='Enter a capture address or select a profile with a target.'; return; }
-        let host; try { host = new URL(target).hostname; } catch (_) { document.getElementById('captureOutcome').textContent='Enter a complete http(s) address.'; return; }
+        let host;
+        try {
+          const address = new URL(target);
+          if (!/^https?:$/.test(address.protocol) || address.username || address.password) throw Error('Invalid target');
+          host = address.hostname;
+        } catch (_) { document.getElementById('captureOutcome').textContent='Enter a complete http(s) address without credentials.'; return; }
         const example = ['example.org','example.com','localhost','127.0.0.1'].includes(host);
         if (!window.confirm((example ? 'This is an example or local test address. ' : '') + 'Start a NEW capture at ' + target + '?')) return;
       }
@@ -582,8 +588,10 @@
       if (quick) {
         let parsed;
         try { parsed = new URL(quick); } catch (err) { log('[Capture] Enter a complete http(s) address.'); return; }
-        if (!/^https?:$/.test(parsed.protocol)) { log('[Capture] Only http(s) addresses are supported.'); return; }
-        activeProfile = { ...activeProfile, target: { ...activeProfile.target, allowed_domains: [parsed.hostname], seed_urls: { tier_1_core: [parsed.href], tier_2_breadth: [], tier_3_discovery: [] } } };
+        if (!/^https?:$/.test(parsed.protocol) || parsed.username || parsed.password) {
+          log('[Capture] Enter a complete http(s) address without credentials.'); return;
+        }
+        activeProfile = { ...activeProfile, target: { ...activeProfile.target, allowed_domains: [parsed.hostname], domain_aliases: {}, sitemap_seeds: [], seed_urls: { tier_1_core: [parsed.href], tier_2_breadth: [], tier_3_discovery: [] } } };
         log(`[Capture] Quick target selected: ${parsed.href}`);
       }
       activeProfile = {...activeProfile, politeness: {...activeProfile.politeness, robots_policy: document.getElementById('robotsPolicy').value}};
@@ -615,7 +623,10 @@
         if (pendingArchive) await refreshRecoveryArchives(pendingArchive.archive_id);
         log('[Error] ' + error.message); return;
       }
-      crawler = new CoreCrawler(activeProfile, {
+      const crawlerProfile = {
+        ...activeProfile, politeness: {...activeProfile.politeness, respect_retry_after: true, adaptive_ewma_backoff: true},
+      };
+      crawler = new CoreCrawler(crawlerProfile, {
         streamer: usbStorage,
         fetchResource: nativeCapture ? async (url, options) => {
           log('[Request] GET ' + url);
@@ -705,11 +716,11 @@
       document.getElementById('telemetryQueue').textContent = stats.queueLength.toLocaleString();
       document.getElementById('telemetryDocs').textContent = stats.documentsFound.toLocaleString();
       document.getElementById('docCountBadge').textContent = `${stats.documentsFound} assets`;
-      
+
       document.getElementById('captureOutcome').textContent = `${stats.visitedCount} URLs attempted; ${stats.queueLength} queued. Capture is still running.`;
       const ewma = stats.telemetry.ewmaLatencyMs;
       document.getElementById('telemetryLatency').textContent = `${ewma} ms`;
-      
+
       const beacon = document.getElementById('beaconStatus');
       const beaconText = document.getElementById('beaconText');
       const beaconSub = document.getElementById('beaconSub');
@@ -815,10 +826,7 @@
 
     function exportAuditCsv() {
       if (!finalResults || !finalResults.auditLedger) return;
-      let csv = 'Timestamp,Status,LatencyMs,SizeBytes,MimeType,Digest,IsRevisit,URI\n';
-      for (const a of finalResults.auditLedger) {
-        csv += `"${a.timestamp}",${a.status},${a.latency_ms},${a.size_bytes},"${a.mimeType}","${a.digest || ''}",${Boolean(a.isRevisit)},"${a.url}"\n`;
-      }
+      const csv = AuditCSV.serialize(finalResults.auditLedger);
       const blob = new Blob([csv], { type: 'text/csv' });
       downloadBlob(blob, `aegis_audit_${new Date().toISOString().slice(0, 10)}.csv`);
     }

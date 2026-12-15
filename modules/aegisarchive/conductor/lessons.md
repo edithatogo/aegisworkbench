@@ -222,6 +222,14 @@ historical references separately; chain integrity does not verify missing bytes.
 
 Historical test fixtures can be reviewed at immutable Git locations. Fingerprints for URI findings bind the detector, commit, file, line and both scanner value fields. Keep scanner diagnostics separate from any raw credential output.
 
+## 2026-12-08 — archive_console_parity_20261208
+
+Compare CLI profile editing against the actual GUI wizard, including multiple
+seed tiers, and verify the saved record bytes through the shared reader. An
+initial fixture timeout remains an observation even when subsequent tests pass;
+do not assign a cause without a reproducer or treat synthetic capture as
+target-device acceptance.
+
 ## 2026-11-27 — agentic_archive_search_20261127
 
 Resolve archive offsets with an input ID even when filenames match. Verify block
@@ -263,3 +271,22 @@ A recording-start callback can precede the first usable window frame. Wait for a
 The Archive CLI fixtures timed out on macOS while the production station's
 numeric-loopback check passed. Reuse the production server in station fixtures
 and deny reverse DNS in the targeted regression.
+
+## 2026-12-08 — consolidation_cli_parity_20261129
+
+A terminal replay-server exit and a browser worker stop are separate events.
+Exercise both with the same fictional archive and more than one open tab, then
+record browser scheduling and worker-readback limits separately from process
+and synthetic-test results.
+
+## 2026-12-08 — installed Archive console
+
+Check a wheel from a Git-based source distribution as well as a clean installed
+and editable environment. Those paths can resolve profile schemas differently,
+and a source distribution can include vendored files absent from the wheel.
+Verify the vendored notice and exercise relocation with the moved interpreter;
+generated virtual-environment scripts retain their original paths.
+
+## Windows fixture teardown
+
+A capture fixture can retain a writer lock after its client is deliberately terminated. On Windows, stop and await the owned station before removing that fixture's directory; deleting it first can fail with `EBUSY` and leave the test runner waiting. Keep the failure and recovery assertions intact.

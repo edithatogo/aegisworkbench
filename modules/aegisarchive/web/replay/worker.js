@@ -94,7 +94,7 @@ async function respond(request) {
     return fetch(request);
   }
   if (stopped || request.method !== 'GET') return absent();
-  if (!url.search && (name === '' || name === 'app.js')) return fetch(request);
+  if (!url.search && (name === '' || name === 'app.js' || name === 'health')) return fetch(request);
   if (name === 'asset' || (request.destination === '' && request.mode === 'same-origin' &&
       (name === 'document' || name === 'catalogue'))) {
     try {
