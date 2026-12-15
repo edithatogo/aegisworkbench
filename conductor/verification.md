@@ -860,3 +860,11 @@ The security policy reported `scope_changed` for `3f0f7f0`. It counted all
 review of the exact source and fresh hosted checks are required before
 merging that follow-up. The [receiving plan](../modules/aegisarchive/conductor/tracks/consolidation_cli_parity_20261129/plan.md)
 retains the device and provider requirements.
+
+## 15 December 2026 — Offline security review after integration
+
+The [Workbench security review](./tracks/workbench_security_20261215/review.md)
+records the 18 data flows, seven negative controls and the Motion receipt
+regression. The original security result at `c6a4a56` remains specific to
+that revision. The final source fingerprint belongs in the shared policy.
+Verify the policy and workflow references before promoting the consumer.
