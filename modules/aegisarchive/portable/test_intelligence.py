@@ -66,6 +66,14 @@ class MemoryTests(unittest.TestCase):
 
 
 class ToolTests(unittest.TestCase):
+    def test_documented_direct_adapter_cli_still_runs_in_isolated_mode(self):
+        import subprocess
+        result = subprocess.run([sys.executable, "-I", "-B",
+                                 str(Path(__file__).with_name("intelligence.py")), "--help"],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("transcribe", result.stdout)
+
     def test_transcribe_uses_shared_selected_provider_without_fallback(self):
         with tempfile.TemporaryDirectory() as directory:
             manifest = Path(directory) / "manifest.json"

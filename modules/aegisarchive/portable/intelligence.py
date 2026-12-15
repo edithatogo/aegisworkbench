@@ -11,9 +11,13 @@ import math
 from pathlib import Path
 import re
 import sqlite3
+import sys
 from tempfile import TemporaryDirectory
 
 
+if __package__ in (None, ""):
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from portable.local_assets import AssetBundle, _file, run_tool
 
 
