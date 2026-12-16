@@ -1240,3 +1240,11 @@ instruction when changing views. The test covered a missing session and
 did not verify screen-reader behaviour, managed devices or hosted browsers.
 The signed selection remains unchanged. Revert the console and its browser
 checks together to roll back this change.
+
+Review also identified the previous portal destination remaining usable after
+a failed refresh. Clear the link and form handler when refreshing, and only
+restore them from a successful response. The hosted browser test exercises a
+single fictional outage followed by a manual refresh. The first local suite
+correctly refused a dirty tree and a symlinked temporary directory. With the
+initial fix committed and a physical temporary path, 26 tests passed across
+the R8 console, cross-module and beta journey suites.

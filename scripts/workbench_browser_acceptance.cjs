@@ -68,11 +68,12 @@ async function main(){
             return route.continue();
         });
         page=await context.newPage();
-        page.on('pageerror',error=>{
+        function pageError(error){
             errors++;observed.page_errors++;
             const category=failureCategory(error);
             observed.page_error_categories[category]=(observed.page_error_categories[category]||0)+1;
-        });
+        }
+        page.on('pageerror',pageError);
         page.on('request',request=>{
             const url=new URL(request.url());
             if(url.origin===origin&&url.pathname==='/api')observed.api_requests++;
@@ -96,6 +97,7 @@ async function main(){
         async function click(name){await button(name).click();await done();}
         stage='workspace recovery without a private link';
         const unlinked=await context.newPage();
+        unlinked.on('pageerror',pageError);
         await unlinked.goto(origin+'/');
         const unavailable=unlinked.locator('#status').filter({hasText:'private link'});
         await unavailable.waitFor({state:'visible'});
@@ -212,9 +214,18 @@ async function main(){
         await page.setViewportSize({width:375,height:812});
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
         assert.equal(blocked,0);assert.equal(errors,0);
-        stage='attended portal navigation remains outside the local API';
+        stage='workspace refresh failure and recovery';
         await click('Overview & search');
         const portalLink=page.locator('#portal-link');
+        assert.equal(await portalLink.isVisible(),true);
+        await page.route(origin+'/api',route=>route.fulfill({status:503,json:{error:'temporarily_unavailable'}}),{times:1});
+        await click('Refresh workspace');
+        assert.match(await page.locator('#status').innerText(),/Check that the local server is running/);
+        assert.equal(await portalLink.getAttribute('href'),null);
+        assert.equal(await page.locator('#portal-search').isVisible(),false);
+        await click('Refresh workspace');
+        await page.locator('#status').filter({hasText:'Selected collections: demo'}).waitFor();
+        stage='attended portal navigation remains outside the local API';
         assert.equal(await portalLink.getAttribute('href'),'https://portal.example.test/search?type=guide');
         assert.equal(await portalLink.getAttribute('target'),'_blank');
         assert.equal(await portalLink.getAttribute('rel'),'noopener noreferrer');

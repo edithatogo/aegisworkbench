@@ -87,6 +87,11 @@ function configurePortalSearch(portal) {
 async function refreshWorkspace(){
     workspace=null;catalogue=new Map();revision=null;graph=null;controls();
     $('scope-cards').replaceChildren();$('actionlist').replaceChildren();$('collection').replaceChildren();
+    $('portal-search').hidden=true;
+    $('portal-link').removeAttribute('href');
+    $('portal-host').textContent='';
+    $('portal-form').hidden=true;
+    $('portal-form').onsubmit=null;
     $('status').textContent='Checking selected workspace…';
     const s=await call('status'),a=await call('actions');
     workspace=s;catalogue=new Map(a.actions.map(entry=>[entry.name,entry]));
