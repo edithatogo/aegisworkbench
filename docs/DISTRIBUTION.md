@@ -121,3 +121,87 @@ The release workflow produces a self-reported in-toto statement in
 `UNSIGNED-provenance.json`. It has no publisher signature. Security, privacy,
 redistribution rights, accessibility and publication permission remain
 separate release decisions.
+
+## Signed release inventory
+
+Use the tested bytes from a single commit. The manual **Release artefacts**
+workflow with empty inputs still creates a two-source preview and its build
+provenance. The preview checksum file belongs only to that run. A release
+requires a new inventory covering the following seven archives.
+
+| Role | Name with the approved version in place of VERSION |
+| --- | --- |
+| Archive source | `aegisarchive-VERSION.tar.gz` |
+| Workbench source | `aegisworkbench-VERSION.tar.gz` |
+| Linux ARM64 and x86-64 | `aegisworkbench-VERSION-linux-{arm64,x86_64}.tar.gz` |
+| macOS ARM64 and x86-64 | `aegisworkbench-VERSION-macos-{arm64,x86_64}.tar.gz` |
+| Windows AMD64 | `aegisworkbench-VERSION-windows-amd64.zip` |
+
+Use a private directory outside Git. Keep the original hosted preview
+provenance and the five runtime receipts separately. The portable workflow
+retains receipts. Retain the actual tested archives locally or reproduce
+their exact digests from pinned inputs. A rebuild with different bytes
+requires a new matching runtime receipt. Changing the Archive directory
+prefix also changes its digest. Workbench stores the revision inside each
+package. The version belongs to the release names and inventory.
+
+### Private preparation
+
+Set VERSION to the approved tag, REVISION to the full commit, PACKAGES to a
+new directory containing only the seven files and RECEIPTS to the directory
+of private qualification reports named by target, e.g. `linux-arm64.json`.
+Use the qualified repo-local Python and a clean checkout containing REVISION.
+Keep the output outside PACKAGES until the command succeeds.
+
+```sh
+set -eu
+release_check() {
+  .venv/bin/python -I -B scripts/release_assets.py --version "$VERSION" --revision "$REVISION" "$@"
+}
+git archive --format=tar.gz --mtime="$(git show -s --format=%cI "$REVISION")" \
+  --prefix="aegisarchive-$VERSION/" -o "$PACKAGES/aegisarchive-$VERSION.tar.gz" \
+  "$REVISION:modules/aegisarchive"
+release_check inventory "$PACKAGES" --receipts "$RECEIPTS" > "$RECEIPTS/SHA256SUMS"
+cp "$RECEIPTS/SHA256SUMS" "$PACKAGES/SHA256SUMS"
+```
+
+Build the Archive file above only when preparing a fresh directory with the
+other six archives. Review the list, then use the approved offline signer
+to make an ASCII-armoured detached signature `SHA256SUMS.asc`. Add only
+the approved public export `aegis-workbench-release.asc` alongside the list
+and signature. Never store private keys or passphrases in Git or Actions.
+For this key, verify primary fingerprint
+`829B0BE6096097670981235E4AC4EC173BADC6D6` independently. Key rotation
+requires reviewing the pinned export digest and both fingerprints.
+
+Run `release_check verify "$PACKAGES"` with GnuPG and gpgv installed. Record
+the returned inventory SHA-256. This local path needs no network or write
+permissions on GitHub. Any changed byte or filename invalidates the approval
+for that selection. Keep privacy, rights, accessibility, platform and
+publication decisions separate from signature verification.
+
+### Draft staging and readback
+
+Staging uploads files to GitHub. It requires separate approval for that
+destination and a reviewed Forge plan bound to the exact script, inputs,
+revision, release ID and inventory digest. Use a pre-existing empty draft
+targeting the full commit. The approved CLI invocation is `release_check
+stage "$PACKAGES" --receipts "$RECEIPTS" --release-id "$ID"
+--expect-inventory "$DIGEST"`. This command has no release creation,
+overwrite, deletion or publication option. It adds a deterministic
+`UNSIGNED-provenance.json` selection statement naming all seven signed
+subjects. It makes no new hosted build claims.
+
+On a timeout or partial upload, stop. Inspect the numeric draft ID, names,
+states and digests and preserve the Forge receipt. Do not retry or replace
+existing assets automatically. For a complete draft, use `release_check
+remote --draft --release-id "$ID"` with a CLI identity that can read it.
+The manual workflow also accepts the draft ID and expected version when the
+runner can read that draft. Select the exact commit on dispatch. Missing
+access is a failed check. The manual source preview cannot upload to a release.
+
+Before any separate publication decision, verify the exact draft assets again.
+On a published release event the read-only workflow downloads and verifies the
+11 assets against the event commit and tag. This is a post-publication audit.
+It cannot prevent a human publishing early. No workflow job publishes, repairs
+or substitutes assets.
