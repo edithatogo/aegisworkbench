@@ -1208,3 +1208,20 @@ The [Motion verification](../modules/aegis-motion/conductor/verification.md)
 covers the local fix for #32. Confirm disposition on the default branch
 through a fresh Scorecard run. Track #15 through the OpenSSF project record.
 No passing badge, clinical acceptance or release approval is claimed.
+
+## Signed release selection — 16 December 2026
+
+The earlier release job rebuilt two sources after publication and omitted the
+five tested cores and detached signature. The [release procedure](../docs/DISTRIBUTION.md#signed-release-inventory)
+keeps the source preview separate from a signed seven-file selection. Draft
+staging is an explicit local operation. Hosted jobs only verify release assets.
+
+A local replay against the retained b0a0eca selection reproduced the signed
+inventory from all five exact archive and manifest receipts. The public key
+verified that list. The workflow and fictional staging tests cover missing,
+changed and additional files, wrong signers, mismatched receipts and incomplete
+drafts. The original release workflow failed the new read-only contract.
+Native staging, new-revision runtime acceptance, rights clearance and release
+authorisation remain separate. To roll back, hold staging and revert the
+paired workflow change and policy binding together through review. Preserve
+previous signed files and any partial staging receipts.

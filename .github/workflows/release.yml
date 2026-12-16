@@ -3,14 +3,23 @@ name: Release artefacts
 on:
   release:
     types: [published]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      draft_id:
+        description: 'Optional numeric ID of an already staged draft. Leave empty for the source preview.'
+        type: string
+        required: false
+      version:
+        description: 'Expected version tag for a staged draft'
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
+    if: github.event_name == 'workflow_dispatch' && !inputs.draft_id && !inputs.version
     runs-on: ubuntu-latest
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -31,19 +40,10 @@ jobs:
           "$GITHUB_WORKSPACE/.venv/bin/python" -I -B -c 'import sys; assert sys.version_info[:2] == (3, 15) and sys.version_info[:3] >= (3, 15, 3); print(sys.version)'
           echo "AEGIS_BUILD_PYTHON=$GITHUB_WORKSPACE/.venv/bin/python" >> "$GITHUB_ENV"
       - name: Build and verify source artefacts
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
         shell: bash
         run: |
           set -euo pipefail
-          version="$RELEASE_TAG"
-          if [[ -z "$version" ]]; then
-            version="$(git rev-parse --short=12 HEAD)"
-          fi
-          if [[ ! "$version" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
-            echo "Unsupported version name" >&2
-            exit 1
-          fi
+          version="$(git rev-parse --short=12 HEAD)"
           export ARCHIVE="aegisarchive-$version.tar.gz"
           export WORKBENCH="aegisworkbench-$version.tar.gz"
           "$AEGIS_BUILD_PYTHON" -I -B scripts/build_bundle.py --destination "$RUNNER_TEMP/workbench-$version" --archive "$RUNNER_TEMP/$WORKBENCH"
@@ -92,30 +92,37 @@ jobs:
             release/UNSIGNED-provenance.json
           if-no-files-found: error
           retention-days: 30
-
-  publish:
-    if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
-    needs: build
-    permissions:
-      contents: write
+  verify-signed-release:
+    if: github.event_name == 'release' || inputs.draft_id || inputs.version
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Audit runner egress
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: release-source-${{ github.sha }}
-          path: release
-      - name: Publish verified assets to the release
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.3'
+      - name: Verify the two sources, five portable cores, signed inventory and provenance
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_ID: ${{ github.event.release.id || inputs.draft_id }}
+          RELEASE_VERSION: ${{ github.event.release.tag_name || inputs.version }}
         shell: bash
         run: |
           set -euo pipefail
-          cd release
-          sha256sum --check SHA256SUMS
-          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-            "aegisarchive-$RELEASE_TAG.tar.gz" "aegisworkbench-$RELEASE_TAG.tar.gz" SHA256SUMS UNSIGNED-provenance.json
+          [[ "$GITHUB_REPOSITORY" == 'edithatogo/aegisworkbench' ]]
+          [[ "$RELEASE_ID" =~ ^[1-9][0-9]*$ && -n "$RELEASE_VERSION" ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          python -m venv .venv
+          .venv/bin/python -I -B -c 'import sys; assert sys.version_info[:3] == (3, 15, 3)'
+          mode=()
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            mode+=(--draft)
+          fi
+          .venv/bin/python -I -B scripts/release_assets.py --version "$RELEASE_VERSION" \
+            --revision "$GITHUB_SHA" remote --release-id "$RELEASE_ID" "${mode[@]}"
