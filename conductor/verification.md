@@ -1225,3 +1225,26 @@ Native staging, new-revision runtime acceptance, rights clearance and release
 authorisation remain separate. To roll back, hold staging and revert the
 paired workflow change and policy binding together through review. Preserve
 previous signed files and any partial staging receipts.
+
+## Console reflow and session recovery, 17 December 2026
+
+At a366378 the Task recording page needed 417 CSS pixels in a 320-pixel
+viewport. The Actor, Case and Task labels exceeded their flex container.
+Opening the loopback console without its private link also left a permanent
+checking announcement after a refusal, even after changing views.
+
+On the local candidate, the fictional console without a session used 320
+pixels across all seven views at 320 by 800. Tab and Enter reached each
+view from the skip link. The workspace status kept the private-link recovery
+instruction when changing views. The test covered a missing session and
+did not verify screen-reader behaviour, managed devices or hosted browsers.
+The signed selection remains unchanged. Revert the console and its browser
+checks together to roll back this change.
+
+Review also identified the previous portal destination remaining usable after
+a failed refresh. Clear the link and form handler when refreshing, and only
+restore them from a successful response. The hosted browser test exercises a
+single fictional outage followed by a manual refresh. The first local suite
+correctly refused a dirty tree and a symlinked temporary directory. With the
+initial fix committed and a physical temporary path, 26 tests passed across
+the R8 console, cross-module and beta journey suites.
