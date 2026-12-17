@@ -33,6 +33,7 @@
 
 - [Contributing](../CONTRIBUTING.md)
 - [Delivery plan](../conductor/plan.md) and [verification evidence](../conductor/verification.md)
-- [Distribution and publication gates](PUBLISHING.md)
+- [Distribution and signed release checks](DISTRIBUTION.md#signed-release-inventory)
+- [Repository migration history](PUBLISHING.md)
 
 The guides describe development-stage capabilities. A source checkout, synthetic acceptance result or available optional dependency does not establish every target-device capability. Consult the associated evidence before relying on a workflow.

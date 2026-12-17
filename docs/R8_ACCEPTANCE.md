@@ -89,4 +89,9 @@ Bind exact executable and fixture hashes; run only approved synthetic fixtures u
 
 `python -I -B scripts/standard_user_preflight.py` reports actual platform and tools; Windows-only admin group/elevation checks do not equate an unelevated admin token with a true standard-user account. Never declare sandbox, native execution, model bundle or UI qualification from preflight. Complete the R7 acceptance procedure on a permitted connected non-admin Windows device. `scripts/browser_acceptance.py` is an optional actual Chromium/Playwright synthetic loopback test requiring `chromium_sandbox=True`.
 
-Exact histories are included in Git bundles, with deterministic source packaging. The existing hosted workflows remain prepared, not activated; the GitHub connector has no repository creation/raw Git pack push and local network access is unavailable. Do not substitute reconstructed commits or claim required checks enabled. Follow `PUBLISHING.md` after authenticated exact-history transport; R9 supersedes the separate repository creation plan. Source-only exports omit native runtime/model binaries. Full runtime distribution and target acceptance remain open.
+The four modules share one repository. See the [migration record](PUBLISHING.md)
+for the preserved history. Check the [hosted workflow runs](https://github.com/edithatogo/aegisworkbench/actions)
+for the revision under review. Source exports omit native runtimes and model
+binaries. Follow the [distribution guide](DISTRIBUTION.md) to verify the selected
+packages and record target-device results separately. A successful workflow
+does not authorise publication.

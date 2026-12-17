@@ -9,7 +9,7 @@ permissions:
 jobs:
   offline-ai-security:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    uses: edithatogo/repository-standards/.github/workflows/reusable-ai-sec-pipeline.yml@e5afb46ee5ec3b7b43b48c125b8861d134a794be
+    uses: edithatogo/repository-standards/.github/workflows/reusable-ai-sec-pipeline.yml@eb9b548fa1f286c3c68d1962dfcd64d78dfedb75
     permissions:
       contents: read
     with:
