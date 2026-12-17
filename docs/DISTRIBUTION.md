@@ -147,26 +147,51 @@ package. The version belongs to the release names and inventory.
 
 ### Private preparation
 
-Set VERSION to the approved tag, REVISION to the full commit, PACKAGES to a
-new directory containing only the seven files and RECEIPTS to the directory
-of private qualification reports named by target, e.g. `linux-arm64.json`.
-Use the qualified repo-local Python and a clean checkout containing REVISION.
-Keep the output outside PACKAGES until the command succeeds.
+Set `VERSION` to the approved version string and `REVISION` to the full
+commit ID. Preparing a private inventory does not create a tag. Use the
+qualified repo-local Python in a clean checkout containing that commit.
+Set `RECEIPTS` to the directory of five private reports named by target,
+such as `linux-arm64.json`. Use a separate directory for `PACKAGES`.
+
+- **Six archives** — Start with the Workbench source and five tested portable
+  cores. Build the missing Archive source with the optional step below.
+- **Seven archives** — If you already have the versioned Archive source,
+  skip the build step and inventory the seven files as they are.
+- **Already signed** — Keep the signed directory intact. Define
+  `release_check` and go straight to the signature verification below.
+
+Define the local helper in your shell.
 
 ```sh
-set -eu
 release_check() {
   .venv/bin/python -I -B scripts/release_assets.py --version "$VERSION" --revision "$REVISION" "$@"
 }
-git archive --format=tar.gz --mtime="$(git show -s --format=%cI "$REVISION")" \
-  --prefix="aegisarchive-$VERSION/" -o "$PACKAGES/aegisarchive-$VERSION.tar.gz" \
-  "$REVISION:modules/aegisarchive"
-release_check inventory "$PACKAGES" --receipts "$RECEIPTS" > "$RECEIPTS/SHA256SUMS"
-cp "$RECEIPTS/SHA256SUMS" "$PACKAGES/SHA256SUMS"
 ```
 
-Build the Archive file above only when preparing a fresh directory with the
-other six archives. Review the list, then use the approved offline signer
+Only for the six-archive starting point, create the seventh archive with
+overwrite protection. If the command fails, stop and inspect the directory.
+
+```sh
+(
+  set -euC
+  stamp=$(git show -s --format=%cI "$REVISION")
+  git archive --format=tar.gz --mtime="$stamp" --prefix="aegisarchive-$VERSION/" \
+    "$REVISION:modules/aegisarchive" > "$PACKAGES/aegisarchive-$VERSION.tar.gz"
+)
+```
+
+With exactly seven unsigned archives, generate a fresh inventory. Use a
+new output path if a previous inventory exists. Preserve it with its evidence.
+
+```sh
+(
+  set -euC
+  release_check inventory "$PACKAGES" --receipts "$RECEIPTS" > "$RECEIPTS/SHA256SUMS"
+  cat "$RECEIPTS/SHA256SUMS" > "$PACKAGES/SHA256SUMS"
+)
+```
+
+Review the list, then use the approved offline signer
 to make an ASCII-armoured detached signature `SHA256SUMS.asc`. Add only
 the approved public export `aegis-workbench-release.asc` alongside the list
 and signature. Never store private keys or passphrases in Git or Actions.
