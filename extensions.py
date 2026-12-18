@@ -184,6 +184,54 @@ def reviewed_entities(data,collections,links,expected):
             'automatic_merge':False,'external_effects':False}
 
 
+def _check_passage_labels(reports):
+    """A missed span alone cannot tell us whether abstention was required."""
+    labels={}
+    for report in reports:
+        rows=report['per_case']
+        if report['split_sha256']!=w.canonical_hash(sorted(row['id'] for row in rows)):
+            raise ValueError('invalid_passage_evidence')
+        for row in rows:
+            abstained=row.get('abstained')
+            if type(abstained) is not bool or row['score'] not in (0,1):
+                raise ValueError('invalid_passage_evidence')
+            if abstained or row['score']:
+                expected_abstention=abstained and row['score']==1
+                if labels.setdefault(row['id'],expected_abstention)!=expected_abstention:
+                    raise ValueError('invalid_passage_evidence')
+
+
+def _citation_changes(baseline,candidate,regressions):
+    """Check the SciFact passage producer's flags against the frozen case identities."""
+    measures=('exact_offsets','exact_labelled_sentence','complete_single_sentence_rationale')
+
+    def citations(report):
+        if 'beir_sha256' in report or 'original_sha256' in report:
+            sources=[report.get('beir_sha256'),report.get('original_sha256')]
+            if (any(not isinstance(h,str) or not re.fullmatch('[0-9a-f]{64}',h) for h in sources)
+                    or w.canonical_hash(sources)!=report['dataset_sha256']):
+                raise ValueError('invalid_citation_cohort')
+        rows={row['id']:row for row in report['per_case']}
+        pairs=report.get('citation_pairs')
+        if (type(pairs) is not int or pairs<len(rows) or
+                report['split_sha256']!=w.canonical_hash(list(rows))):
+            raise ValueError('invalid_citation_cohort')
+        for row in rows.values():
+            if (any(type(row.get(k)) is not bool for k in (*measures,'rationale_available'))
+                    or row['score']!=int(row['exact_offsets'] and row['exact_labelled_sentence'])
+                    or (row['complete_single_sentence_rationale'] and
+                        not (row['exact_labelled_sentence'] and row['rationale_available']))):
+                raise ValueError('invalid_citation_evidence')
+        return rows
+
+    a,b=citations(baseline),citations(candidate)
+    if (baseline['citation_pairs']!=candidate['citation_pairs'] or
+            any(a[k]['rationale_available']!=b[k]['rationale_available'] for k in a)):
+        raise ValueError('benchmark_cohort_changed')
+    regressions.update(k for k in a if any(a[k][m] and not b[k][m] for m in measures))
+    return {m:sum(b[k][m]-a[k][m] for k in a) for m in measures}
+
+
 def guard(baseline,candidate,max_case_regressions=0,max_latency_ratio=2.0):
     """Conservative per-case regression guard. Never installs or promotes a model."""
     if type(max_case_regressions) is not int or not 0<=max_case_regressions<=1000 or not w.valid_metric(max_latency_ratio) or max_latency_ratio<1:
@@ -219,15 +267,20 @@ def guard(baseline,candidate,max_case_regressions=0,max_latency_ratio=2.0):
         if baseline[key]!=candidate[key]:raise ValueError('benchmark_cohort_changed')
     if a.keys()!=b.keys():raise ValueError('benchmark_cases_changed')
     if any((a[k][2] is None)!=(b[k][2] is None) for k in a):raise ValueError('benchmark_metric_changed')
+    if baseline['task']=='extractive_span_or_abstain':_check_passage_labels((baseline,candidate))
     change=statistics.mean(b[k][0]-a[k][0] for k in a)
-    regressed=sum(b[k][0]<a[k][0] or (a[k][2] is not None and b[k][2]<a[k][2]) for k in a)
+    losses={k for k in a if b[k][0]<a[k][0] or (a[k][2] is not None and b[k][2]<a[k][2])}
+    citations=_citation_changes(baseline,candidate,losses) if baseline['task']=='scifact_cited_sentence' else {}
+    regressed=len(losses)
     recalls=[b[k][2]-a[k][2] for k in a if a[k][2] is not None]
     recall_change=statistics.mean(recalls) if recalls else None
     reasons=[]
-    if change<0 or (recall_change is not None and recall_change<0) or regressed>max_case_regressions:
+    if (change<0 or (recall_change is not None and recall_change<0)
+            or any(delta<0 for delta in citations.values()) or regressed>max_case_regressions):
         reasons.append('quality_regression')
     if latency>max_latency_ratio*base_latency:reasons.append('latency_budget_exceeded')
-    return {'baseline_sha256':w.canonical_hash(baseline),'candidate_sha256':w.canonical_hash(candidate),'mean_change':change,'recall_change':recall_change,
+    return {**({'citation_changes':citations} if citations else {}),
+            'baseline_sha256':w.canonical_hash(baseline),'candidate_sha256':w.canonical_hash(candidate),'mean_change':change,'recall_change':recall_change,
             'regressed_cases':regressed,'median_latency_seconds':latency,'baseline_median_latency_seconds':base_latency,'reasons':reasons,
             'decision':'hold' if reasons else 'eligible_for_human_review','automatic_promotion':False,
             'remediation':'review_failed_cases_and_restore_last_qualified_pin; no automated replacement' if reasons else 'compare resource cost and review before promotion'}
@@ -242,6 +295,7 @@ def evaluation_history(reports,max_case_regressions=0,max_latency_ratio=2.0):
         predecessor=guard(reports[i-1],r,max_case_regressions,max_latency_ratio)
         entries.append({'sequence':i,'provider':r['provider'],'baseline':baseline,'predecessor':predecessor,
                         'decision':'hold' if 'hold' in (baseline['decision'],predecessor['decision']) else 'eligible_for_human_review'})
+    if reports[0]['task']=='extractive_span_or_abstain':_check_passage_labels(reports)
     return {'basis':'explicit_operator_order_same_frozen_cohort','entries':entries,'automatic_promotion':False,'automatic_remediation':False}
 
 
