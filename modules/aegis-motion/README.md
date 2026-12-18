@@ -457,3 +457,33 @@ proposal and candidate IDs. The reviewer must still supply a case, task,
 label and reason to accept. A reviewer may choose a different label.
 No application names, window titles or keystrokes are added to capture.
 No task completion, personal performance or model accuracy follows.
+
+### Evaluate task label suggestions
+
+Start with `propose-tasks` **without an activity map**. Have a reviewer
+decide every candidate using [the task review format](#propose-and-review-task-candidates)
+before seeing the proposed labels. Freeze that review and a separately
+reviewed activity map, keeping both outside the repository. Record the
+SHA-256 of each file before scoring.
+
+```sh
+python motion.py evaluate-task-labels study --data-root /private/aegis-data \
+  --actor local-user --expect-revision CURRENT_SHA256 --max-gap-seconds 0 \
+  --reference /private/review.json --reference-sha256 REVIEW_SHA256 \
+  --task-map /private/map.json --task-map-sha256 MAP_SHA256
+```
+
+Use the same actor, revision and gap limit as the original proposal.
+The command rejects stale, partial or map-assisted reviews and requires
+different reviewer identifiers. It cannot verify identity, independence or
+when the review occurred. Repeat for each separately authorised actor and
+session. Do not pool sessions as independent people without that evidence.
+
+For accepted tasks, `matched` counts exact label agreement, `mismatched`
+counts a different suggestion and `abstained` counts no suggestion. Their
+sum equals `accepted`. Rejections have no reference label. Check
+`suggestions_on_rejected` against `rejected` separately. A session with zero
+accepted tasks supplies no label accuracy estimate. The output contains
+counts and fingerprints, omitting task text, reviewer names and source IDs.
+It measures labelling of the proposed episodes only. It cannot detect
+missed episodes or establish completion or productivity.

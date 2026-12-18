@@ -475,3 +475,26 @@ zero, false, XML-sensitive Unicode and fractional UTC. It compared XES via
 XES.GZ and OCEL JSON via XML and SQLite. The existing mixed codec, invalid
 link, null and Petri-net checks also passed. Scope is the selected fixture
 and executable. Other consumers and general standards compliance remain open.
+
+## Task label evaluation on 18 December 2026
+
+The previous CLI could collect a full unlabelled review and separately
+suggest labels. It had no way to compare the two. Two new reference tests
+first reproduced the missing operation. The first draft of the fixture
+was out of order and the recorder refused it. The corrected chronological
+fixture exercised the new command on a selected actor.
+
+All 46 Motion tests passed under Python 3.15.3, including ten task review
+tests. The fictional CLI run counted one match, one wrong label and one
+abstention among three accepted episodes. A fourth episode was rejected
+despite receiving a suggestion. A separate all-rejected case reported zero
+accepted tasks. The checks covered changed reference and map bytes, actor,
+gap and revision mismatches, repeated or missing decisions, a map-assisted
+review and a reused reviewer identifier. Session health stayed unchanged.
+
+Two reviewers checked the implementation and its limits. This evaluation
+cannot verify reviewer independence, tasks missed by episode detection
+or accuracy across people. Those require separate labelled observations
+and permission to use them. No recording or provider was started. Revert
+the evaluation change to remove this command. Existing proposal and review
+files retain their original format.
