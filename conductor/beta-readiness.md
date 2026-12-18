@@ -4,8 +4,8 @@ Owner authorization: incorporate the beta-delivery recommendations and implement
 
 Use the [current qualification record](#qualification-and-release-gates) for
 decisions. The initial requirement table and lane assignments below retain
-their historical snapshot. The [local implementation](./tracks/functional_followup_20261218/verification.md)
-extends B04 to B06, B09 and B12. Its source is outside the signed baseline.
+their historical snapshot. The [received implementation](./tracks/functional_followup_20261218/verification.md)
+extends B04 to B06, B09 and B12. The signed rehearsal at `d858f23` includes these changes.
 The [15 December integration record](./archive/workbench_integration_20261215/index.md)
 preserves the earlier receiving history.
 
@@ -73,9 +73,11 @@ The new test exercises real CLI paths using fictional inputs and temporary user-
 
 ### Current position on 18 December 2026
 
-The [received revision](./verification.md#receiving-baseline-on-18-december-2026) supersedes earlier integration and hosted readiness notes below. Private rehearsal of `v0.1.0-beta.1` succeeded on that revision only. Publication, tags, drafts and Pages remain on hold.
+The [received revision](./verification.md#functional-follow-up-on-18-december-2026) supersedes earlier integration and hosted readiness notes below. The private `v0.1.0-beta.1` inventory was rebuilt and signed at `d858f23`. Publication, tags, drafts and Pages remain on hold.
 
 - [x] Verify hosted builds across five targets, signed seven-file inventory and offline guest runtime at `82e9a69`.
+- [x] Verify both source packages, all five hosted targets and the signed inventory at `d858f23`.
+- [ ] Verify the new Windows package in the offline guest. Preserve the earlier result separately.
 - [x] Resolve Scorecard #32. Preserve visible #1 and #13 under the owner's beta-only solo-maintainer decision.
 - [ ] Continue [OpenSSF project 18261](https://www.bestpractices.dev/en/projects/18261) with verified criteria only. [Git transaction #24](https://github.com/edithatogo/repository-standards/issues/24) remains open. Keep that writer and its compensation disabled.
 - [ ] Complete G2, G3, J08 and final owner privacy and redistribution decisions. Verify Intel macOS offline before advertising it. Keep signing recovery dependent on the approved login Keychain.

@@ -2,7 +2,7 @@
 
 On 18 December, [PR #152](https://github.com/edithatogo/aegisworkbench/pull/152) had merged at `c77546d`, including the synthetic host isolation fix. The [received synthetic run](https://github.com/edithatogo/aegisworkbench/actions/runs/50070628813) passed. It did not perform the replacement ordered Windows comparison or supply its paired evaluation artifacts. The [one-off workflow](https://github.com/edithatogo/aegisworkbench/actions/runs/49555040966) had already completed that operation against `27e659f`. [Receiving evidence](review.md#paired-windows-receipt-on-18-december-2026) supersedes the delivery hold. Preserve both failed attempts and the separate G2 decision.
 
-- [~] T1 Preserve attended recording and raw-result evidence. *(AC1)*
+- [x] T1 Preserve attended recording and raw-result evidence. *(AC1)*
   - **Files**: Archive `portable/dictation_web/`, its dictation JavaScript tests;
     `scripts/dictation_browser_acceptance.cjs`; affected qualification-contract
     tests; `docs/DICTATION.md`; this track's records.
@@ -14,7 +14,7 @@ On 18 December, [PR #152](https://github.com/edithatogo/aegisworkbench/pull/152)
   - **Done when**: evidence downloads, empty results, reset and review boundaries
     pass without introducing a persistence service or changing transcript text.
   - **Do not**: automatically save audio or treat a raw export as reviewed.
-- [~] T2 Diagnose and bound the Windows performance issue. *(AC2)*
+- [x] T2 Diagnose and bound the Windows performance issue. *(AC2)*
   - **Files**: Archive `portable/provision_transcribe.py`, `local_assets.py` and
     focused tests; `scripts/dictation_bundle.py`, `scripts/qualify_dictation.py`
     and their focused tests; `scripts/compare_dictation_cpu.py` and its tests;

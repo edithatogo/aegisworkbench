@@ -2,9 +2,9 @@
 
 ## Reconciliation on 18 December 2026
 
-Use the [current track](./tracks/functional_followup_20261218/index.md) for implementation and the [beta ledger](./beta-readiness.md#qualification-and-release-gates) for release decisions. Earlier dated checklists describe their original revisions. The [receiving record](./verification.md#receiving-baseline-on-18-december-2026) supersedes older pending integration, CI, offline caller and guest entries for the exact received tree.
+Use the [current track](./tracks/functional_followup_20261218/index.md) for implementation and the [beta ledger](./beta-readiness.md#qualification-and-release-gates) for release decisions. Earlier dated checklists describe their original revisions. The [receiving record](./verification.md#functional-follow-up-on-18-december-2026) supersedes older pending integration, CI, offline caller and guest entries for the exact received tree.
 
-The [local follow-up](./tracks/functional_followup_20261218/verification.md) implements reviewed saved views, passage evaluation, typed event exchange and optional activity-code suggestions. Integration and fresh qualification remain open. Native device and provider checks, broader independent model and task labels, real costing and simulation, and destination-specific live recovery still need separate evidence. Keep external integrations and automatic improvement disabled where unqualified.
+The [received follow-up](./tracks/functional_followup_20261218/verification.md) implements reviewed saved views, passage evaluation, typed event exchange and optional activity-code suggestions. Hosted and private inventory checks passed at `d858f23`. The [paired dictation verifier](./tracks/dictation_acceptance_preparation_20261215/review.md#offline-source-comparison) remains local. Native device and provider checks, broader independent model and task labels, real costing and simulation, and destination-specific live recovery still need separate evidence. Keep external integrations and automatic improvement disabled where unqualified.
 
 ## Documentation dictation — 15 December 2026
 
@@ -319,6 +319,8 @@ relocation results at `29fc1c1`. The candidate uses Python 3.15.3.
 The earlier hosted and guest receipts apply only to their recorded builds.
 
 - [x] Verify the five hosted targets and Windows guest at `82e9a69`.
+- [x] Check the five hosted targets and signed inventory at `d858f23`.
+- [ ] Repeat offline Windows guest qualification on the new package.
 - [ ] Complete [remaining platform qualification](./beta-readiness.md#qualification-and-release-gates)
   on actual managed devices. Repeat changed builds on their receiving revision.
 - [ ] Complete release rights, privacy, security, final independent review,

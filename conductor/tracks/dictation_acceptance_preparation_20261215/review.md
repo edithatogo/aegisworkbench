@@ -352,3 +352,26 @@ agreement between the reported text comparison and both text hashes.
 The reviewed verifier accepted the original workflow ZIP and all 17
 focused bundle tests passed. This readback used no packaged executable.
 The local change still needs separate integration and hosted checks.
+
+## Offline source comparison
+
+On 18 December [the synthetic workflow](https://github.com/edithatogo/aegisworkbench/actions/runs/50271124322)
+passed eleven browser checks per platform at `d858f23`. All five local
+dictation UI tests passed. These results support T1. The bounded ordered
+comparison above completes T2 for its historical builds only.
+
+Two reviewers identified Git reads that could use local replacement objects
+while the export used the original revision. A disposable Git repository
+reproduced the mismatch. The verifier now disables replacement objects and
+lazy fetches for both the archive and all revision reads. At `0e4004f`,
+56 dictation tests and six release tests passed. With networking disabled,
+`verify-candidate --check-source` matched all 984 Workbench and 12 Dictate
+application files from the retained pair to the Windows export of `27e659f`.
+No packaged program ran. The ordered comparison was not repeated.
+
+For T4 use the [session record](../dictation_deployment_acceptance_20261215/preparation.json)
+and the [receiving procedure](../../../docs/DICTATION_DISTRIBUTION.md#prepare-a-paired-windows-evaluation-candidate).
+Freeze the intended package and configuration with the approved criteria
+before collecting authorised evidence. Keep the original workbook blank.
+Integration and hosted checks for the verifier remain open. The separate
+[G2 requirements](../dictation_deployment_acceptance_20261215/plan.md) still apply.
