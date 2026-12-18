@@ -168,7 +168,7 @@ in reverse order if necessary. Preserve original reports and holds.
 After [PR #161](https://github.com/edithatogo/aegisworkbench/pull/161)
 the baseline is `284fbba`. The [earlier comparison](#local-passage-comparisons)
 is included there. The optional [query coverage setting](../../../docs/CONTINUOUS_IMPROVEMENT.md#test-abstention-with-squad-20)
-at `33a0ecd` remains local. It can withhold a summary when the best
+at `33a0ecd` reached main through [PR #162](https://github.com/edithatogo/aegisworkbench/pull/162). It can withhold a summary when the best
 passage contains too few distinct query words. Retrieved evidence keeps
 its revision and offsets. The default still requires a literal match.
 
@@ -198,5 +198,5 @@ Two reviewers checked the proposed changes. Tests cover empty selections,
 invalid thresholds, contradictory labels and losses hidden by an overall
 score. With networking disabled, the CLI kept the same revision and
 quote when it withheld a fictional summary and included the summary at
-the exact threshold. To undo the trial, revert the local implementation
-and retain the comparison record.
+the exact threshold. To undo the trial, revert the implementation with the
+matching workflow pin and preserve the comparison record.

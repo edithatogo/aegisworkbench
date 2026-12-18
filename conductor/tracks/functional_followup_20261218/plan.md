@@ -6,6 +6,7 @@
 - [x] T3 Extend typed event exchange with positive and negative roundtrips. (AC3)
 - [x] T3a Suggest task labels from separately reviewed activity codes while preserving explicit decisions and abstention. (AC3)
 - [x] T3b Compare optional passage filters with frozen answerable and unanswerable cases. [Keep the default](verification.md#local-abstention-trial) after a loss of covered spans. Calibration remains open. (AC2)
+- [x] T3c Compare suggestions against complete unlabelled reviews in fictional sessions. [Motion evidence](../../../modules/aegis-motion/conductor/verification.md#task-label-evaluation-on-18-december-2026) leaves independent multi-person validation open. (AC3)
 - [x] T4 Review and verify module suites, the cross-module journey and residual limits. (AC4)
 
 Undo each bounded change with a reviewed revert and repeat the affected checks. Reverting source does not undo any recorded effect.

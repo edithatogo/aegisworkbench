@@ -1,5 +1,46 @@
 # Local verification record
 
+## Abstention controls received on 18 December 2026
+
+[Policy #573](https://github.com/edithatogo/repository-standards/pull/573)
+merged at `49d8a47ce68ba703d32e8e31fb812985a84432d2` after all three
+required checks passed. [Hosted policy tests](https://github.com/edithatogo/repository-standards/actions/runs/50302792242)
+passed all 270 modules. On macOS, the Conductor module exceeded the
+parallel runner's 180-second limit, including in isolation. All 114
+cases passed directly in 211 seconds. The documented local test command
+then ran 3,426 tests with 61 skips and no failures. The deadline stayed
+unchanged. All ten policy workflows on main passed.
+
+[Workbench #162](https://github.com/edithatogo/aegisworkbench/pull/162)
+merged at `8db88016aa9b0c007a892d5b3d6746ae790a7744` after all fourteen
+required checks passed. Both merged trees matched the reviewed versions.
+The local suite ran 232 tests with three platform skips. The
+[security check](https://github.com/edithatogo/aegisworkbench/actions/runs/50308018167)
+passed. Local verification matched 21 flows across 136 files. Both
+[abstention comparisons](./tracks/functional_followup_20261218/verification.md#local-abstention-trial)
+reproduced their counts on main. The optional 0.30 setting lost 625
+covered answers on reserved articles and remains off by default.
+
+Qualification finished on 19 December in Brisbane. All fourteen push
+workflows, eight qualification runs and the last
+reconciliation passed. The private signature and five runtime receipts
+matched the selected packages. The inventory covered both sources and
+[all five portable cores](https://github.com/edithatogo/aegisworkbench/actions/runs/50308070340).
+Offline tests passed on macOS ARM64, Linux ARM64 and Linux x86-64 under
+Rosetta. Hosted standard-user tests passed. The Windows guest, Intel Mac
+offline test, physical microphone, managed-device policy, accessibility
+and owner privacy and redistribution decisions remain open. No release
+was published.
+
+### Local Motion evaluation
+
+The [task label comparison](../modules/aegis-motion/README.md#evaluate-task-label-suggestions)
+at `842ece1` is outside that inventory. In an offline CLI check with
+two fictional actors, swapping either actor's review failed. Both correct
+reviews scored the expected suggestions and session health was unchanged.
+See the [module tests and limits](../modules/aegis-motion/conductor/verification.md#task-label-evaluation-on-18-december-2026).
+A new source binding is required before integration.
+
 ## Passage evaluation received on 18 December 2026
 
 [Policy #571](https://github.com/edithatogo/repository-standards/pull/571)
