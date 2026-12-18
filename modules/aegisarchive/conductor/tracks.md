@@ -209,8 +209,8 @@
 
 ---
 
-- [~] **Track: Workflow and dependency reconciliation**
-  *Status: In progress*
+- [x] **Track: Workflow and dependency reconciliation**
+  *Status: Completed on 18 December 2026*
   *Link: [./tracks/workflow_reconciliation_20261127/index.md](./tracks/workflow_reconciliation_20261127/index.md)*
 
 - [~] **Track: Consolidation and GUI to CLI receiving contract**
