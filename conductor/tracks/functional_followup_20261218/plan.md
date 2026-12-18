@@ -1,0 +1,9 @@
+# Functional follow-up plan
+
+- [x] T0 Reconcile received changes and the signed rehearsal with Conductor. See the [baseline](../../verification.md#receiving-baseline-on-18-december-2026).
+- [~] T1 Connect Knowledge file proposals to reviewed, reversible local saved views in Forge. Exercise stale and ambiguous outcomes on fictional data. (AC1)
+- [ ] T2 Improve passage selection and test evidence and abstention against frozen inputs. (AC2)
+- [ ] T3 Extend typed event exchange with positive and negative roundtrips. (AC3)
+- [ ] T4 Review and verify module suites, the cross-module journey and residual limits. (AC4)
+
+Undo each bounded change with a reviewed revert and repeat the affected checks. Reverting source does not undo any recorded effect.

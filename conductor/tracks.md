@@ -7,6 +7,10 @@ See the [archive](./archive/) for completed
 tracks and the [beta ledger](./beta-readiness.md#qualification-and-release-gates)
 for outstanding release checks.
 
+- [~] **Track: Functional follow-up**
+  *Link: [Implementation and acceptance](./tracks/functional_followup_20261218/index.md)*
+  *Status: In progress. See the [receiving record](./verification.md#receiving-baseline-on-18-december-2026) for the frozen baseline.*
+
 - [x] **Track: Non-agentic documentation dictation**
   *Link: [Archive-owned integration track](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/index.md)*
   *Status: Completed — engineering archived in place. Actual hosted standard-user, three-platform and source-bound receiving evidence is recorded in the Archive track; the archival follow-up linked from PR 148 records its own receiving checks. G2 remains unchanged and open in the linked deployment-acceptance track.*
@@ -17,4 +21,4 @@ for outstanding release checks.
 
 - [~] **Track: Dictation acceptance preparation**
   *Link: [Bounded evidence and candidate preparation](./tracks/dictation_acceptance_preparation_20261215/index.md)*
-  *Status: In progress — attended evidence downloads, Windows latency diagnosis and matching evaluation packages. Original G2 remains unchanged.*
+  *Status: PR #152 merged. Matching replacement evaluation artifacts, ordered Windows timing and the final handoff remain open. G2 is unchanged.*

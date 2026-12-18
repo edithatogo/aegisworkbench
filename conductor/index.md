@@ -1,5 +1,7 @@
 # Aegis Workbench Conductor
 
+[Current work](./tracks/functional_followup_20261218/index.md) · [Receiving evidence](./verification.md#receiving-baseline-on-18-december-2026)
+
 This is the project context for the repository root. It covers Workbench
 integration, shared workflows and acceptance across the four modules.
 

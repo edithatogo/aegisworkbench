@@ -68,11 +68,21 @@ The new test exercises real CLI paths using fictional inputs and temporary user-
 
 ## Qualification and release gates
 
+### Current position on 18 December 2026
+
+The [received revision](./verification.md#receiving-baseline-on-18-december-2026) supersedes earlier integration and hosted readiness notes below. Private rehearsal of `v0.1.0-beta.1` succeeded on that revision only. Publication, tags, drafts and Pages remain on hold.
+
+- [x] Verify hosted builds across five targets, signed seven-file inventory and offline guest runtime at `82e9a69`.
+- [x] Resolve Scorecard #32. Preserve visible #1 and #13 under the owner's beta-only solo-maintainer decision.
+- [ ] Continue [OpenSSF project 18261](https://www.bestpractices.dev/en/projects/18261) with verified criteria only. [Git transaction #24](https://github.com/edithatogo/repository-standards/issues/24) remains open. Keep that writer and its compensation disabled.
+- [ ] Complete G2, G3, J08 and final owner privacy and redistribution decisions. Verify Intel macOS offline before advertising it. Keep signing recovery dependent on the approved login Keychain.
+- [ ] Repeat source review, hosted checks, package verification and signing for a changed candidate. Obtain separate authority before any publication.
+
 ### Accessibility statement update, 15 December 2026
 
 The [statement review](./archive/accessibility_statement_20261129/review.md)
 records GitHub discoverability and the original verification exception.
-Local reporting changes still need receiving-branch verification. B03, B08
+The reporting changes reached main. Full assistive-technology checks remain outstanding. B03, B08
 and J08 remain open for the product. Check complete workflows with keyboard
 and assistive technology on supported environments. Record barriers,
 alternatives, revisions and results before making a conformance claim.
@@ -85,11 +95,8 @@ identify the tested packages. At `29fc1c1`, all five portable archives
 reproduced. Linux and macOS ARM64 ran the synthetic core. The earlier
 Windows guest and hosted results used different source and Python versions.
 
-- [ ] Run the three hosted operating systems on the proposed revision after
-  explicit public push approval. Compare the source, archive and manifest
-  hashes against each receipt. Check every supported architecture.
-- [ ] Run the current Windows AMD64 candidate in the approved guest and
-  qualify the intended managed standard-user device separately. Record
+- [x] Verify the three hosted operating systems and Windows guest on the received revision above.
+- [ ] Qualify the intended managed standard-user device separately. Record
   actual offline and local policy behaviour on each advertised target.
 - [ ] Complete component and redistribution review, including the embedded
   Windows runtime, and the privacy and inherited security reviews. Confirm

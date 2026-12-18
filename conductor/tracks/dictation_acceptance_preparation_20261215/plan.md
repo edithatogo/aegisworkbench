@@ -1,5 +1,7 @@
 # Dictation acceptance preparation plan
 
+On 18 December, [PR #152](https://github.com/edithatogo/aegisworkbench/pull/152) had merged at `c77546d`, including the synthetic host isolation fix. The [received synthetic run](https://github.com/edithatogo/aegisworkbench/actions/runs/50070628813) passed. It did not perform the replacement ordered Windows comparison or supply its paired evaluation artifacts. Preserve the earlier failed attempts and the separate G2 decision.
+
 - [~] T1 Preserve attended recording and raw-result evidence. *(AC1)*
   - **Files**: Archive `portable/dictation_web/`, its dictation JavaScript tests;
     `scripts/dictation_browser_acceptance.cjs`; affected qualification-contract

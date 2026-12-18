@@ -1,5 +1,11 @@
 # Modular workbench delivery
 
+## Reconciliation on 18 December 2026
+
+Use the [current track](./tracks/functional_followup_20261218/index.md) for implementation and the [beta ledger](./beta-readiness.md#qualification-and-release-gates) for release decisions. Earlier dated checklists describe their original revisions. The [receiving record](./verification.md#receiving-baseline-on-18-december-2026) supersedes older pending integration, CI, offline caller and guest entries for the exact received tree.
+
+Open work includes reviewed local organisation, evidence selection and evaluation, and typed event exchange. Native device and provider checks, broader independent model and task labels, real costing and simulation, and destination-specific live recovery still need separate evidence. Keep external integrations and automatic improvement disabled where unqualified.
+
 ## Documentation dictation — 15 December 2026
 
 The owner selected `transcribe.cpp` and authorised the prior reuse-first
@@ -255,8 +261,8 @@ The original Motion continuation reached main through PR #146. The
 recording and late observations, review of temporal candidates, Petri-net
 alignment, XES and OCEL exchange, explicit costing and the Kairos handoff.
 The locked Rust4PM 0.7.1 bridge now passes the selected XML and SQLite
-roundtrips on macOS. The chrono warning and separate statistics provider
-review remain open.
+roundtrips on macOS. PR #155 resolved the chrono warning. The separate statistics provider
+review remains open.
 
 The public boundary baseline matched 26 of 46 eligible changes from 116
 proposals. Retain human review. [Motion's acceptance map](../modules/aegis-motion/conductor/tracks.md)
@@ -301,8 +307,8 @@ and [verification record](./verification.md) distinguish those hosted checks
 from the subsequent local Archive recovery fix.
 
 Release and native G3 acceptance remain separate. The optional Rust4PM
-alignment bridge uses the locked 0.7.1 crate. Its maintenance warning
-and the older statistics provider's security review remain open.
+alignment bridge uses the locked 0.7.1 crate. PR #155 resolved its maintenance warning.
+The older statistics provider's security review remains open.
 
 ## Distribution and release — 15 December 2026
 
@@ -312,9 +318,9 @@ records two builds per target, the checked metadata and the available
 relocation results at `29fc1c1`. The candidate uses Python 3.15.3.
 The earlier hosted and guest receipts apply only to their recorded builds.
 
-- [ ] Complete [platform qualification](./beta-readiness.md#qualification-and-release-gates)
-  for the proposed revision, including Windows and any additional supported
-  architectures. Retain the managed-device decision separately.
+- [x] Verify the five hosted targets and Windows guest at `82e9a69`.
+- [ ] Complete [remaining platform qualification](./beta-readiness.md#qualification-and-release-gates)
+  on actual managed devices. Repeat changed builds on their receiving revision.
 - [ ] Complete release rights, privacy, security, final independent review,
   genuine screenshots, documentation and [accessibility](./beta-readiness.md#qualification-and-release-gates)
   acceptance. Keep publication and Pages on hold pending explicit approval.
