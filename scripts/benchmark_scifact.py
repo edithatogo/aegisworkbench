@@ -70,8 +70,8 @@ def quote_score(record,query,original,rationales):
     quote=normal(passage['quote'])
     sentences=[normal(original['abstract'][i]) for r in rationales for i in r['sentences']]
     return {'exact_offsets':record[passage['field']][passage['start']:passage['end']]==passage['quote'] and hashlib.sha256(passage['quote'].encode()).hexdigest()==passage['quote_sha256'],
-            'exact_labelled_sentence':quote in sentences,
-            'complete_single_sentence_rationale':any(len(r['sentences'])==1 and quote==normal(original['abstract'][r['sentences'][0]]) for r in rationales),
+            'exact_labelled_sentence':passage['field']=='text' and quote in sentences,
+            'complete_single_sentence_rationale':passage['field']=='text' and any(len(r['sentences'])==1 and quote==normal(original['abstract'][r['sentences'][0]]) for r in rationales),
             'rationale_available':available}
 
 

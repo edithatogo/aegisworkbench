@@ -12,6 +12,14 @@ b=importlib.util.module_from_spec(spec);spec.loader.exec_module(b)
 
 
 class SciFactBenchmark(unittest.TestCase):
+    def test_title_cannot_receive_credit_for_an_unavailable_abstract_sentence(self):
+        result=b.quote_score({'title':'Water evidence.','text':'Other.'},'water',
+                             {'abstract':['Water evidence.']},[{'sentences':[0],'label':'SUPPORT'}])
+        self.assertTrue(result['exact_offsets'])
+        self.assertFalse(result['rationale_available'])
+        self.assertFalse(result['exact_labelled_sentence'])
+        self.assertFalse(result['complete_single_sentence_rationale'])
+
     def test_only_annotated_claim_document_pairs_are_scored(self):
         docs={'a':{'title':'Topic','text':'Water evidence.'},'b':{'title':'Topic','text':'Water none.'}}
         originals={key:{'title':d['title'],'abstract':[d['text']]} for key,d in docs.items()}
