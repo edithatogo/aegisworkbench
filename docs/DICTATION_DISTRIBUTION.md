@@ -243,8 +243,19 @@ with room for both archives and their expanded contents.
 ```
 
 The verifier checks both package inventories, the shared speech manifest,
-the recorded qualification statuses, selected checks and the source binding. It runs no packaged program.
-An inventory check gives no publisher signature or deployment approval.
+the recorded qualification statuses, selected checks and the source binding.
+It runs no packaged program.
+
+Add `--check-source` in a checkout with the complete application revision
+available locally. This also compares both application inventories with a
+Windows-format Git export, including the module revisions. Git must support
+`--no-lazy-fetch` and `--no-replace-objects` for all reads. A missing object
+fails the check without fetching it. The two generated
+Workbench manifest and metadata files are checked by the package verifier.
+The receipt lists the number of verified Git files for each application.
+Without this option the check needs no Git history and reports inventory
+verification only. Neither mode establishes a publisher signature or
+deployment approval.
 G2 remains open. The one-off replacement operation is complete. The
 following dispatch instructions are for a separately authorised future
 evaluation.

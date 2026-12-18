@@ -7,6 +7,7 @@ import io
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -370,6 +371,78 @@ class CandidateReceipt(unittest.TestCase):
         for verifier in (dictate, core):
             verifier.assert_called_once()
             self.assertFalse(verifier.call_args.args[0].exists())
+
+    def test_source_comparison_is_opt_in_and_cannot_close_g2(self):
+        counts = {'workbench': 22, 'dictate': len(builder.APP_FILES)}
+        with (patch.object(builder, 'verify_package', return_value={'target': 'windows-amd64'}),
+              patch.object(builder.portable, 'verify_package', return_value={'target': 'windows-amd64'}),
+              patch.object(builder, '_check_candidate_source', return_value=counts) as check):
+            result = builder.verify_candidate(*self.candidate(), check_source=True)
+        check.assert_called_once()
+        self.assertEqual(check.call_args.args[0], self.revision)
+        self.assertEqual(result['scope'], 'offline_inventory_and_source')
+        self.assertEqual(result['source_files_verified'], counts)
+        self.assertEqual(result['g2'], 'open')
+        self.assertFalse(result['release_qualified'])
+
+    def test_source_check_uses_original_objects_for_export_and_module_revisions(self):
+        release = builder.portable.load('test_original_source', ROOT / 'scripts/release_assets.py')
+
+        def git(*args):
+            return subprocess.check_output(['git', '-c', 'user.name=Fixture',
+                '-c', 'user.email=fixture@example.invalid', *args], cwd=self.root).decode().strip()
+
+        git('init', '-q', '--object-format=sha1')
+        (self.root / 'module').mkdir()
+        (self.root / 'module/app').write_bytes(b'original')
+        (self.root / 'suite.json').write_text('{"modules":{"archive":{"path":"module"}}}', encoding='utf-8')
+        git('add', 'module', 'suite.json')
+        git('commit', '-qm', 'Original fixture')
+        original, tree = git('rev-parse', 'HEAD'), git('rev-parse', 'HEAD:module')
+        (self.root / 'module/app').write_bytes(b'replacement')
+        git('commit', '-qam', 'Replacement fixture')
+        git('replace', original, 'HEAD')
+        self.assertNotEqual(git('rev-parse', original + ':module'), tree)
+
+        app = {'application/suite.json': {'sha256': builder.portable.digest(self.root / 'suite.json')}}
+        standalone = {'application/module/app': {'sha256': hashlib.sha256(b'original').hexdigest()}}
+        core = app | standalone | {'application/release-manifest.json': {}, 'application/release-metadata.json': {}}
+        with (patch.object(builder.portable, 'load', return_value=release),
+              patch.object(builder, 'APP_FILES', ('module/app',)), patch.object(release, 'ROOT', self.root),
+              patch.object(release, 'git', wraps=release.git) as reads):
+            result = builder._check_candidate_source(original,
+                {'files': core, 'revisions': {'workbench': original, 'archive': tree}}, {'files': standalone})
+        self.assertEqual(result, {'workbench': 2, 'dictate': 1})
+        for read in reads.call_args_list:
+            self.assertIn('--no-lazy-fetch', read.args)
+            self.assertIn('--no-replace-objects', read.args)
+
+    def test_source_check_requires_both_exact_application_trees(self):
+        release = builder.portable.load('test_receipt_source', ROOT / 'scripts/release_assets.py')
+        revisions = {'workbench': self.revision, 'archive': 'd' * 40}
+        files = {name: (0o644, '1' * 64) for name in (*builder.APP_FILES, 'workbench.py')}
+        app = {'application/' + name: {'sha256': digest} for name, (_, digest) in files.items()}
+        core = app | {'application/release-manifest.json': {}, 'application/release-metadata.json': {}}
+        dictate = {k: v for k, v in app.items() if k != 'application/workbench.py'}
+        with (patch.object(builder.portable, 'load', return_value=release),
+              patch.object(release, 'git', return_value=b'archive') as export,
+              patch.object(release, 'archive_files', return_value=files),
+              patch.object(release, 'revisions', return_value=revisions)):
+            def check(workbench=core, standalone=dictate, selected=revisions):
+                return builder._check_candidate_source(self.revision,
+                    {'revisions': selected, 'files': workbench}, {'files': standalone})
+
+            self.assertEqual(check(), {'workbench': len(files), 'dictate': len(builder.APP_FILES)})
+            self.assertIn('--no-lazy-fetch', export.call_args.args)
+            self.assertIn('core.autocrlf=true', export.call_args.args)
+            changed = {'application/dictate.py': {'sha256': '2' * 64}}
+            cases = [{'workbench': core | changed}, {'standalone': dictate | changed},
+                     {'workbench': core | {'application/extra.py': {}}},
+                     {'workbench': {k: v for k, v in core.items() if k != 'application/workbench.py'}},
+                     {'standalone': {}}, {'selected': revisions | {'archive': 'f' * 40}}]
+            for case in cases:
+                with self.subTest(field=list(case)), self.assertRaisesRegex(ValueError, 'candidate_source_mismatch'):
+                    check(**case)
 
     def test_external_identity_and_native_inventory_are_mandatory(self):
         path, digest, revision = self.candidate()

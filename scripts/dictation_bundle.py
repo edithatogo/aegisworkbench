@@ -8,11 +8,13 @@ Workbench, agent, MCP, retrieval or text-generation entry point.
 """
 import argparse
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import zipfile
@@ -227,7 +229,7 @@ def build_package(target, python_archive, licences, assets, expected_assets, des
     return result
 
 
-def verify_candidate(archive, expected, revision):
+def verify_candidate(archive, expected, revision, *, check_source=False):
     """Inspect a retained Windows pair offline, without invoking the packaged code."""
     if not re.fullmatch(r'[0-9a-f]{64}', expected) or not re.fullmatch(r'[0-9a-f]{40}', revision):
         raise ValueError('candidate_identity_required')
@@ -242,7 +244,26 @@ def verify_candidate(archive, expected, revision):
             raise ValueError('candidate_archive_digest_mismatch')
         root = Path(scratch) / 'delivery'
         portable.archive_packaging.extract(staged, root)
-        return _check_delivery(root, revision)
+        return _check_delivery(root, revision, check_source=check_source)
+
+
+def _check_candidate_source(revision, workbench, dictate):
+    """Compare already verified manifest hashes with the original Windows Git export."""
+    release = portable.load('dictation_source_comparison', ROOT / 'scripts/release_assets.py')
+    options = ('--no-lazy-fetch', '--no-replace-objects')
+    archive = release.git(*options, '-c', 'core.autocrlf=true', 'archive', revision)
+    exported = release.archive_files(io.BytesIO(archive), '')
+    if workbench['revisions'] != release.revisions(revision, git_options=options):
+        raise ValueError('candidate_source_mismatch')
+    # The two generated files are checked by the portable verifier, outside Git.
+    generated = {'release-metadata.json', 'release-manifest.json'}
+    for package, names, extra in ((workbench, set(exported), generated), (dictate, set(APP_FILES), set())):
+        app = {name.removeprefix('application/'): entry for name, entry in package['files'].items()
+               if name.startswith('application/')}
+        if (set(app) != names | extra or not names.issubset(exported)
+                or any(app[name]['sha256'] != exported[name][1] for name in names)):
+            raise ValueError('candidate_source_mismatch')
+    return {'workbench': len(exported), 'dictate': len(APP_FILES)}
 
 
 def _check_windows_results(standalone, paired, workbench):
@@ -297,7 +318,7 @@ def _check_comparison(comparison, revision, manifest, speech):
         raise ValueError('candidate_comparison_mismatch')
 
 
-def _check_delivery(root, revision):
+def _check_delivery(root, revision, *, check_source=False):
     def read(name):
         return portable.source_builder.workbench.evidence_json((root / name).read_bytes())
 
@@ -370,7 +391,8 @@ def _check_delivery(root, revision):
     if (licence.get('path') != notice or licence.get('pinned_archive_bytes_preserved') is not True
             or licence.get('microsoft_notice_present') is not True):
         raise ValueError('candidate_licence_mismatch')
-    if (read('dictate-manifest.json')['revisions'] != workbench['revisions']
+    dictate = read('dictate-manifest.json')
+    if (dictate['revisions'] != workbench['revisions']
             or workbench['revisions'].get('workbench') != revision):
         raise ValueError('candidate_revision_mismatch')
     for kind in ('dictate', 'workbench'):
@@ -386,9 +408,15 @@ def _check_delivery(root, revision):
         if (result['target'] != 'windows-amd64'
                 or (kind == 'dictate' and portable.digest(folder / SPEECH_MANIFEST) != speech)):
             raise ValueError('candidate_package_mismatch')
-    return {'ok': True, 'scope': 'offline_inventory_only', 'source_revision': revision,
-            'run_id': info['run_id'], 'run_attempt': info['run_attempt'], 'cpu_profile': profile,
-            'shared_speech_manifest_sha256': speech, 'release_qualified': False, 'g2': 'open'}
+    receipt = {
+        'ok': True, 'scope': 'offline_inventory_only', 'source_revision': revision,
+        'run_id': info['run_id'], 'run_attempt': info['run_attempt'], 'cpu_profile': profile,
+        'shared_speech_manifest_sha256': speech, 'release_qualified': False, 'g2': 'open',
+    }
+    if check_source:
+        receipt['source_files_verified'] = _check_candidate_source(revision, workbench, dictate)
+        receipt['scope'] = 'offline_inventory_and_source'
+    return receipt
 
 
 def main():
@@ -409,10 +437,16 @@ def main():
     candidate.add_argument('--archive', required=True)
     candidate.add_argument('--expect-archive', required=True, help='Independently recorded workflow artifact SHA-256')
     candidate.add_argument('--expect-revision', required=True, help='Full application revision')
+    candidate.add_argument('--check-source', action='store_true',
+                           help='Also compare the application files to a local Windows-format Git export')
     args = parser.parse_args()
     if args.command == 'verify-candidate':
         try:
-            print(json.dumps(verify_candidate(args.archive, args.expect_archive, args.expect_revision), indent=2))
+            result = verify_candidate(args.archive, args.expect_archive, args.expect_revision,
+                                      check_source=args.check_source)
+            print(json.dumps(result, indent=2))
+        except subprocess.SubprocessError:
+            parser.error('source comparison requires Git and the complete local application revision')
         except (KeyError, TypeError, AttributeError, ValueError, OSError, zipfile.BadZipFile) as error:
             parser.error('candidate verification failed (' + type(error).__name__ + ')')
         return

@@ -51,11 +51,11 @@ def git(*args):
     return subprocess.check_output(['git', *args], cwd=ROOT, timeout=120)
 
 
-def revisions(revision):
+def revisions(revision, *, git_options=()):
     require(re.fullmatch('[0-9a-f]{40}', revision), 'full commit required')
-    modules = json.loads(git('show', f'{revision}:suite.json'))['modules']
+    modules = json.loads(git(*git_options, 'show', f'{revision}:suite.json'))['modules']
     return {'workbench': revision, **{
-        key: git('rev-parse', revision + ':' + spec['path']).decode().strip()
+        key: git(*git_options, 'rev-parse', revision + ':' + spec['path']).decode().strip()
         for key, spec in modules.items()}}
 
 
