@@ -1,0 +1,98 @@
+# Local implementation and review, 18 December 2026
+
+The branch started at `82e9a69`. The [received baseline](../../verification.md#receiving-baseline-on-18-december-2026)
+and its private package signatures remain specific to that revision. The last
+runtime and test change in this increment is `69a257e`. This record covers
+local engineering only. No personal data, account operation or publication
+was needed.
+
+## File views and execution
+
+`89ecb41` added opaque proposal references and a separately reviewed
+Workbench file effect. Two read-only reviewers examined the combined work.
+The first found that replay after compensation could return an old success
+and that a mismatched data root could separate a file from its receipt.
+`1be8fa1` binds the selected ledger before any workflow step or reservation,
+carries it through compensation, and refuses a new plan for an already
+recorded identity.
+
+The [CLI sequence](../../../docs/WORKBENCH_GUIDE.md#save-a-reviewed-file-view)
+ran on three fictional files. It created no view during simulation, created
+one after explicit review, read the selected references, inspected the receipt
+and removed the unchanged view through a second approved plan. The three
+originals were byte-identical. Revision changes, withdrawal, changed destination,
+wrong ledger and duplicate outcomes have negative tests. This is a selected
+collection snapshot. No filesystem monitor or live filing rule is implied.
+
+## Extractive evidence
+
+`fa8863a` added source-window selection and frozen span or abstention checks.
+The second reviewer found a missing report provider and ambiguous labels for
+context in the console. `270526d` corrected both. Eight additional fictional
+cases passed. An isolated DOM check distinguished matches, linked context,
+semantic context and abstention after correcting the test double's append
+behavior. No new rendered browser or assistive-technology result is claimed.
+
+The [full citation command](../../../docs/CONTINUOUS_IMPROVEMENT.md#check-the-full-annotated-scifact-citation-set)
+used the pinned public BEIR and original SciFact archives. The 300 test
+queries had 339 positive citation pairs. The 209 with annotated sentences
+formed the scoring denominator. Unannotated citations were excluded. This is
+an evaluation of selection within supplied documents, with support and
+contradiction treated equally.
+
+| Selector | Verified offsets | Exact annotated sentences | Complete single-sentence rationales |
+| --- | ---: | ---: | ---: |
+| Received baseline | 209 | 94 | 90 |
+| First window selector | 209 | 92 | 88 |
+| Corrected window selector | 209 | 94 | 90 |
+
+Two titles displaced correct body sentences. In `a369cfc` the title became a
+fallback only. Review also established that title-only hits must never receive
+abstract credit. The negative test failed before the `69a257e` repair and
+passed afterwards. On the fixed public set no individual annotated pair
+regressed or improved relative to baseline. The 128 labelled pairs outside
+the earlier document sample had 60 exact matches with both selectors.
+The report SHA-256 is
+`28a48dc6cbed15b65ca2cb50b5bcc184aabcc996ad01321c0d6b7ecb45bed3da`.
+This set informed the correction. It is unsuitable as an untouched validation
+set for further tuning. No retrieval model was promoted and the earlier
+reranker hold remains.
+
+## Process evidence
+
+`262e170` covered [typed exchange](../../../modules/aegis-motion/conductor/verification.md#typed-events-on-18-december-2026).
+`f4d09d8` added optional reviewed activity-code suggestions. The default
+remains temporal only. Missing codes, source mismatches, gaps, focus and mixed
+signals abstain. Acceptance still requires a separate case, task, label and
+reason. Reviewed labels can disagree with suggestions. No completion is inferred.
+The second reviewer identified signed-zero equality in the append-only
+comparison and a permissive boolean oracle. `270526d` checks canonical bytes
+and rejects malformed XES booleans. The selected native bridge passed again.
+
+## Checks and remaining work
+
+On macOS ARM64 with repository Python 3.15.3, Knowledge passed 58 tests with
+the isolated calendar provider, Motion passed 43 and Forge passed 41. The
+Archive gate ran 405 Python tests with 15 skips, 19 station tests and 134
+JavaScript tests. Its identifier check passed. The temporary path for Knowledge
+had to be physical. Console tests correctly refused a dirty checkout and passed
+after commit. At `270526d` the integrated run passed 210 tests with three
+platform skips. The later benchmark changes passed 14 focused intelligence
+tests and six benchmark tests. The complete final run is retained separately
+against the resulting Git head.
+
+The previous offline policy record cannot cover the changed tree. Of 21
+reported flows, 18 retain their exact reviewed snippets, two Motion output
+calls now carry optional activity-map inputs and one new terminal summary
+prints only the private report digest and two counts. Both reviewers checked
+the affected output boundaries. The proposed policy record stays private
+until separately integrated. Existing protection, checks and alerts stay in
+force. No hosted result on this branch is claimed.
+
+Rollback uses reviewed reverts in reverse dependency order to the baseline,
+followed by fresh checks. Keep receipts and original records. A code revert
+does not compensate an effect. [Deployment acceptance](../dictation_deployment_acceptance_20261215/index.md),
+[paired dictation preparation](../dictation_acceptance_preparation_20261215/index.md),
+[Archive G3](../../../modules/aegisarchive/conductor/tracks/consolidation_cli_parity_20261129/index.md),
+independent task and answer labels, real optional providers and broader
+device, accessibility, privacy and redistribution acceptance remain open.

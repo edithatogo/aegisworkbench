@@ -1,5 +1,12 @@
 # Local verification record
 
+## Functional follow-up on 18 December 2026
+
+The [local verification record](./tracks/functional_followup_20261218/verification.md)
+covers the four functional changes, the public citation comparison, failed
+cases, review fixes and rollback. These changes are additional to the
+received and privately signed revision below.
+
 ## Receiving baseline on 18 December 2026
 
 [Main at 82e9a69](https://github.com/edithatogo/aegisworkbench/commit/82e9a69fb82b0ef13c47a9b876f2a2184ae39af2) contains the 54 original commits, the integration fixes (#149), gate and export repairs (#151 and #153), dictation preparation (#152), console fixes (#154 and #157), Motion dependency repair (#155), signed inventory verification (#156) and release instructions (#158). All 14 required checks passed. The hosted readback found 67 successful checks and six conditional skips. No Workbench PR was open at reconciliation.

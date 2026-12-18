@@ -4,7 +4,7 @@
 
 Use the [current track](./tracks/functional_followup_20261218/index.md) for implementation and the [beta ledger](./beta-readiness.md#qualification-and-release-gates) for release decisions. Earlier dated checklists describe their original revisions. The [receiving record](./verification.md#receiving-baseline-on-18-december-2026) supersedes older pending integration, CI, offline caller and guest entries for the exact received tree.
 
-Open work includes reviewed local organisation, evidence selection and evaluation, and typed event exchange. Native device and provider checks, broader independent model and task labels, real costing and simulation, and destination-specific live recovery still need separate evidence. Keep external integrations and automatic improvement disabled where unqualified.
+The [local follow-up](./tracks/functional_followup_20261218/verification.md) implements reviewed saved views, passage evaluation, typed event exchange and optional activity-code suggestions. Integration and fresh qualification remain open. Native device and provider checks, broader independent model and task labels, real costing and simulation, and destination-specific live recovery still need separate evidence. Keep external integrations and automatic improvement disabled where unqualified.
 
 ## Documentation dictation — 15 December 2026
 

@@ -2,15 +2,18 @@
 
 Owner authorization: incorporate the beta-delivery recommendations and implement the next available bounded work. This is a post-R11 companion to [the delivery plan](plan.md), not a replacement for historical verification or the R12 roadmap proposed in PR #124. Snapshot of the observed receiving main: `83e67f96c9c5c735455e21ba7a1645060f5411ec`. Update observed states only against actual evidence. No release or Pages activation is authorized by this ledger alone.
 
+Use the [current qualification record](#qualification-and-release-gates) for
+decisions. The initial requirement table and lane assignments below retain
+their historical snapshot. The [local implementation](./tracks/functional_followup_20261218/verification.md)
+extends B04 to B06, B09 and B12. Its source is outside the signed baseline.
 The [15 December integration record](./archive/workbench_integration_20261215/index.md)
-updates the receiving revision for the Integration lane. The entries below
-retain the earlier beta snapshot.
+preserves the earlier receiving history.
 
 ## Definition of the beta
 
 The product is one repository containing Archive, Knowledge, Motion and Forge, with a local evidence workspace and reviewed automation. Prefer an independently qualified small release to expanding the architecture. Keep the original Archive name and histories.
 
-| ID | MoSCoW | Requirement and boundary | Current evidenced stage | Responsible lane / next evidence |
+| ID | MoSCoW | Requirement and boundary | Originally evidenced stage | Responsible lane / next evidence |
 | --- | --- | --- | --- | --- |
 | B01 | Must | Four-module immutable checkout, separate explicit data root, integrity verification | Integrated | Integration: history-preserving #114, exact receiving checks; final distribution still separate |
 | B02 | Must | Scoped four-module console; action-level CLI/GUI parity for supported actions | Integrated baseline; expanded interface implemented on branch | Interface #124 then #127; preserve #129 attended portal and #126 calendar behavior; actual three-platform rendered browser and parity evidence |
@@ -111,7 +114,7 @@ Windows guest and hosted results used different source and Python versions.
 
 - Current main has 14 protected check identities under ruleset 22326769. Preserve them and the stricter owner-required independent exact-head review, resolved threads and project-specific acceptance. Review current base and receiving main after each merge.
 - At the observed main, [module acceptance](https://github.com/edithatogo/aegisworkbench/actions/runs/46352376775), [browser acceptance](https://github.com/edithatogo/aegisworkbench/actions/runs/46352376911), [native receiving](https://github.com/edithatogo/aegisworkbench/actions/runs/46352376818) and [Windows portable no-admin acceptance](https://github.com/edithatogo/aegisworkbench/actions/runs/46352376962) completed successfully. [Offline AI security](https://github.com/edithatogo/aegisworkbench/actions/runs/46352377282) was queued. These are scoped receipts for that head only.
-- Current failures on #122 native acquisition, #123 module acceptance, #127 browser readiness and #130 parser qualification remain owned; #130 depends on a qualified shared provider. #131 requires telemetry/privacy, maintenance and independent review disposition. Do not merge solely because protected contexts pass.
+- At this earlier snapshot, failures on #122 native acquisition, #123 module acceptance, #127 browser readiness and #130 parser qualification remain owned; #130 depends on a qualified shared provider. #131 requires telemetry/privacy, maintenance and independent review disposition. Do not merge solely because protected contexts pass.
 - The individual code-scanning alert inventory is not accessible through the current connector. Obtain authoritative dispositions; do not dismiss alerts, infer absence from workflow results or weaken controls. Preserve root accessibility statement and privacy/rights review.
 - Native three-platform final relocated acceptance, actual rendered homepage, accessibility checks, current release manifest and distribution contents require fresh receipts. No generated screenshot placeholder, fictional release version or guessed documentation URL.
 - Final beta decision: every Must must be qualified at its stated scope and all distribution, security, privacy, rights, independent review and publication permissions satisfied. Record remaining Should/Could items and unavailable capabilities explicitly rather than silently enabling them. No release, archive, visibility, ruleset or Pages change through this task.

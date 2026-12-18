@@ -5,6 +5,6 @@
 - [x] T2 Improve passage selection and test evidence and abstention against frozen inputs. (AC2)
 - [x] T3 Extend typed event exchange with positive and negative roundtrips. (AC3)
 - [x] T3a Suggest task labels from separately reviewed activity codes while preserving explicit decisions and abstention. (AC3)
-- [~] T4 Review and verify module suites, the cross-module journey and residual limits. (AC4)
+- [x] T4 Review and verify module suites, the cross-module journey and residual limits. (AC4)
 
 Undo each bounded change with a reviewed revert and repeat the affected checks. Reverting source does not undo any recorded effect.

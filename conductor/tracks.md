@@ -7,9 +7,9 @@ See the [archive](./archive/) for completed
 tracks and the [beta ledger](./beta-readiness.md#qualification-and-release-gates)
 for outstanding release checks.
 
-- [~] **Track: Functional follow-up**
+- [x] **Track: Functional follow-up**
   *Link: [Implementation and acceptance](./tracks/functional_followup_20261218/index.md)*
-  *Status: In progress. See the [receiving record](./verification.md#receiving-baseline-on-18-december-2026) for the frozen baseline.*
+  *Status: Local engineering and [two reviews](./tracks/functional_followup_20261218/verification.md) complete. Policy integration, hosting and qualification remain separate.*
 
 - [x] **Track: Non-agentic documentation dictation**
   *Link: [Archive-owned integration track](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/index.md)*
