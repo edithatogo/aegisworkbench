@@ -44,7 +44,9 @@ def xes_content(raw):
             if tag == 'date': value = instant(value)
             elif tag == 'int': value = int(value)
             elif tag == 'float': value = float(value)
-            elif tag == 'boolean': value = value.lower() == 'true'
+            elif tag == 'boolean':
+                require(value in ('true','false','1','0'), 'invalid_xes_boolean')
+                value = value in ('true','1')
             result.append((tag,child.attrib['key'],value))
         return sorted(result)
     traces = []
@@ -162,6 +164,14 @@ def qualify(executable, expected_hash):
         zipped = pipe(exe,['roundtrip-xes','xes','xes.gz'],xes)
         returned = pipe(exe,['roundtrip-xes','xes.gz','xes'],zipped)
         require(xes_content(xes) == xes_content(returned),'xes_semantic_mismatch')
+        damaged = ET.fromstring(xes)
+        damaged.find('.//boolean').set('value','damaged')
+        try:
+            xes_content(ET.tostring(damaged))
+        except ValueError as error:
+            require(str(error)=='invalid_xes_boolean','unexpected_xes_failure')
+        else:
+            raise ValueError('accepted_invalid_xes_boolean')
 
         for tag in ('extension','classifier'):
             reduced = ET.fromstring(xes)

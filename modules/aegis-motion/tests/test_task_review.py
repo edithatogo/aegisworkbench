@@ -81,6 +81,17 @@ class TaskReview(unittest.TestCase):
             self.assertEqual(len(proposal['candidates']),1)
             self.assertIsNone(proposal['candidates'][0]['suggested_label'])
 
+    def test_signed_zero_cannot_change_append_only_observations(self):
+        for field in ('events','late_observations'):
+            doc=motion.load_session(self.root,'study',self.revision)
+            if field=='late_observations':
+                doc[field]=[doc['events'].pop(0)]
+            doc[field][0]['attributes']={'rate':{'type':'float','value':-0.0}}
+            rev=motion.record(self.root,field,'none',doc)['revision']
+            doc[field][0]['attributes']['rate']['value']=0.0
+            with self.assertRaisesRegex(ValueError,'append-only'):
+                motion.record(self.root,field,rev,doc)
+
     def test_candidates_hold_idle_and_unknown_and_need_review(self):
         result=motion.propose_task_candidates(self.root,'study',self.revision,'analyst',max_gap_seconds=5)
         self.assertEqual(len(result['candidates']),2)

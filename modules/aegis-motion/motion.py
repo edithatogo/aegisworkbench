@@ -127,13 +127,14 @@ def record(root, session, expected, document, *, from_poll=False):
         if expected != (last[0] if last else "none"):
             raise ValueError("stale session revision")
         if not from_poll and any("stream" in doc.get("provenance", {}) for doc in (previous or {}, document)):
-            if previous is None or any(previous.get(key) != document.get(key)
+            if previous is None or any(encoded(previous.get(key)) != encoded(document.get(key))
                                        for key in ("provenance", "snapshot_at", "events", "late_observations")):
                 raise ValueError("manual stream revisions may only change reviewed corrections")
         if previous is not None:
-            if document["events"][:len(previous["events"])] != previous["events"]:
+            if encoded(document["events"][:len(previous["events"])]) != encoded(previous["events"]):
                 raise ValueError("original events are append-only; use reviewed corrections")
-            if document.get("late_observations", [])[:len(previous.get("late_observations", []))] != previous.get("late_observations", []):
+            prior_late = previous.get("late_observations", [])
+            if encoded(document.get("late_observations", [])[:len(prior_late)]) != encoded(prior_late):
                 raise ValueError("late observations are append-only; use reviewed corrections")
             if not {c["event_id"] for c in previous.get("corrections", [])} <= {c["event_id"] for c in document.get("corrections", [])}:
                 raise ValueError("existing corrections cannot silently disappear; explicitly restore original evidence with a reviewed replacement")

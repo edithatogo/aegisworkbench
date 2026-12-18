@@ -106,11 +106,13 @@ async function refreshWorkspace(){
 }
 function evidence(v){
     const groups=v.evidence?[{scope:'Grounded Knowledge context',hits:v.evidence}]:v.scopes;
+    if(v.abstained)output('p','No matching passage was found. No summary was produced.');
     let total=0;
     for(const group of groups){
         output('h3',group.scope);total+=group.hits.length;
         for(const r of group.hits){
             const a=document.createElement('article'),uri=r.uri||r.original?.url||'',rev=r.revision||r.revision_id||r.original?.revision_id;
+            if(v.evidence)a.append(element('strong',r.basis==='retrieval'&&r.matched_terms?'Matching passage':'Context only'));
             a.append(element('h3',r.title||uri||r.id||'Evidence'),element('p',r.quote||r.excerpt||''),
                 element('small',uri+' · revision '+(rev||'see source record')));
             $('result').append(a);

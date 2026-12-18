@@ -149,6 +149,8 @@ class LocalIntelligence(unittest.TestCase):
         path.write_text(json.dumps({'schema_version':1,'cases':cases}))
         report=ext.evaluate_passages(path,w.sha256(path))
         self.assertEqual([x['score'] for x in report['per_case']],[1,1])
+        history=ext.evaluation_history([report,report])
+        self.assertEqual(history['entries'][0]['provider'],'extractive_window_v1')
         self.assertNotIn('Confidential',json.dumps(report))
         with patch.object(ext,'evidence_passage',return_value=None):
             worse=ext.evaluate_passages(path,w.sha256(path))

@@ -86,7 +86,7 @@ def evaluate_passages(path, expected):
             passage['start'] <= label['start'] and label['end'] <= passage['end'] and
             passage['quote'] == case[label['field']][passage['start']:passage['end']])
         rows.append({'id':case['id'], 'score':int(hit), 'seconds':seconds, 'abstained':passage is None})
-    return {'schema_version':1, 'task':'extractive_span_or_abstain', 'dataset_sha256':expected,
+    return {'schema_version':1, 'provider':'extractive_window_v1', 'task':'extractive_span_or_abstain', 'dataset_sha256':expected,
             'split_sha256':w.canonical_hash(sorted(seen)), 'per_case':rows,
             'mean_score':statistics.mean(row['score'] for row in rows), 'automatic_promotion':False}
 
