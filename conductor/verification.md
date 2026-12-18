@@ -2,10 +2,14 @@
 
 ## Functional follow-up on 18 December 2026
 
-The [local verification record](./tracks/functional_followup_20261218/verification.md)
-covers the four functional changes, the public citation comparison, failed
-cases, review fixes and rollback. These changes are additional to the
-received and privately signed revision below.
+[PR #159](https://github.com/edithatogo/aegisworkbench/pull/159) merged at
+`d858f2367f91e0d6d36331eff0613a5ef4266edb`. All twelve original commits and
+the pin to [policy #562](https://github.com/edithatogo/repository-standards/pull/562)
+are present. The [receiving checks](./tracks/functional_followup_20261218/verification.md#receiving-checks-for-pr-159)
+cover this revision and its private seven-package inventory. The previous
+Windows guest result below applies only to `82e9a69`. The separate
+[offline dictation verifier](./tracks/dictation_acceptance_preparation_20261215/review.md#offline-source-comparison)
+is outside both signed inventories.
 
 ## Receiving baseline on 18 December 2026
 

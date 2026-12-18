@@ -96,3 +96,31 @@ does not compensate an effect. [Deployment acceptance](../dictation_deployment_a
 [Archive G3](../../../modules/aegisarchive/conductor/tracks/consolidation_cli_parity_20261129/index.md),
 independent task and answer labels, real optional providers and broader
 device, accessibility, privacy and redistribution acceptance remain open.
+
+## Receiving checks for PR 159
+
+On 18 December the [policy change](https://github.com/edithatogo/repository-standards/pull/562)
+merged at `5b72b71` before [Workbench](https://github.com/edithatogo/aegisworkbench/pull/159)
+merged at `d858f2367f91e0d6d36331eff0613a5ef4266edb`. The reviewed trees matched
+the merged trees. All three required policy checks and fourteen required
+Workbench checks passed. The [image review](https://github.com/edithatogo/repository-standards/actions/runs/50253473291)
+verified four glibc and three Python backports, with zero ignored matches.
+The [receiving security workflow](https://github.com/edithatogo/aegisworkbench/actions/runs/50270994138)
+passed. The strict local check reported 21 reviewed flows with zero blockers.
+
+All ten policy push workflows, fourteen Workbench push workflows and eight
+Workbench qualification runs succeeded. The final Workbench check list had
+68 successes and six conditional skips. Five superseded reconciliation
+runs were cancelled. The last reconciliation succeeded. The local parent
+suite ran 215 tests with three platform skips.
+
+[Distribution](https://github.com/edithatogo/aegisworkbench/actions/runs/50271042581)
+and [native qualification](https://github.com/edithatogo/aegisworkbench/actions/runs/50271070277)
+passed. The private rehearsal verified the detached signature, both sources,
+all five portable cores and their runtime receipts. Each selected package was
+reproduced. Offline checks covered macOS ARM64 and Linux ARM64 and x86-64
+(the latter under Rosetta). Hosted Windows standard-user checks passed.
+The new Windows guest run and offline Intel Mac check remain open.
+The keyboard and narrow-layout review used fictional data. Assistive
+technology, managed-device policy, physical recording, privacy and
+redistribution still require separate evidence. No release was published.

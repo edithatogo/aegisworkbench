@@ -11,4 +11,5 @@ replace actual deployment acceptance.
 - [Plan](plan.md)
 - [Metadata](metadata.json)
 - [Evidence](evidence.jsonl)
+- [Offline source comparison and handoff](review.md#offline-source-comparison)
 - [Unchanged G2](../dictation_deployment_acceptance_20261215/index.md)

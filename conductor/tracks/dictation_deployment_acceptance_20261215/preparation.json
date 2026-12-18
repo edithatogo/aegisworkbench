@@ -35,6 +35,17 @@
       "cause": "runner context used at job env; corrected to step env before successful attempt"
     }
   },
+  "paired_windows_evaluation": {
+    "source_revision": "27e659f531cdcd6c10fcc40f055e3e2c796ac31b",
+    "run_url": "https://github.com/edithatogo/aegisworkbench/actions/runs/49555040966",
+    "artifact_id": 16886394113,
+    "expires_at": "2026-12-22T14:04:05Z",
+    "artifact_sha256": "6015ea62df6f143bbef919d1854fca92ed4c910580d9032ff2024f6455147c3d",
+    "speech_manifest_sha256": "a1dbad3b599feb6d48dde9105ee849c676c1bc41fb255ed1a0538a5caf90e8e8",
+    "cpu_profile": "windows-dispatch",
+    "qualification": "historical_hosted_software_only",
+    "release_qualified": false
+  },
   "engineering_followup": "../dictation_acceptance_preparation_20261215/index.md",
   "g2_disposition": "unchanged_open",
   "remaining_inputs": [

@@ -222,19 +222,43 @@ The sandbox stays enabled, and egress auditing is not a network-denial test.
 
 ### Prepare a paired Windows evaluation candidate
 
-The software pass at `d7cf9ceeff5ed164d4ba7916fc7f0f3d17253cea`,
-[run 49536576316](https://github.com/edithatogo/aegisworkbench/actions/runs/49536576316),
-remains historical evidence. Its full Workbench package includes 43 historical
-evidence files that the reviewed PR153 export fix excludes; the strict standalone
-Dictate allowlist contains none of those records. Both Windows packages also
-need Archive's licence preserved as canonical LF bytes. The paired delivery
-therefore requires replacement from the corrected source. The
-[replacement protocol](../conductor/tracks/dictation_acceptance_preparation_20261215/replacement-candidate-protocol.md)
-retains all existing checks, including one fresh mandatory ordered pair for that
-source. Keep the earlier and replacement results separate, without pooling,
-best-result selection or a new speed or accuracy threshold. The original packet,
-workbook and candidate evidence remain unchanged; replacement verification and
-receiving are pending. Neither operation satisfies G2.
+The [corrected Windows pair](https://github.com/edithatogo/aegisworkbench/actions/runs/49555040966)
+was built from `27e659f531cdcd6c10fcc40f055e3e2c796ac31b`. It supersedes
+[the earlier delivery](https://github.com/edithatogo/aegisworkbench/actions/runs/49536576316).
+The Workbench archive omits all 43 historical files identified in the
+[replacement protocol](../conductor/tracks/dictation_acceptance_preparation_20261215/replacement-candidate-protocol.md).
+Both packages preserve the exact Archive licence bytes. Keep the original
+workbook, earlier measurements and failed attempts separate.
+
+To check the retained artifact offline, use its independently recorded GitHub
+archive digest and the application revision. Set `PAIR_ZIP` to the downloaded
+artifact, before unpacking it. Use a temporary directory outside the checkout
+with room for both archives and their expanded contents.
+
+```bash
+.venv/bin/python -I -B scripts/dictation_bundle.py verify-candidate \
+  --archive "$PAIR_ZIP" \
+  --expect-archive 6015ea62df6f143bbef919d1854fca92ed4c910580d9032ff2024f6455147c3d \
+  --expect-revision 27e659f531cdcd6c10fcc40f055e3e2c796ac31b
+```
+
+The verifier checks both package inventories, the shared speech manifest,
+the recorded qualification statuses, selected checks and the source binding.
+It runs no packaged program.
+
+Add `--check-source` in a checkout with the complete application revision
+available locally. This also compares both application inventories with a
+Windows-format Git export, including the module revisions. Git must support
+`--no-lazy-fetch` and `--no-replace-objects` for all reads. A missing object
+fails the check without fetching it. The two generated
+Workbench manifest and metadata files are checked by the package verifier.
+The receipt lists the number of verified Git files for each application.
+Without this option the check needs no Git history and reports inventory
+verification only. Neither mode establishes a publisher signature or
+deployment approval.
+G2 remains open. The one-off replacement operation is complete. The
+following dispatch instructions are for a separately authorised future
+evaluation.
 
 Enable `retain_windows_candidate` to retain software for an attended recording
 and review session. This selects only the Windows job. For example:

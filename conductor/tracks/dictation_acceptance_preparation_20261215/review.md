@@ -312,3 +312,66 @@ The failed pre-native workflow is retained rather than retried invisibly, and
 no native result is reclassified. The outstanding native diagnostic operation
 will run once from the reviewed corrected source with the original limits and
 gates. G2, the original packet and the owner's workbook remain unchanged.
+
+## Paired Windows receipt on 18 December 2026
+
+[Run 49555040966](https://github.com/edithatogo/aegisworkbench/actions/runs/49555040966)
+used trigger `1b835292e12893d037b263f2f042b78b57652e92` and the reusable
+workflow at application commit `27e659f531cdcd6c10fcc40f055e3e2c796ac31b`.
+Attempt 1 succeeded. It ran after the distinct failures in 49546006465
+and 49553079013. The subsequent three-platform synthetic check used
+another workflow route. Searching only manual dispatches missed this result.
+
+The ordered hosted comparison recorded 181.173 seconds for conservative
+and 13.928 seconds for Windows dispatch, including full CLI startup, model
+loading and checks. The raw text hashes matched and both inventories were
+unchanged. There was one observation per recipe, with uncontrolled cache
+effects. No new measurement was made during receipt verification. Keep
+these results separate from run 49536576316.
+
+GitHub artifacts 16886464091 and 16886394113 matched their recorded SHA-256
+digests. The two copies of `candidate.json` matched. The offline check
+verified 101 Dictate and 1,052 Workbench inventory files. All 984 exported
+source files matched Git directly or after Windows line-ending conversion.
+The two generated application files were the release manifest and metadata.
+Both Archive licence copies matched the LF Git blob and all 43 excluded
+files were absent. The hosted Workbench receipt reported successful
+unreviewed transcription using the shared speech assets.
+
+The [offline receiving command](../../../docs/DICTATION_DISTRIBUTION.md#prepare-a-paired-windows-evaluation-candidate)
+accepts the retained pair. This is historical software evidence. It does
+not qualify later Workbench changes. Managed-device policy, physical
+recording, authorised data, agreed thresholds, independent references
+and specialist review remain open. No owner workbook was changed.
+
+Two independent read-only reviews checked the retained evidence and the
+local verifier at `d233859`. The follow-up corrects the root registry and
+checks mandatory Windows results, import confirmations, the ordered CPU
+records, source and run identifiers, the shared runtime licence and the
+agreement between the reported text comparison and both text hashes.
+The reviewed verifier accepted the original workflow ZIP and all 17
+focused bundle tests passed. This readback used no packaged executable.
+The local change still needs separate integration and hosted checks.
+
+## Offline source comparison
+
+On 18 December [the synthetic workflow](https://github.com/edithatogo/aegisworkbench/actions/runs/50271124322)
+passed eleven browser checks per platform at `d858f23`. All five local
+dictation UI tests passed. These results support T1. The bounded ordered
+comparison above completes T2 for its historical builds only.
+
+Two reviewers identified Git reads that could use local replacement objects
+while the export used the original revision. A disposable Git repository
+reproduced the mismatch. The verifier now disables replacement objects and
+lazy fetches for both the archive and all revision reads. At `0e4004f`,
+56 dictation tests and six release tests passed. With networking disabled,
+`verify-candidate --check-source` matched all 984 Workbench and 12 Dictate
+application files from the retained pair to the Windows export of `27e659f`.
+No packaged program ran. The ordered comparison was not repeated.
+
+For T4 use the [session record](../dictation_deployment_acceptance_20261215/preparation.json)
+and the [receiving procedure](../../../docs/DICTATION_DISTRIBUTION.md#prepare-a-paired-windows-evaluation-candidate).
+Freeze the intended package and configuration with the approved criteria
+before collecting authorised evidence. Keep the original workbook blank.
+Integration and hosted checks for the verifier remain open. The separate
+[G2 requirements](../dictation_deployment_acceptance_20261215/plan.md) still apply.
