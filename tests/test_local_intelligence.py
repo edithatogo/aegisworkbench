@@ -144,6 +144,51 @@ class LocalIntelligence(unittest.TestCase):
         self.assertEqual(primary['quote'],'A canal closed at noon.')
         self.assertIsNone(ext.evidence_passage({'title':'Other','text':'An unrelated body.'},'rare'))
 
+    def test_min_query_coverage_filters_summaries_but_keeps_current_evidence(self):
+        self.ingest([self.record('a','Water is available. Canal is closed.')])
+        query='water canal'
+        default=ext.grounded(self.data,query,['fixture'])
+        self.assertEqual(len(default['summary']),1)
+        strict=ext.grounded(self.data,query,['fixture'],min_query_coverage=1)
+        self.assertTrue(strict['abstained'])
+        self.assertEqual(strict['summary'],[])
+        self.assertEqual(strict['evidence'],default['evidence'])
+        self.assertEqual(strict['evidence'][0]['query_coverage'],.5)
+        self.assertEqual(strict['min_query_coverage'],1)
+        self.assertFalse(ext.grounded(self.data,query,['fixture'],min_query_coverage=.5)['abstained'])
+        with patch.object(w,'graph',side_effect=AssertionError('read before validation')):
+            for invalid in (True,None,'0.5',-1,1.01,float('inf'),float('nan')):
+                with self.subTest(invalid=invalid),self.assertRaisesRegex(ValueError,'invalid_min_query_coverage'):
+                    ext.grounded(self.data,query,['fixture'],min_query_coverage=invalid)
+
+    def test_passage_coverage_uses_distinct_casefolded_terms_and_records_losses(self):
+        cases=[dict(id='yes',query='Canal',text='Canal gates.',title='',expected=dict(field='text',start=0,end=5)),
+               dict(id='no',query='Canal canal TiDe',text='Canal gates.',title='',expected=None),
+               dict(id='lost',query='Canal time',text='Canal gates.',title='',expected=dict(field='text',start=0,end=5))]
+        path=self.root/'spans.json'
+        path.write_text(json.dumps(dict(schema_version=1,cases=cases)))
+        base=ext.evaluate_passages(path,w.sha256(path),min_query_coverage=.5)
+        strict=ext.evaluate_passages(path,w.sha256(path),min_query_coverage=.51)
+        self.assertEqual([r['score'] for r in base['per_case']],[1,0,1])
+        self.assertEqual([r['score'] for r in strict['per_case']],[1,1,0])
+        self.assertEqual(strict['min_query_coverage'],.51)
+        self.assertEqual(ext.guard(base,strict)['decision'],'hold')
+        comparison=ext.guard(base,strict,1)
+        self.assertEqual(comparison['passage_changes'],{'span_hits':-1,'correct_abstentions':1})
+        self.assertIn('quality_regression',comparison['reasons'])
+        self.assertIn('quality_regression',ext.guard(strict,base,1)['reasons'])
+        legacy=dict(base)
+        del legacy['min_query_coverage']
+        self.assertEqual(ext.guard(legacy,base)['regressed_cases'],0)
+        self.assertNotIn('Canal',json.dumps(strict))
+        with self.assertRaisesRegex(ValueError,'invalid_min_query_coverage'):
+            ext.guard(base,dict(strict,min_query_coverage=2))
+        with self.assertRaisesRegex(ValueError,'invalid_min_query_coverage'):
+            ext.evaluate_passages(path,w.sha256(path),min_query_coverage=True)
+        self.assertIsNone(ext.evidence_passage(cases[0],'...',min_query_coverage=1))
+        context=ext.evidence_passage(cases[0],'...',allow_context=True)
+        self.assertEqual(context['query_coverage'],0)
+
     def test_history_rejects_conflicting_labels_across_ambiguous_misses(self):
         def snapshot(abstained,score):
             return dict(schema_version=1,task='extractive_span_or_abstain',provider='fixture',

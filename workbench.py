@@ -1104,6 +1104,9 @@ def main(argv=None):
     passages = commands.add_parser('evaluate-passages', help='Check exact reviewed spans and abstention labels')
     passages.add_argument('cases')
     passages.add_argument('--expect-cases', required=True)
+    for command in (grounded_cmd,passages):
+        command.add_argument('--min-query-coverage',type=float,default=0,
+                             help='Minimum fraction of distinct query words in one extract (0 to 1, default 0).')
     regression=commands.add_parser('regression-guard');regression.add_argument('baseline');regression.add_argument('candidate');regression.add_argument('--max-case-regressions',type=int,default=0);regression.add_argument('--max-latency-ratio',type=float,default=2)
     history=commands.add_parser('evaluation-history');history.add_argument('reports',nargs='+');history.add_argument('--max-case-regressions',type=int,default=0);history.add_argument('--max-latency-ratio',type=float,default=2)
     telemetry=commands.add_parser('telemetry',help='Summarize explicitly selected local evidence')
@@ -1158,9 +1161,9 @@ def main(argv=None):
         if not verify()['ok']:raise ValueError('suite_integrity_failed')
         spec=importlib.util.spec_from_file_location('aegis_extensions',ROOT/'extensions.py')
         ext=importlib.util.module_from_spec(spec);spec.loader.exec_module(ext)
-        if args.command=='grounded':result=ext.grounded(data,args.query,args.collection,args.limit,args.links,args.expect_links,args.bundle,args.expect_manifest,args.embedding_device)
+        if args.command=='grounded':result=ext.grounded(data,args.query,args.collection,args.limit,args.links,args.expect_links,args.bundle,args.expect_manifest,args.embedding_device,min_query_coverage=args.min_query_coverage)
         elif args.command=='reviewed-entities':result=ext.reviewed_entities(data,args.collection,args.links,args.expect_links)
-        elif args.command=='evaluate-passages':result=ext.evaluate_passages(args.cases,args.expect_cases)
+        elif args.command=='evaluate-passages':result=ext.evaluate_passages(args.cases,args.expect_cases,min_query_coverage=args.min_query_coverage)
         elif args.command=='regression-guard':result=ext.guard(evidence_json(checked_file(args.baseline,limit=1024*1024)),evidence_json(checked_file(args.candidate,limit=1024*1024)),args.max_case_regressions,args.max_latency_ratio)
         elif args.command=='evaluation-history':result=ext.evaluation_history([evidence_json(checked_file(path,limit=1024*1024)) for path in args.reports],args.max_case_regressions,args.max_latency_ratio)
         elif args.command=='telemetry':result=ext.collect_telemetry(data,maintenance=args.maintenance,motion_receipts=args.motion_receipt,

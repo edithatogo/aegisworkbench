@@ -13,8 +13,14 @@ _spec=importlib.util.spec_from_file_location('aegis_workbench',ROOT/'workbench.p
 w=importlib.util.module_from_spec(_spec);_spec.loader.exec_module(w)
 
 
-def evidence_passage(row, query, *, allow_context=False):
+def validate_query_coverage(value):
+    if not w.valid_metric(value,1):
+        raise ValueError('invalid_min_query_coverage')
+
+
+def evidence_passage(row, query, *, allow_context=False, min_query_coverage=0):
     """Pick one sentence window by distinct query terms, using original offsets."""
+    validate_query_coverage(min_query_coverage)
     terms = {word.casefold() for word in re.findall(r'\w+', query)}
     best = None
     for field in ('text', 'title'):
@@ -50,15 +56,19 @@ def evidence_passage(row, query, *, allow_context=False):
         field = 'text' if row['text'].strip() else 'title'
         best = 0, field, 0, min(len(row[field]), 1200)
     count, field, start, end = best
+    coverage = count / len(terms) if terms else 0
+    if not allow_context and coverage < min_query_coverage:
+        return None
     quote = row[field][start:end]
     if not quote.strip():
         return None
-    return {'quote':quote, 'field':field, 'start':start, 'end':end, 'matched_terms':count,
+    return {'quote':quote, 'field':field, 'start':start, 'end':end, 'matched_terms':count, 'query_coverage':coverage,
             'quote_sha256':hashlib.sha256(quote.encode('utf-8')).hexdigest()}
 
 
-def evaluate_passages(path, expected):
+def evaluate_passages(path, expected, *, min_query_coverage=0):
     """Measure containment of a reviewed span or exact abstention, without exporting text."""
+    validate_query_coverage(min_query_coverage)
     doc = frozen_json(path, expected, 'passages')
     if (not isinstance(doc, dict) or set(doc) != {'schema_version','cases'} or
             type(doc['schema_version']) is not int or doc['schema_version'] != 1 or
@@ -80,7 +90,7 @@ def evaluate_passages(path, expected):
                 label['end'] - label['start'] > 1200 or not case[label['field']][label['start']:label['end']].strip()):
             raise ValueError('invalid_passage_label')
         start = time.perf_counter()
-        passage = evidence_passage(case, case['query'])
+        passage = evidence_passage(case, case['query'], min_query_coverage=min_query_coverage)
         seconds = time.perf_counter() - start
         hit = passage is None if label is None else (
             passage is not None and passage['field'] == label['field'] and
@@ -88,12 +98,14 @@ def evaluate_passages(path, expected):
             passage['quote'] == case[label['field']][passage['start']:passage['end']])
         rows.append({'id':case['id'], 'score':int(hit), 'seconds':seconds, 'abstained':passage is None})
     return {'schema_version':1, 'provider':'extractive_window_v1', 'task':'extractive_span_or_abstain', 'dataset_sha256':expected,
+            'min_query_coverage':min_query_coverage,
             'split_sha256':w.canonical_hash(sorted(seen)), 'per_case':rows,
             'mean_score':statistics.mean(row['score'] for row in rows), 'automatic_promotion':False}
 
 
-def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=None,model_manifest=None,embedding_device='cpu'):
-    """Extractive synthesis only; evidence passages are verbatim, not generated claims."""
+def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=None,model_manifest=None,embedding_device='cpu',*,min_query_coverage=0):
+    """Build summaries from verbatim evidence in the selected collections."""
+    validate_query_coverage(min_query_coverage)
     if not isinstance(query,str) or not query.strip() or len(query)>4096 or type(limit) is not int or not 1<=limit<=20:
         raise ValueError('invalid_grounded_query')
     before=w.graph(data,collections,links=links,expected=expected)
@@ -143,8 +155,9 @@ def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=Non
     if any(before[k]!=after[k] for k in ('nodes','links','unresolved_source_edges')):
         raise ValueError('graph_source_changed')
     summary=[{'text':e['quote'],'citation':{k:e[k] for k in ('id','revision','field','start','end','quote_sha256')}} for e in evidence
-             if e['basis']=='retrieval' and e['matched_terms']]
-    return {'evidence':evidence,'summary':summary,'abstained':not summary,'reviewed_links':reviewed,'source_links':source_links,
+             if e['basis']=='retrieval' and e['matched_terms'] and e['query_coverage']>=min_query_coverage]
+    return {'evidence':evidence,'summary':summary,'abstained':not summary,'min_query_coverage':min_query_coverage,
+            'reviewed_links':reviewed,'source_links':source_links,
             'identity_candidates':identity,'relationship_candidates':mentions,
             'basis':'extractive_current_scoped_evidence_not_generative_answer','retrieval':'shared_model_hybrid' if bundle else 'lexical','automatic_merge':False,'cross_scope_rank_calibration':False}
 
@@ -188,6 +201,7 @@ def _check_passage_labels(reports):
     """A missed span alone cannot tell us whether abstention was required."""
     labels={}
     for report in reports:
+        validate_query_coverage(report.get('min_query_coverage',0))
         rows=report['per_case']
         if report['split_sha256']!=w.canonical_hash(sorted(row['id'] for row in rows)):
             raise ValueError('invalid_passage_evidence')
@@ -267,7 +281,13 @@ def guard(baseline,candidate,max_case_regressions=0,max_latency_ratio=2.0):
         if baseline[key]!=candidate[key]:raise ValueError('benchmark_cohort_changed')
     if a.keys()!=b.keys():raise ValueError('benchmark_cases_changed')
     if any((a[k][2] is None)!=(b[k][2] is None) for k in a):raise ValueError('benchmark_metric_changed')
-    if baseline['task']=='extractive_span_or_abstain':_check_passage_labels((baseline,candidate))
+    passages={}
+    if baseline['task']=='extractive_span_or_abstain':
+        _check_passage_labels((baseline,candidate))
+        for key,abstained in (('span_hits',False),('correct_abstentions',True)):
+            before,after=(sum(r['score'] for r in rep['per_case'] if r['abstained']==abstained)
+                          for rep in (baseline,candidate))
+            passages[key]=after-before
     change=statistics.mean(b[k][0]-a[k][0] for k in a)
     losses={k for k in a if b[k][0]<a[k][0] or (a[k][2] is not None and b[k][2]<a[k][2])}
     citations=_citation_changes(baseline,candidate,losses) if baseline['task']=='scifact_cited_sentence' else {}
@@ -276,10 +296,11 @@ def guard(baseline,candidate,max_case_regressions=0,max_latency_ratio=2.0):
     recall_change=statistics.mean(recalls) if recalls else None
     reasons=[]
     if (change<0 or (recall_change is not None and recall_change<0)
-            or any(delta<0 for delta in citations.values()) or regressed>max_case_regressions):
+            or any(delta<0 for delta in (*citations.values(),*passages.values())) or regressed>max_case_regressions):
         reasons.append('quality_regression')
     if latency>max_latency_ratio*base_latency:reasons.append('latency_budget_exceeded')
     return {**({'citation_changes':citations} if citations else {}),
+            **({'passage_changes':passages} if passages else {}),
             'baseline_sha256':w.canonical_hash(baseline),'candidate_sha256':w.canonical_hash(candidate),'mean_change':change,'recall_change':recall_change,
             'regressed_cases':regressed,'median_latency_seconds':latency,'baseline_median_latency_seconds':base_latency,'reasons':reasons,
             'decision':'hold' if reasons else 'eligible_for_human_review','automatic_promotion':False,

@@ -133,11 +133,32 @@ abstained as required.
 This measures selection on supplied records. It cannot establish retrieval
 recall, entailment, model calibration or clinical suitability.
 
-Grounded summaries now include only retrieval hits with a literal query term.
+Grounded summaries include only retrieval hits with a literal query term.
 Related records and semantic-only hits remain available as context in
 `evidence`. A summary abstains when no retrieval hit has a matching term.
 The selector uses the indexed text and title, with a 1,200-character extract
 limit. An upstream extraction limit still applies.
+
+### Require more words in one passage
+
+The optional `--min-query-coverage` flag on `grounded` and `evaluate-passages`
+sets the minimum fraction of distinct query words a passage must match.
+Values range from 0 to 1. The default of 0 preserves the literal-match rule.
+For example, with `water canal` and a minimum of 1, both words must occur
+in the same selected passage. A document containing the words in different
+sentences may be retrieved without contributing a summary. Inspect
+`evidence` for the original offsets, revision and `query_coverage`.
+
+```sh
+.venv/bin/python -I -B workbench.py --data-root "$DATA" grounded "water canal" \
+  --collection selected --min-query-coverage 1
+```
+
+Matching ignores case and repeated query words. Punctuation alone gives no
+match. Coverage measures word overlap. It cannot tell whether a passage
+answers a question or contradicts it. A high minimum may hide good
+paraphrases. Compare labelled cases first. A net loss of covered spans or
+correct abstentions holds a frozen comparison even with a case allowance.
 
 ### Check the full annotated SciFact citation set
 
@@ -189,3 +210,17 @@ for all questions and separately for paragraphs longer than the selector's
 
 This measures passage selection. It cannot establish answer correctness or
 retrieval quality. Do not compare it to official SQuAD exact match or F1.
+
+To evaluate a proposed minimum, run the same command with
+`--min-query-coverage` and a value from 0 to 1. The comparison counts a
+question once even when several reference spans are available. It reports
+how many formerly covered questions lost their span and how many unsupported
+questions gained a correct abstention. Any lost span returns a hold with exit
+status 2. No threshold is installed automatically.
+
+For a separate check, supply the official SQuAD 2.0 training file with
+`--training-holdout`. This selects whole articles whose UTF-8 title SHA-256
+as a big-endian integer has remainder zero on division by five. Reserve
+these articles before choosing the minimum. This subset is part of the
+public training file and carries the same licence as the development file.
+It does not establish performance on new domains.
