@@ -166,3 +166,26 @@ several measures counts once. A net loss on any measure puts the candidate
 on hold even if the mean score stays the same and the case budget allows it.
 Keep the public datasets outside Git and
 retain the original attribution in the [evaluation record](../conductor/verification.md).
+
+### Test abstention with SQuAD 2.0
+
+Save the original development file from the [Stanford Question Answering
+Dataset](https://rajpurkar.github.io/SQuAD-explorer/) outside the checkout.
+Keep the dataset under its [CC BY-SA 4.0 licence](https://creativecommons.org/licenses/by-sa/4.0/).
+See [Rajpurkar, Jia and Liang (2018)](https://aclanthology.org/P18-2124/)
+for the question and annotation design.
+
+```sh
+.venv/bin/python -I -B scripts/benchmark_squad.py "$PRIVATE/dev-v2.0.json"
+```
+
+The offline reader checks the file digest before scoring. Each question
+gets one attempt using its supplied paragraph. For answerable questions
+the selected passage must contain at least one complete reference span at
+its original offsets. For unanswerable questions only an empty selection
+earns credit. The reader ignores suggested wrong answers. It prints counts
+for all questions and separately for paragraphs longer than the selector's
+1,200-character window. These groups overlap.
+
+This measures passage selection. It cannot establish answer correctness or
+retrieval quality. Do not compare it to official SQuAD exact match or F1.
