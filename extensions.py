@@ -557,6 +557,16 @@ def validate_telemetry(document):
     return document
 
 
+def verified_source():
+    """Use the export inventory when present, even inside an unrelated Git repository."""
+    suite=w.verify()
+    if not suite.get('ok'):raise ValueError('suite_integrity_failed')
+    revision=(w.git('rev-parse','HEAD') if suite['mode']=='monorepo_trees' else suite['revisions'].get('workbench'))
+    if not isinstance(revision,str) or not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}',revision):
+        raise ValueError('verified_workbench_revision_required')
+    return suite,revision
+
+
 def repair_proposals(telemetry_file=None, telemetry_digest=None, *, kind=None, baseline=None, baseline_digest=None,
                      candidate=None, candidate_digest=None, max_case_regressions=0, max_latency_ratio=2.0):
     """Offer one-at-a-time reviews from exact evidence, without performing a repair."""
@@ -565,11 +575,7 @@ def repair_proposals(telemetry_file=None, telemetry_digest=None, *, kind=None, b
     if any(value is not None for value in selected) and not all(value is not None for value in selected):
         raise ValueError('complete_benchmark_selection_required')
     if telemetry_file is None and kind is None:raise ValueError('explicit_improvement_evidence_required')
-    suite=w.verify()
-    if not suite.get('ok'):raise ValueError('suite_integrity_failed')
-    revision=(w.git('rev-parse','HEAD') if suite['mode']=='monorepo_trees' else suite['revisions'].get('workbench'))
-    if not isinstance(revision,str) or not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}',revision):
-        raise ValueError('verified_workbench_revision_required')
+    suite,revision=verified_source()
     proposals=[];evidence=[]
     def add(code,owner,action,criterion,reference):
         proposals.append({'kind':code,'owner':owner,'review_action':action,'acceptance':criterion,

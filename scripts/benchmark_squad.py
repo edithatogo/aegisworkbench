@@ -67,11 +67,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('dataset', type=Path)
     args = parser.parse_args()
-    if not ext.w.verify()['ok']:
-        parser.error('clean_verified_checkout_required')
-    revision = ext.w.git('rev-parse', 'HEAD')
+    source, revision = ext.verified_source()
     results = evaluate(args.dataset)
-    if revision != ext.w.git('rev-parse', 'HEAD') or not ext.w.verify()['ok']:
+    if ext.verified_source() != (source, revision):
         parser.error('checkout_changed_during_evaluation')
     print(json.dumps(dict(schema_version=1, source_commit=revision, dataset_sha256=DEV_SHA256,
                           task='squad_dev_passage_containment', counts=results,

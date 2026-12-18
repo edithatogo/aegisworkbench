@@ -47,6 +47,15 @@ class SquadBenchmark(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'invalid_selected_passage'):
                 bench.score(data)
 
+    def test_export_uses_its_own_verified_revision_even_in_another_checkout(self):
+        suite = dict(ok=True, mode='exported_inventory', revisions={'workbench': 'a'*40})
+        with patch.object(bench.ext.w, 'verify', return_value=suite), patch.object(bench.ext.w, 'git') as git:
+            self.assertEqual(bench.ext.verified_source(), (suite, 'a'*40))
+            suite['revisions'].clear()
+            with self.assertRaisesRegex(ValueError, 'verified_workbench_revision_required'):
+                bench.ext.verified_source()
+            git.assert_not_called()
+
     def test_unpinned_input_refused_before_decoding(self):
         with tempfile.TemporaryDirectory() as base:
             path = Path(base).resolve()/'fictional.json'
