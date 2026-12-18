@@ -867,6 +867,90 @@ def module_owner(name):
     return module
 
 
+VIEW_INPUTS = ('suite.json', 'workbench.py', 'modules/aegis-knowledge/knowledge.py',
+               'modules/aegis-forge/forge.py', 'modules/aegis-forge/file_effects.py')
+VIEW_WORKER = "import runpy,sys; runpy.run_path('workbench.py')['_view_effect'](*sys.argv[1:])"
+
+
+def view_path(data, view_id):
+    if not isinstance(view_id, str) or not re.fullmatch('[0-9a-f]{64}', view_id):
+        raise ValueError('invalid_view_digest')
+    return data_root(data) / ('view-' + view_id + '.json')
+
+
+def view_plan(data, name, view_id):
+    forge = module_owner('forge')
+    path = view_path(data, view_id)
+    with selected_collections(data, [name]) as selected:
+        selected[0][1].current_view(view_id)
+    # Only the operator's scope and a checked digest cross the command boundary.
+    argv = [sys.executable, '-I', '-B', '-c', VIEW_WORKER, str(path.parent), name, view_id]
+    plan = forge.make_effect_plan(ROOT, argv, path, view_id, VIEW_INPUTS)
+    if plan['destination']['before']['state'] != 'absent':
+        raise ValueError('saved_view_exists')
+    return plan
+
+
+def _view_effect(root, name, view_id, removal=None):
+    """Fixed Forge subprocess. No free-form destination, payload or source action."""
+    data = data_root(root)
+    if data != Path(root):
+        raise ValueError('view_data_root_changed')
+    path = view_path(data, view_id)
+    if removal is not None:
+        # Allow removal after withdrawal without reopening withdrawn records.
+        effects = module_owner('forge').file_effects
+        parent, current = effects.snapshot(path)
+        if current.get('sha256') != view_id or canonical_hash([parent, current]) != removal:
+            raise ValueError('saved_view_changed')
+        path.unlink()
+        return
+    with selected_collections(data, [name]) as selected:
+        collection = selected[0][1]
+        collection.db.execute('BEGIN')
+        descriptor = collection.current_view(view_id)
+        raw = json.dumps(descriptor, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()
+        if hashlib.sha256(raw).hexdigest() != view_id:
+            raise ValueError('saved_view_changed')
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0)
+        with os.fdopen(os.open(path, flags, 0o600), 'wb') as stream:
+            stream.write(raw)
+
+
+def read_view(data, name, view_id):
+    path = view_path(data, view_id)
+    if module_owner('forge').file_effects.snapshot(path)[1].get('sha256') != view_id:
+        raise ValueError('saved_view_missing_or_changed')
+    with selected_collections(data, [name]) as selected:
+        collection = selected[0][1]
+        collection.db.execute('BEGIN')
+        view = collection.current_view(view_id)
+        records = collection.active(metadata_only=True)
+        return {'view_sha256':view_id, 'collection':name, 'items':[
+            {k:records[key][k] for k in ('record_id', 'revision', 'uri', 'title')}
+            for key in view['revisions']]}
+
+
+def undo_view_plan(data, original, assessment, expected, reviewer, reason, owned, reconciled, idle):
+    forge = module_owner('forge')
+    forge.validate_plan(original)
+    if original['schema_version'] != 3 or not isinstance(assessment, dict):
+        raise ValueError('original_saved_view_plan_required')
+    target = original['destination']
+    view_id = target['after'].get('sha256')
+    path = view_path(data, view_id)
+    argv = original['argv']
+    if (original['workspace'] != str(ROOT) or target['path'] != str(path)
+            or target['before']['state'] != 'absent' or original['lineage'] is not None
+            or argv[1:6] != ['-I', '-B', '-c', VIEW_WORKER, str(path.parent)]
+            or len(argv) != 8 or argv[-1] != view_id or assessment.get('source_status') != 'succeeded'):
+        raise ValueError('original_saved_view_plan_required')
+    removal = canonical_hash([target['parent'], assessment['observed']])
+    return forge.make_compensation_plan(original, assessment, expected, reviewer, reason,
+            [sys.executable, *argv[1:], removal], VIEW_INPUTS, data_root=data,
+            attest_effect_owned=owned, attest_effects_reconciled=reconciled, attest_no_inflight=idle)
+
+
 def index_repository(data, collection, workspace, observed_at, executable='git', knowledge_refs=()):
     path=Path(workspace).absolute()
     if not path.is_dir() or any(p.is_symlink() for p in (path,*path.parents)) or path.resolve().is_relative_to(ROOT):
@@ -961,6 +1045,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data-root', default=os.environ.get('AEGIS_DATA_ROOT', str(Path.home() / '.aegis-workbench')))
     commands = parser.add_subparsers(dest='command', required=True)
+    for action in ('view-plan', 'view-show'):
+        view = commands.add_parser(action)
+        view.add_argument('--collection', required=True)
+        view.add_argument('--view-sha256', required=True)
+    undo = commands.add_parser('view-undo-plan')
+    for field in ('plan', 'assessment', 'expect-assessment', 'reviewer', 'reason'):
+        undo.add_argument('--'+field, required=True)
+    for field in ('attest-effect-owned', 'attest-effects-reconciled', 'attest-no-inflight'):
+        undo.add_argument('--'+field, action='store_true', required=True)
     commands.add_parser('capabilities')
     commands.add_parser('verify')
     commands.add_parser('doctor')
@@ -1042,6 +1135,19 @@ def main(argv=None):
             console.add_argument('--request', required=True, help='A JSON object with an action and its fields')
     args = parser.parse_args(argv)
     data = data_root(args.data_root)
+    if args.command in ('view-plan', 'view-show', 'view-undo-plan'):
+        if not verify()['ok']:
+            raise ValueError('suite_integrity_failed')
+        if args.command == 'view-undo-plan':
+            forge = module_owner('forge')
+            result = undo_view_plan(data, forge.read_json(args.plan), forge.read_json(args.assessment),
+                                    args.expect_assessment, args.reviewer, args.reason, args.attest_effect_owned,
+                                    args.attest_effects_reconciled, args.attest_no_inflight)
+        else:
+            action = view_plan if args.command == 'view-plan' else read_view
+            result = action(data, args.collection, args.view_sha256)
+        print(json.dumps(result, indent=2))
+        return 0
     if args.command in ('grounded','reviewed-entities','regression-guard','evaluation-history','telemetry','frozen-compare','project-scifact','repair-propose','serve','console'):
         if not verify()['ok']:raise ValueError('suite_integrity_failed')
         spec=importlib.util.spec_from_file_location('aegis_extensions',ROOT/'extensions.py')

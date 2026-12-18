@@ -128,3 +128,44 @@ See [R8 acceptance and operating guide](../docs/R8_ACCEPTANCE.md) for actual cla
 ## R11 reconciliation
 
 See [R11 reconciliation](../docs/R11_RECONCILIATION.md). The single-repository candidate retains both development histories, the R10 shared encoder and timed Forge capabilities, and the previously qualified R7 Motion receiving source. External providers remain deferred. The new native workflow is required to run the actual Motion receiver in the receiving tree; no missing-module fallback.
+
+## Save a reviewed file view
+
+In an explicit private data root, select a file group or duplicate proposal with a
+`view_sha256`. The digest binds the collection, proposal and current record
+revisions. Missing observations, other proposal kinds and truncated proposals
+outside the displayed set have no executable route. The view contains references
+only. Original paths, mail and calendars stay unchanged.
+
+Use a fresh private directory for each review. Set `DATA` to the existing external
+data root and `REVIEW` to the fresh directory. Substitute the displayed digest.
+
+```sh
+python -I -B workbench.py --data-root "$DATA" run knowledge -- --collection demo propose
+python -I -B workbench.py --data-root "$DATA" view-plan --collection demo --view-sha256 VIEW_SHA256 > "$REVIEW/view.json"
+python -I -B workbench.py --data-root "$DATA" run forge -- run "$REVIEW/view.json"
+```
+
+Check the collection, destination, reviewed source inputs, interpreter and
+transition in the simulation. Only after approval use the returned plan ID.
+
+```sh
+python -I -B workbench.py --data-root "$DATA" run forge -- run "$REVIEW/view.json" --execute --expect-plan PLAN_ID
+python -I -B workbench.py --data-root "$DATA" view-show --collection demo --view-sha256 VIEW_SHA256
+python -I -B workbench.py --data-root "$DATA" run forge -- inspect-effect "$REVIEW/view.json" --output "$REVIEW/state.json"
+```
+
+A changed selection or withdrawal invalidates readback. Preserve any interrupted
+attempt for [Forge reconciliation](../modules/aegis-forge/README.md). To undo a
+successful creation, first establish ownership and check that the recorded effect
+is unchanged, reconciled and idle. Supply the actual reviewer and reason.
+
+```sh
+python -I -B workbench.py --data-root "$DATA" view-undo-plan --plan "$REVIEW/view.json" --assessment "$REVIEW/state.json" --expect-assessment ASSESSMENT_ID --reviewer REVIEWER --reason REASON --attest-effect-owned --attest-effects-reconciled --attest-no-inflight > "$REVIEW/undo.json"
+python -I -B workbench.py --data-root "$DATA" run forge -- run "$REVIEW/undo.json"
+```
+
+Review this separate removal plan before using its own ID with `--execute
+--expect-plan`. Keep a single writer for the private directory. Forge checks file
+identity and hashes but cannot exclude a competing filesystem writer. A repeated
+plan ID returns the existing receipt.

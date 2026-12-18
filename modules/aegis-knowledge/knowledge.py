@@ -711,7 +711,9 @@ class Collection:
                                   'suggestion': 'Consider a category for this sender; simulate on a holdout tranche.',
                                   'condition': {'sender': sender}, 'action': {'category': 'Review'},
                                   'confidence': 'frequency_only'})
+        missing = set()
         for key, observed in self.db.execute('SELECT m.id,m.observed_at FROM missing_files m JOIN records r ON r.id=m.id WHERE r.active=1 ORDER BY m.id'):
+            missing.add(key)
             proposals.append({'kind':'missing_file_review','evidence':[key],'observed_at':observed,
                               'suggestion':'Not observed in final eligible enumeration; review original path. No deletion inferred.'})
         events.sort()
@@ -731,8 +733,21 @@ class Collection:
         for proposal in proposals:
             proposal.update(id=digest(proposal), status='proposed', executable=False,
                             revisions={key: records[key]['revision'] for key in proposal['evidence']})
+            if proposal['kind'] in ('file_group', 'duplicate_review') and missing.isdisjoint(proposal['evidence']):
+                proposal['view_sha256'] = digest(self.view_descriptor(proposal))
         return {'proposals': proposals, 'applied': 0, 'coverage': 'current_collection_only',
                 'truncated': truncated, 'limit': 100}
+
+    def view_descriptor(self, proposal):
+        """Persist opaque references only. A suggestion is never a command."""
+        return {'schema_version':1, 'collection':self.name, 'kind':proposal['kind'],
+                'proposal_id':proposal['id'], 'revisions':proposal['revisions']}
+
+    def current_view(self, expected):
+        for proposal in self.proposals()['proposals']:
+            if proposal.get('view_sha256') == expected and expected:
+                return self.view_descriptor(proposal)
+        raise ValueError('unknown_or_stale_file_view')
 
     def calendar_window(self, start, end, buffer_minutes=0, *, ics_python=None):
         lo, hi = (datetime.fromisoformat(timestamp(value)) for value in (start,end))

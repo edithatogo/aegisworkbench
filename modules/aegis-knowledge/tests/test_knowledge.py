@@ -150,6 +150,13 @@ class Acceptance(unittest.TestCase):
                 proposals = collection.proposals()
                 self.assertEqual(proposals['applied'], 0)
                 self.assertTrue(any(p['kind'] == 'duplicate_review' for p in proposals['proposals']))
+                group = next(p for p in proposals['proposals'] if p['kind'] == 'duplicate_review')
+                view = collection.current_view(group['view_sha256'])
+                self.assertEqual(knowledge.digest(view), group['view_sha256'])
+                self.assertEqual(view['revisions'], group['revisions'])
+                self.assertNotIn('suggestion', view)
+                with self.assertRaises(ValueError):
+                    collection.current_view(group['id'])
                 self.assertTrue((source / 'a.txt').exists() and (source / 'b.txt').exists())
                 (source / 'c.txt').unlink()
                 knowledge.scan(collection, source, WHEN, limit=1)
