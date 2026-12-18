@@ -135,3 +135,22 @@ Related records and semantic-only hits remain available as context in
 `evidence`. A summary abstains when no retrieval hit has a matching term.
 The selector uses the indexed text and title, with a 1,200-character extract
 limit. An upstream extraction limit still applies.
+
+### Check the full annotated SciFact citation set
+
+For the existing hash-pinned BEIR SciFact ZIP and original SciFact data
+archive, run the passage selector without loading a model or creating an index.
+Use the qualified repository interpreter and choose a new private report path.
+
+```sh
+python -I -B scripts/benchmark_scifact.py --passages-only \
+  --archive "$BEIR_ZIP" --original "$SCIFACT_TAR" --output "$PRIVATE/new-report.json"
+```
+
+This uses all positive test citations, excluding pairs with no annotated
+rationale from scoring. Each point requires verified offsets and a complete
+annotated sentence after whitespace normalization. The selected document is
+supplied to the selector. This does not measure document retrieval, stance or
+abstention on unanswerable queries. Use `frozen-compare --kind evaluation`
+for reports on the same pairs. Keep the public datasets outside Git and
+retain the original attribution in the [evaluation record](../conductor/verification.md).

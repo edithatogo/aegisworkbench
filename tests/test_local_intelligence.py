@@ -139,6 +139,9 @@ class LocalIntelligence(unittest.TestCase):
         self.assertEqual(text[passage['start']:passage['end']],passage['quote'])
         title = ext.evidence_passage({'title':'Rare isotope','text':'An unrelated body.'},'rare')
         self.assertEqual(title['field'],'title')
+        primary = ext.evidence_passage({'title':'Canal closure time','text':'A canal closed at noon.'},'canal closure')
+        self.assertEqual(primary['field'],'text')
+        self.assertEqual(primary['quote'],'A canal closed at noon.')
         self.assertIsNone(ext.evidence_passage({'title':'Other','text':'An unrelated body.'},'rare'))
 
     def test_frozen_passage_labels_hold_on_missed_spans_and_preserve_privacy(self):

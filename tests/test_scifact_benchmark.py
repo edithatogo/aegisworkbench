@@ -12,6 +12,21 @@ b=importlib.util.module_from_spec(spec);spec.loader.exec_module(b)
 
 
 class SciFactBenchmark(unittest.TestCase):
+    def test_only_annotated_claim_document_pairs_are_scored(self):
+        docs={'a':{'title':'Topic','text':'Water evidence.'},'b':{'title':'Topic','text':'Water none.'}}
+        originals={key:{'title':d['title'],'abstract':[d['text']]} for key,d in docs.items()}
+        labels={'q':{'evidence':{'a':[{'sentences':[0],'label':'CONTRADICT'}]}}}
+        args=({'q':{'a','b'}},docs,originals,{'q':'water'},labels)
+        report=b.passage_report(*args)
+        self.assertEqual(report['citation_pairs'],2)
+        self.assertEqual([row['id'] for row in report['per_case']],['q:a'])
+        self.assertEqual(report['mean_score'],1)
+        self.assertNotIn('Water evidence',json.dumps(report))
+        with patch.object(b.ext,'evidence_passage',return_value=None):
+            failed=b.passage_report(*args)
+        self.assertTrue(failed['per_case'][0]['rationale_available'])
+        self.assertEqual(b.ext.guard(report,failed)['decision'],'hold')
+
     def test_metrics_and_rationale_selector_use_gold_labels(self):
         result=b.scores(['unjudged','one','two'],{'one','two'})
         self.assertEqual(result['recall_at_10'],1)

@@ -41,7 +41,8 @@ def evidence_passage(row, query, *, allow_context=False):
             if best and best[0] == len(terms):
                 break
             left = boundary.end()
-        if best and best[0] == len(terms):
+        # A title can repeat every query word without supplying a supporting sentence.
+        if best:
             break
     if best is None:
         if not allow_context:

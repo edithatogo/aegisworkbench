@@ -63,22 +63,49 @@ def scores(hits,gold):
 
 
 def quote_score(record,query,original,rationales):
+    source=normal(record['text'])
+    available=any(all(normal(original['abstract'][i]) in source for i in r['sentences']) for r in rationales)
     passage=ext.evidence_passage(record,query)
-    if not passage:return {'exact_offsets':False,'exact_labelled_sentence':False,'complete_single_sentence_rationale':False,'rationale_available':False}
-    quote=normal(passage['quote']);source=normal(record['text'])
+    if not passage:return {'exact_offsets':False,'exact_labelled_sentence':False,'complete_single_sentence_rationale':False,'rationale_available':available}
+    quote=normal(passage['quote'])
     sentences=[normal(original['abstract'][i]) for r in rationales for i in r['sentences']]
     return {'exact_offsets':record[passage['field']][passage['start']:passage['end']]==passage['quote'] and hashlib.sha256(passage['quote'].encode()).hexdigest()==passage['quote_sha256'],
             'exact_labelled_sentence':quote in sentences,
             'complete_single_sentence_rationale':any(len(r['sentences'])==1 and quote==normal(original['abstract'][r['sentences'][0]]) for r in rationales),
-            'rationale_available':any(all(normal(original['abstract'][i]) in source for i in r['sentences']) for r in rationales)}
+            'rationale_available':available}
+
+
+def passage_report(qrel, docs, originals, queries, claims):
+    """Score supplied cited documents only. Unlabelled pairs are not abstention labels."""
+    rows=[]
+    for qid in sorted(qrel):
+        for did in sorted(qrel[qid]):
+            labels=claims[qid]['evidence'].get(did,[])
+            if not labels:
+                continue
+            doc,original=docs[did],originals[did]
+            if doc['title']!=original['title']:
+                raise ValueError('document_crosswalk_mismatch')
+            record={'title':doc['title'][:240], 'text':doc['text'][:262144]}
+            start=time.perf_counter()
+            result=quote_score(record,queries[qid],original,labels)
+            rows.append({'id':qid+':'+did, 'seconds':time.perf_counter()-start,
+                         'score':int(result['exact_offsets'] and result['exact_labelled_sentence']),**result})
+    if not rows:
+        raise ValueError('no_annotated_pairs')
+    return {'schema_version':1, 'provider':'extractive_window_v1', 'task':'scifact_cited_sentence',
+            'dataset_sha256':w.canonical_hash([BEIR,ORIGINAL]), 'split_sha256':w.canonical_hash([r['id'] for r in rows]),
+            'citation_pairs':sum(map(len,qrel.values())), 'per_case':rows,
+            'mean_score':statistics.mean(r['score'] for r in rows), 'automatic_promotion':False}
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive',type=Path,required=True);parser.add_argument('--original',type=Path,required=True)
-    parser.add_argument('--data-root',type=Path,required=True);parser.add_argument('--bundle',type=Path,required=True)
-    parser.add_argument('--expect-manifest',required=True);parser.add_argument('--output',type=Path,required=True)
-    parser.add_argument('--journal',type=Path,required=True);parser.add_argument('--resume',action='store_true')
+    parser.add_argument('--passages-only',action='store_true',help='Score all annotated test citations without a model or index')
+    parser.add_argument('--data-root',type=Path);parser.add_argument('--bundle',type=Path)
+    parser.add_argument('--expect-manifest');parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--journal',type=Path);parser.add_argument('--resume',action='store_true')
     parser.add_argument('--expect-journal');parser.add_argument('--stop-after',type=int)
     parser.add_argument('--threads',type=int,default=2);parser.add_argument('--device',choices=('cpu','metal'),default='cpu')
     parser.add_argument('--embedding-device',choices=('cpu','metal'),default='cpu')
@@ -87,16 +114,23 @@ def main():
     if w.sha256(args.archive)!=BEIR or w.sha256(args.original)!=ORIGINAL:raise ValueError('dataset_digest_mismatch')
     output=args.output.absolute()
     if output.exists() or output.resolve().is_relative_to(ROOT):raise ValueError('new_output_outside_application_required')
-    journal=args.journal.absolute()
-    if journal.resolve().is_relative_to(ROOT) or journal==output or journal.is_symlink():raise ValueError('external_journal_required')
-    if args.stop_after is not None and not 1<=args.stop_after<=300:raise ValueError('invalid_stop_after')
-    if args.resume:
-        if not args.expect_journal or not journal.is_file() or w.sha256(journal)!=args.expect_journal:
-            raise ValueError('reviewed_journal_digest_required')
-    elif journal.exists() or args.expect_journal:
-        raise ValueError('new_journal_required')
-    data=w.data_root(args.data_root)
-    if data.exists()!=args.resume:raise ValueError('new_data_root_or_explicit_resume_required')
+    model_args=(args.data_root,args.bundle,args.expect_manifest,args.journal)
+    if args.passages_only:
+        if any(value is not None for value in (*model_args,args.expect_journal,args.stop_after)) or args.resume:
+            parser.error('passage evaluation does not use a model, data root or journal')
+    else:
+        if not all(model_args):
+            parser.error('retrieval requires --data-root, --bundle, --expect-manifest and --journal')
+        journal=args.journal.absolute()
+        if journal.resolve().is_relative_to(ROOT) or journal==output or journal.is_symlink():raise ValueError('external_journal_required')
+        if args.stop_after is not None and not 1<=args.stop_after<=300:raise ValueError('invalid_stop_after')
+        if args.resume:
+            if not args.expect_journal or not journal.is_file() or w.sha256(journal)!=args.expect_journal:
+                raise ValueError('reviewed_journal_digest_required')
+        elif journal.exists() or args.expect_journal:
+            raise ValueError('new_journal_required')
+        data=w.data_root(args.data_root)
+        if data.exists()!=args.resume:raise ValueError('new_data_root_or_explicit_resume_required')
     with zipfile.ZipFile(args.archive) as z:
         def read_zip(name):
             info=z.getinfo(name)
@@ -112,7 +146,7 @@ def main():
             return list(map(json.loads,tar.extractfile(info)))
         originals={str(row['doc_id']):row for row in read_tar('data/corpus.jsonl')}
         claims={str(row['id']):row for row in read_tar('data/claims_dev.jsonl')}
-    sample=sorted(docs,key=lambda d:hashlib.sha256(d['_id'].encode()).hexdigest())[:2000]
+    sample=docs if args.passages_only else sorted(docs,key=lambda d:hashlib.sha256(d['_id'].encode()).hexdigest())[:2000]
     by_doc={d['_id']:d for d in sample};ids=set(by_doc);qrel=defaultdict(set)
     for item in qrels:
         if item['corpus-id'] in ids and int(item['score'])>0:qrel[item['query-id']].add(item['corpus-id'])
@@ -120,6 +154,16 @@ def main():
     if any(q not in claims or claims[q]['claim']!=queries[q] for q in query_ids):raise ValueError('claim_crosswalk_mismatch')
     for q in query_ids:
         if not qrel[q].issubset({str(n) for n in claims[q]['cited_doc_ids']}):raise ValueError('citation_crosswalk_mismatch')
+    if args.passages_only:
+        report=passage_report(qrel,by_doc,originals,queries,claims)
+        report.update(source_commit=w.git('rev-parse','HEAD'),beir_sha256=BEIR,original_sha256=ORIGINAL)
+        output.parent.mkdir(parents=True,exist_ok=True)
+        with output.open('x') as stream:
+            json.dump(report,stream,indent=2,allow_nan=False)
+            stream.write('\n')
+        print(json.dumps({'report_sha256':w.sha256(output),'annotated_pairs':len(report['per_case']),
+                          'exact_matches':sum(row['score'] for row in report['per_case'])}))
+        return
     manifest,fingerprint=w.verified_model_bundle(args.bundle,args.expect_manifest)
     fingerprint=w.embedding_fingerprint(fingerprint,args.embedding_device)
     identity={'schema_version':1,'beir_sha256':BEIR,'original_sha256':ORIGINAL,'model_fingerprint':fingerprint,
