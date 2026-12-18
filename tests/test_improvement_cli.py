@@ -28,6 +28,16 @@ class ImprovementCLI(unittest.TestCase):
                 path=base/name;raw=(json.dumps(value,sort_keys=True)+'\n').encode();path.write_bytes(raw)
                 return path,hashlib.sha256(raw).hexdigest()
             call('run','knowledge','--','--collection','selected','scan',source,'--observed-at','2026-01-01T00:00:00Z')
+            labels,digest=save('labels.json',{'schema_version':1,'cases':[
+                {'id':'no','query':'water turbine','title':'','text':'Water.', 'expected':None}]})
+            result=call('evaluate-passages',labels,'--expect-cases',digest,'--min-query-coverage','1')
+            self.assertTrue(result['per_case'][0]['abstained'])
+            self.assertEqual(result['min_query_coverage'],1)
+            retrieved=call('grounded','water','--collection','selected','--min-query-coverage','1')
+            self.assertFalse(retrieved['abstained'])
+            self.assertEqual(retrieved['min_query_coverage'],1)
+            self.assertIn('invalid_min_query_coverage',str(call('grounded','water','--collection','selected',
+                                                                 '--min-query-coverage','nan',expected=2)))
             cases,_=save('cases.json',{'schema_version':1,'cases':[
                 {'query':'water','expected_uris':[(source/'one.txt').as_uri()]},
                 {'query':'forest','expected_uris':[(source/'two.txt').as_uri()]}]})

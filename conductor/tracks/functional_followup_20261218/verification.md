@@ -127,7 +127,7 @@ redistribution still require separate evidence. No release was published.
 
 ## Local passage comparisons
 
-Local work after `9b45531` is outside the signed rehearsal. At `ecdaa78`
+The rehearsal at `9b45531` predates these changes. The signed inventory at `284fbba` includes them. At `ecdaa78`
 the comparator held a lost complete rationale even when the headline
 score was unchanged. It rejected inconsistent score and offset flags,
 changed input hashes, stale splits and incompatible labels across a
@@ -162,3 +162,41 @@ and rechecked the source before reporting. The SQuAD reports matched
 byte for byte across checkout and export. SciFact matched on all case
 outcomes with timing excluded. Revert the dependent comparison commits
 in reverse order if necessary. Preserve original reports and holds.
+
+## Local abstention trial
+
+After [PR #161](https://github.com/edithatogo/aegisworkbench/pull/161)
+the baseline is `284fbba`. The [earlier comparison](#local-passage-comparisons)
+is included there. The optional [query coverage setting](../../../docs/CONTINUOUS_IMPROVEMENT.md#test-abstention-with-squad-20)
+at `33a0ecd` remains local. It can withhold a summary when the best
+passage contains too few distinct query words. Retrieved evidence keeps
+its revision and offsets. The default still requires a literal match.
+
+The pilot used the official [SQuAD 2.0](https://rajpurkar.github.io/SQuAD-explorer/)
+training file with SHA-256
+`68dcfbb971bd3e96d5b46c7177b16c1a4e7d4bdef19fb204502738552dede002`.
+Group questions by article. Interpret the SHA-256 digest of the UTF-8
+title as a big-endian integer modulo five. Bucket one supplied the pilot.
+The highest tenth retaining at least 95% of its previous span hits was
+0.30. Freeze that value before evaluating bucket zero, which contains
+92 articles and 27,073 questions. Keep the data outside Git.
+
+| Split | Span hits at default | Span hits at 0.30 | Correct abstentions at default | Correct abstentions at 0.30 |
+| --- | ---: | ---: | ---: | ---: |
+| Familiar development | 4,718 / 5,928 | 4,535 / 5,928 | 17 / 5,945 | 566 / 5,945 |
+| Reserved training articles | 12,745 / 16,938 | 12,120 / 16,938 | 21 / 10,135 | 1,104 / 10,135 |
+
+**Hold.** The reserved articles gained 1,083 correct abstentions but lost
+625 covered spans. The development file lost 183. Both exceed the
+zero-loss limit. Recounting from the original offsets and selected
+passages reproduced both results. The experiment measures containment
+in supplied paragraphs. It cannot establish answer quality, calibration
+or performance in another domain. Keep the default unchanged. A future
+candidate needs fresh labelled articles and a frozen comparison.
+
+Two reviewers checked the proposed changes. Tests cover empty selections,
+invalid thresholds, contradictory labels and losses hidden by an overall
+score. With networking disabled, the CLI kept the same revision and
+quote when it withheld a fictional summary and included the summary at
+the exact threshold. To undo the trial, revert the local implementation
+and retain the comparison record.

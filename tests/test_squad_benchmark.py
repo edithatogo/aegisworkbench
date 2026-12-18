@@ -32,6 +32,37 @@ class SquadBenchmark(unittest.TestCase):
         self.assertEqual(result['long_context'], result['all'])
         self.assertEqual(result['long_context']['correct_abstentions'], 1)
 
+    def test_extra_abstentions_cannot_cancel_a_lost_span(self):
+        questions = [
+            dict(question='canal gates', is_impossible=False, answers=[dict(answer_start=0, text='Canal')]),
+            dict(question='canal bank', is_impossible=True, answers=[]),
+        ]
+        articles = [dict(paragraphs=[dict(context='Canal.', qas=questions)])]
+        result = bench.compare(articles, .6)
+        self.assertEqual(result['counts']['all']['correct_abstentions'], 1)
+        self.assertEqual(result['comparison']['lost_spans'], 1)
+        self.assertEqual(result['comparison']['gained_abstentions'], 1)
+        self.assertEqual(result['comparison']['decision'], 'hold')
+        self.assertEqual(bench.compare(iter(articles), .5)['comparison']['lost_spans'], 0)
+        with self.assertRaisesRegex(ValueError,'no_questions'):
+            bench.compare([], .5)
+        with self.assertRaisesRegex(ValueError, 'invalid_min_query_coverage'):
+            bench.compare(articles, float('nan'))
+
+    def test_official_training_file_is_opt_in_and_split_by_article(self):
+        data = [{'title':str(i)} for i in range(20)]
+        selected = bench.holdout_articles(data)
+        self.assertTrue(selected)
+        self.assertLess(len(selected), len(data))
+        self.assertEqual(selected, list(reversed(bench.holdout_articles(data[::-1]))))
+        for row in selected:
+            self.assertEqual(int(bench.hashlib.sha256(row['title'].encode()).hexdigest(),16)%5,0)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp).resolve()/'unverified'
+            path.write_bytes(b'{}')
+            with self.assertRaisesRegex(ValueError, 'dataset_digest_mismatch'):
+                bench.evaluate_report(path, training_holdout=True)
+
     def test_bad_offset_or_inconsistent_label_stops_scoring(self):
         question = dict(question='pond', is_impossible=False, answers=[dict(answer_start=1, text='Pond')])
         data = [dict(paragraphs=[dict(context='Pond.', qas=[question])])]

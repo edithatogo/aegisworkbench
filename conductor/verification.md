@@ -1,5 +1,38 @@
 # Local verification record
 
+## Passage evaluation received on 18 December 2026
+
+[Policy #571](https://github.com/edithatogo/repository-standards/pull/571)
+merged at `d39c9966ec8f5f24be9cc4ee40e39c21d60ede4b` after its three required
+checks passed. Both optional image checks finished after the merge.
+[Image evidence](https://github.com/edithatogo/repository-standards/actions/runs/50292766551)
+verified seven backports with zero ignored matches. All ten policy
+workflows on main passed before the Workbench push.
+
+[Workbench #161](https://github.com/edithatogo/aegisworkbench/pull/161)
+merged at `284fbbafe18298d4b53117dd594896463f2f5135`. The four reviewed
+commits and the workflow pin are ancestors. Both repositories received
+the exact reviewed trees. All fourteen required checks passed. The
+[security workflow](https://github.com/edithatogo/aegisworkbench/actions/runs/50296267346)
+and local checks agreed on 21 reviewed flows across 136 files with no
+blockers. Local tests ran 228 cases with three platform skips.
+
+All fourteen push workflows and eight qualification runs passed.
+Seven earlier reconciliations were superseded. The final reconciliation succeeded. [Browser checks](https://github.com/edithatogo/aegisworkbench/actions/runs/50296266535)
+covered nine fictional workflows per platform. The prior manual keyboard
+checks remain specific to `d858f23`. The [portable builds](https://github.com/edithatogo/aegisworkbench/actions/runs/50296323236)
+and [native checks](https://github.com/edithatogo/aegisworkbench/actions/runs/50296294258)
+matched the selected revision. The private signature covers the hashes
+of both sources and all five portable packages. Offline runs matched
+on macOS ARM64, Linux ARM64 and Linux x86-64 (under Rosetta).
+The Windows standard-user jobs passed on hosted runners. A new guest
+run, offline Intel Mac, managed-device and microphone acceptance,
+assistive technology and owner privacy and redistribution decisions
+remain open. There was no publication.
+
+The [abstention trial](./tracks/functional_followup_20261218/verification.md#local-abstention-trial)
+is separate from this signed revision.
+
 ## Dictation verifier received on 18 December 2026
 
 [Policy #569](https://github.com/edithatogo/repository-standards/pull/569)
