@@ -110,7 +110,7 @@ def main():
     parser.add_argument('--threads',type=int,default=2);parser.add_argument('--device',choices=('cpu','metal'),default='cpu')
     parser.add_argument('--embedding-device',choices=('cpu','metal'),default='cpu')
     args=parser.parse_args()
-    if not w.verify()['ok']:raise ValueError('clean_verified_checkout_required')
+    source,revision=ext.verified_source()
     if w.sha256(args.archive)!=BEIR or w.sha256(args.original)!=ORIGINAL:raise ValueError('dataset_digest_mismatch')
     output=args.output.absolute()
     if output.exists() or output.resolve().is_relative_to(ROOT):raise ValueError('new_output_outside_application_required')
@@ -156,7 +156,8 @@ def main():
         if not qrel[q].issubset({str(n) for n in claims[q]['cited_doc_ids']}):raise ValueError('citation_crosswalk_mismatch')
     if args.passages_only:
         report=passage_report(qrel,by_doc,originals,queries,claims)
-        report.update(source_commit=w.git('rev-parse','HEAD'),beir_sha256=BEIR,original_sha256=ORIGINAL)
+        if ext.verified_source()!=(source,revision):raise ValueError('checkout_changed_during_evaluation')
+        report.update(source_commit=revision,beir_sha256=BEIR,original_sha256=ORIGINAL)
         output.parent.mkdir(parents=True,exist_ok=True)
         with output.open('x') as stream:
             json.dump(report,stream,indent=2,allow_nan=False)
@@ -167,7 +168,7 @@ def main():
     manifest,fingerprint=w.verified_model_bundle(args.bundle,args.expect_manifest)
     fingerprint=w.embedding_fingerprint(fingerprint,args.embedding_device)
     identity={'schema_version':1,'beir_sha256':BEIR,'original_sha256':ORIGINAL,'model_fingerprint':fingerprint,
-              'manifest_sha256':args.expect_manifest,'source_commit':w.git('rev-parse','HEAD'),
+              'manifest_sha256':args.expect_manifest,'source_commit':revision,
               'corpus_ids_sha256':w.canonical_hash(sorted(ids)),'query_ids_sha256':w.canonical_hash(query_ids),
               'threads':args.threads,'device':args.device,'embedding_device':args.embedding_device,'candidate_limit':20,'result_limit':10}
     rows=[]
@@ -272,6 +273,7 @@ def main():
               'queries without an evidence document in the sample are excluded from evidence retrieval metrics, not labelled no-answer',
               'BEIR dataset card declares CC-BY-SA-4.0; original claims are CC-BY-4.0 and abstracts ODC-By-1.0',
               'no calibrated abstention threshold, model promotion, native package or target-device qualification']}
+    if ext.verified_source()!=(source,revision):raise ValueError('checkout_changed_during_evaluation')
     output.parent.mkdir(parents=True,exist_ok=True)
     with output.open('x') as f:json.dump(report,f,indent=2,allow_nan=False);f.write('\n')
     print(json.dumps({'report':str(output),'report_sha256':w.sha256(output),'aggregate':aggregate},indent=2))

@@ -32,6 +32,51 @@ class Improvement(unittest.TestCase):
         path=self.base/name; raw=json.dumps(document,sort_keys=True).encode();path.write_bytes(raw)
         return path,hashlib.sha256(raw).hexdigest()
 
+    def test_citation_guard_counts_lost_rationales_once_and_checks_offsets(self):
+        def report(complete):
+            cases=[dict(id=str(i),score=1,seconds=1,exact_offsets=True,exact_labelled_sentence=True,
+                        rationale_available=True,complete_single_sentence_rationale=flag)
+                   for i,flag in enumerate(complete)]
+            return dict(schema_version=1,task='scifact_cited_sentence',dataset_sha256='a'*64,
+                        split_sha256=w.canonical_hash([r['id'] for r in cases]),citation_pairs=3,per_case=cases)
+        a,b=report([True,False]),report([False,True])
+        result=ext.frozen_compare('evaluation',*self.save('a',a),*self.save('b',b))
+        self.assertEqual(result['decision'],'hold')
+        self.assertEqual(result['comparison']['regressed_cases'],1)
+        self.assertEqual(ext.guard(a,b,1)['decision'],'eligible_for_human_review')
+        loss=report([False,False])
+        self.assertEqual(ext.guard(a,loss,1)['decision'],'hold')
+        self.assertEqual(ext.guard(a,loss)['citation_changes']['complete_single_sentence_rationale'],-1)
+        loss['per_case'][0].update(exact_offsets=False,exact_labelled_sentence=False,score=0)
+        self.assertEqual(ext.guard(a,loss)['regressed_cases'],1)
+        dropped=copy.deepcopy(loss)
+        dropped['per_case'][0]['exact_offsets']=True
+        self.assertEqual(ext.guard(dropped,loss,1)['decision'],'hold')
+        self.assertEqual(ext.guard(a,a)['decision'],'eligible_for_human_review')
+        self.assertFalse(ext.guard(a,a)['automatic_promotion'])
+        for field,value in [('exact_offsets',False),('score',0),('exact_labelled_sentence',False),
+                            ('complete_single_sentence_rationale',1),('rationale_available',False)]:
+            bad=copy.deepcopy(a)
+            bad['per_case'][0][field]=value
+            with self.subTest(field=field),self.assertRaisesRegex(ValueError,'invalid_citation'):
+                ext.guard(a,bad)
+        stale=dict(a,split_sha256='c'*64)
+        with self.assertRaisesRegex(ValueError,'invalid_citation_cohort'):ext.guard(stale,stale)
+        sources=['d'*64,'e'*64]
+        linked=dict(a,beir_sha256=sources[0],original_sha256=sources[1],dataset_sha256=w.canonical_hash(sources))
+        self.assertEqual(ext.guard(linked,linked)['decision'],'eligible_for_human_review')
+        for field in ('beir_sha256','original_sha256'):
+            bad=dict(linked);del bad[field]
+            with self.subTest(field=field),self.assertRaisesRegex(ValueError,'invalid_citation_cohort'):
+                ext.guard(linked,bad)
+            with self.subTest(field=field),self.assertRaisesRegex(ValueError,'invalid_citation_cohort'):
+                ext.guard(linked,dict(linked,**{field:'0'*64}))
+        malformed=dict(linked,beir_sha256='x',dataset_sha256=w.canonical_hash(['x',sources[1]]))
+        with self.assertRaisesRegex(ValueError,'invalid_citation_cohort'):ext.guard(malformed,malformed)
+        with self.assertRaises(ValueError):ext.guard(a,dict(a,citation_pairs=4))
+        b['per_case'][0]['rationale_available']=False
+        with self.assertRaisesRegex(ValueError,'benchmark_cohort_changed'):ext.guard(a,b)
+
     def test_case_budget_never_waives_aggregate_recall_or_summary_checks(self):
         before={'schema_version':1,'dataset_sha256':'a'*64,'split_sha256':'b'*64,
                 'task':'retrieval_mrr_at_3','provider':'fixture','mean_score':1,'median_seconds':1,

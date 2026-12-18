@@ -1,6 +1,6 @@
 # Dictation acceptance preparation review
 
-## Review state
+## Initial review of PR #152
 
 This records review of preparation changes based on received source
 `069f2e6c047d255719e4b4112df511a608f8da1d`, first published as
@@ -351,7 +351,7 @@ records, source and run identifiers, the shared runtime licence and the
 agreement between the reported text comparison and both text hashes.
 The reviewed verifier accepted the original workflow ZIP and all 17
 focused bundle tests passed. This readback used no packaged executable.
-The local change still needs separate integration and hosted checks.
+At that point integration and hosted checks were still pending.
 
 ## Offline source comparison
 
@@ -373,5 +373,23 @@ For T4 use the [session record](../dictation_deployment_acceptance_20261215/prep
 and the [receiving procedure](../../../docs/DICTATION_DISTRIBUTION.md#prepare-a-paired-windows-evaluation-candidate).
 Freeze the intended package and configuration with the approved criteria
 before collecting authorised evidence. Keep the original workbook blank.
-Integration and hosted checks for the verifier remain open. The separate
+The separate
 [G2 requirements](../dictation_deployment_acceptance_20261215/plan.md) still apply.
+
+## Receiving review for PR #160
+
+The [merged verifier](https://github.com/edithatogo/aegisworkbench/pull/160)
+passed the [receiving checks](../../verification.md#dictation-verifier-received-on-18-december-2026)
+at `9b45531`. Two read-only reviews covered the code and its policy binding.
+The private session addendum identifies the earlier verifier. The new offline
+run reproduced its result with the merged code. It matched all 984 Workbench
+and 12 Dictate files to `27e659f` without running the packaged programs.
+The original ordered comparison and owner workbook are unchanged.
+
+[Hosted qualification](https://github.com/edithatogo/aegisworkbench/actions/runs/50286504845)
+verified reproducibility and eleven fictional browser checks each on Linux,
+macOS and Windows. This completes preparation through T4. Keep G2 open for
+agreed criteria, managed devices, physical microphones, authorised recordings,
+independent references and specialist adjudication. If a mismatch appears,
+stop relying on the affected receipt and repeat verification from the retained
+inputs. Revert code through a reviewed change and preserve all earlier records.

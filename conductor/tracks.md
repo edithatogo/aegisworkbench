@@ -9,7 +9,7 @@ for outstanding release checks.
 
 - [x] **Track: Functional follow-up**
   *Link: [Implementation and acceptance](./tracks/functional_followup_20261218/index.md)*
-  *Status: [PR #159 received](./tracks/functional_followup_20261218/verification.md#receiving-checks-for-pr-159) at `d858f23`. Hosted and signed package checks passed. Device and release gates remain open.*
+  *Status: [PR #159 received](./tracks/functional_followup_20261218/verification.md#receiving-checks-for-pr-159) at `d858f23`. [Later comparison work](./tracks/functional_followup_20261218/verification.md#local-passage-comparisons) remains local. Device and release gates remain open.*
 
 - [x] **Track: Non-agentic documentation dictation**
   *Link: [Archive-owned integration track](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/index.md)*
@@ -19,6 +19,6 @@ for outstanding release checks.
   *Link: [Workbench-owned G2 track](./tracks/dictation_deployment_acceptance_20261215/index.md)*
   *Status: Blocked pending actual Windows/macOS managed-device/microphone evidence, representative licensed documentation audio and specialist adjudication. Hosted software qualification does not satisfy G2.*
 
-- [~] **Track: Dictation acceptance preparation**
+- [x] **Track: Dictation acceptance preparation**
   *Link: [Bounded evidence and candidate preparation](./tracks/dictation_acceptance_preparation_20261215/index.md)*
-  *Status: PR #152 merged. The corrected pair and one ordered Windows comparison are verified for `27e659f`. The offline verifier is local. Its integration and G2 remain open.*
+  *Status: PR #152 merged. The corrected pair and one ordered Windows comparison are verified for `27e659f`. [PR #160 received](./tracks/dictation_acceptance_preparation_20261215/review.md#receiving-review-for-pr-160) at `9b45531`. Preparation is complete. G2 remains open.*

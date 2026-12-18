@@ -54,8 +54,8 @@ Newer reports include case numbers that the reader checks against row order.
 ```
 
 R8 evaluations must match on dataset, split, task, case IDs and metrics.
-The reader checks supplied summaries against the case rows. The retrieval
-and SciFact evaluations require recall for every case. Older classification
+The reader checks supplied summaries against the case rows. Retrieval and
+SciFact ranking evaluations require recall for every case. Older classification
 reports can supply recall for the same subset on both sides. To include an
 evaluation in telemetry, supply recall for every case or omit it throughout.
 
@@ -125,8 +125,11 @@ python -I -B workbench.py evaluate-passages cases.json --expect-cases CASES_SHA2
 
 The report retains case IDs, scores, abstentions and timings. Use
 `frozen-compare --kind evaluation` with two saved reports from the same
-reviewed file. A point means that the extract contains the whole labelled
-span in the designated field or that the selector abstained as required.
+reviewed file. The reader checks case IDs and rejects conflicting labels
+across the selected history. A correct abstention and a correct extract
+cannot both describe the same case. A point means that the extract contains
+the whole labelled span in the designated field or that the selector
+abstained as required.
 This measures selection on supplied records. It cannot establish retrieval
 recall, entailment, model calibration or clinical suitability.
 
@@ -152,5 +155,37 @@ rationale from scoring. Each point requires verified offsets and a complete
 annotated sentence after whitespace normalization. The selected document is
 supplied to the selector. This does not measure document retrieval, stance or
 abstention on unanswerable queries. Use `frozen-compare --kind evaluation`
-for reports on the same pairs. Keep the public datasets outside Git and
+for reports on the same pairs. The reader checks the ordered case IDs,
+coverage, source hashes when supplied, and consistency of each score
+with its offset and sentence flags. It cannot recheck a quote without
+the original text.
+
+The comparison reports changes in counts for exact offsets, labelled
+sentences and complete single-sentence rationales. A case that loses
+several measures counts once. A net loss on any measure puts the candidate
+on hold even if the mean score stays the same and the case budget allows it.
+Keep the public datasets outside Git and
 retain the original attribution in the [evaluation record](../conductor/verification.md).
+
+### Test abstention with SQuAD 2.0
+
+Save the original development file from the [Stanford Question Answering
+Dataset](https://rajpurkar.github.io/SQuAD-explorer/) outside the checkout.
+Keep the dataset under its [CC BY-SA 4.0 licence](https://creativecommons.org/licenses/by-sa/4.0/).
+See [Rajpurkar, Jia and Liang (2018)](https://aclanthology.org/P18-2124/)
+for the question and annotation design.
+
+```sh
+.venv/bin/python -I -B scripts/benchmark_squad.py "$PRIVATE/dev-v2.0.json"
+```
+
+The offline reader checks the file digest before scoring. Each question
+gets one attempt using its supplied paragraph. For answerable questions
+the selected passage must contain at least one complete reference span at
+its original offsets. For unanswerable questions only an empty selection
+earns credit. The reader ignores suggested wrong answers. It prints counts
+for all questions and separately for paragraphs longer than the selector's
+1,200-character window. These groups overlap.
+
+This measures passage selection. It cannot establish answer correctness or
+retrieval quality. Do not compare it to official SQuAD exact match or F1.

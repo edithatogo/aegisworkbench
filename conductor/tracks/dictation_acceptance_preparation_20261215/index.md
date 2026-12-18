@@ -1,6 +1,6 @@
 # Dictation acceptance preparation
 
-Status: in progress — bounded engineering support for unchanged G2.
+[Preparation completed at `9b45531`](review.md#receiving-review-for-pr-160). Deployment acceptance remains open.
 
 The owner requested completion of the remotely executable G2 work on 15 December
 2026. This track addresses demonstrated review-evidence gaps and evaluation

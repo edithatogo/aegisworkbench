@@ -2,9 +2,9 @@
 
 ## Reconciliation on 18 December 2026
 
-Use the [current track](./tracks/functional_followup_20261218/index.md) for implementation and the [beta ledger](./beta-readiness.md#qualification-and-release-gates) for release decisions. Earlier dated checklists describe their original revisions. The [receiving record](./verification.md#functional-follow-up-on-18-december-2026) supersedes older pending integration, CI, offline caller and guest entries for the exact received tree.
+Use the [current track](./tracks/functional_followup_20261218/index.md) for implementation and the [beta ledger](./beta-readiness.md#qualification-and-release-gates) for release decisions. Earlier dated checklists describe their original revisions. The [receiving record](./verification.md#dictation-verifier-received-on-18-december-2026) supersedes older pending integration, CI, offline caller and guest entries for the exact received tree.
 
-The [received follow-up](./tracks/functional_followup_20261218/verification.md) implements reviewed saved views, passage evaluation, typed event exchange and optional activity-code suggestions. Hosted and private inventory checks passed at `d858f23`. The [paired dictation verifier](./tracks/dictation_acceptance_preparation_20261215/review.md#offline-source-comparison) remains local. Native device and provider checks, broader independent model and task labels, real costing and simulation, and destination-specific live recovery still need separate evidence. Keep external integrations and automatic improvement disabled where unqualified.
+The [received follow-up](./tracks/functional_followup_20261218/verification.md) implements reviewed saved views, passage evaluation, typed event exchange and optional activity-code suggestions. The [paired dictation verifier](./tracks/dictation_acceptance_preparation_20261215/review.md#receiving-review-for-pr-160) reached `9b45531`. Hosted checks and the new signed inventory passed there. The later [passage evaluation](./tracks/functional_followup_20261218/verification.md#local-passage-comparisons) is local. It found poor abstention and left selection unchanged. Native device and provider checks, broader independent model and task labels, real costing and simulation, and destination-specific live recovery still need separate evidence. Keep external integrations and automatic improvement disabled where unqualified.
 
 ## Documentation dictation — 15 December 2026
 
@@ -250,7 +250,8 @@ The first combined candidate `7c3e519045dda95a3e92ba99c518bba4f026675a` passed a
 - [x] Add a resource-budget planner, verify selected locked model bytes, and provide explicit CPU/Metal devices with separate embedding-index identities.
 - [x] Evaluate actual local models against a fixed public SciFact subset, including original annotated evidence sentences, per-case regressions and the earlier timeout. See [verification](verification.md) and the [aggregate receipt](evaluations/2026-12-09-scifact-summary.json).
 - [ ] Qualify evidence-linked answer quality, support-versus-contradiction interpretation and calibrated abstention on independently reviewed data beyond the sampled scientific corpus. The measured extractive selector is not a verified answer generator.
-- [ ] Evaluate additional domains and longer source inputs; the sampled evaluation truncated abstracts before indexing, and pretrained-model exposure to the public benchmark is unknown.
+- [x] Evaluate the selector on supplied Wikipedia paragraphs, including paragraphs longer than its window. See the [local development-set results](./tracks/functional_followup_20261218/verification.md#local-passage-comparisons).
+- [ ] Test retrieval and ranking across additional domains and longer inputs. Pretrained-model exposure to public benchmarks remains unknown.
 - [ ] Qualify complete portable runtimes, accelerator resource use and the actual supported Windows and other target devices. The local Mac run does not establish those capabilities.
 - [x] [PR #146](https://github.com/edithatogo/aegisworkbench/pull/146) integrated the original implementation and its Knowledge ancestry at `c6a4a56`. The subsequent [local review](../modules/aegisarchive/conductor/archive/local_intelligence_20261209/review.md) covers the fixes in `5eb5caa`. Those fixes reached the [received baseline](./verification.md#receiving-baseline-on-18-december-2026).
 

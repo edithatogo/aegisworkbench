@@ -144,6 +144,17 @@ class LocalIntelligence(unittest.TestCase):
         self.assertEqual(primary['quote'],'A canal closed at noon.')
         self.assertIsNone(ext.evidence_passage({'title':'Other','text':'An unrelated body.'},'rare'))
 
+    def test_history_rejects_conflicting_labels_across_ambiguous_misses(self):
+        def snapshot(abstained,score):
+            return dict(schema_version=1,task='extractive_span_or_abstain',provider='fixture',
+                        dataset_sha256='a'*64,split_sha256=w.canonical_hash(['a']),
+                        per_case=[dict(id='a',abstained=abstained,score=score,seconds=1)])
+        miss=snapshot(False,0)
+        history=[miss,snapshot(True,0),miss]
+        self.assertEqual(len(ext.evaluation_history(history+[snapshot(False,1)])['entries']),3)
+        with self.assertRaisesRegex(ValueError,'invalid_passage_evidence'):
+            ext.evaluation_history(history+[snapshot(True,1)])
+
     def test_frozen_passage_labels_hold_on_missed_spans_and_preserve_privacy(self):
         path=self.root/'cases.json'
         cases=[{'id':'a','query':'review','title':'','text':'Confidential. Review now.',
@@ -158,6 +169,18 @@ class LocalIntelligence(unittest.TestCase):
         with patch.object(ext,'evidence_passage',return_value=None):
             worse=ext.evaluate_passages(path,w.sha256(path))
         self.assertEqual(ext.guard(report,worse)['decision'],'hold')
+        reversed_rows=dict(report,per_case=report['per_case'][::-1])
+        self.assertEqual(ext.guard(report,reversed_rows)['regressed_cases'],0)
+        for change in ({'abstained':False},{'abstained':1},{'score':.5},{'score':0}):
+            altered=dict(report,per_case=[report['per_case'][0],dict(report['per_case'][1],**change)])
+            del altered['mean_score']
+            with self.subTest(change=change),self.assertRaisesRegex(ValueError,'invalid_passage_evidence'):
+                ext.guard(report,altered)
+        miss=dict(report,per_case=[report['per_case'][0],dict(report['per_case'][1],abstained=False,score=0)],mean_score=.5)
+        self.assertEqual(ext.guard(report,miss)['decision'],'hold')
+        self.assertEqual(ext.guard(miss,report)['decision'],'eligible_for_human_review')
+        stale=dict(report,split_sha256='e'*64)
+        with self.assertRaisesRegex(ValueError,'invalid_passage_evidence'):ext.guard(stale,stale)
         cases[0]['expected']['end']=200
         path.write_text(json.dumps({'schema_version':1,'cases':cases}))
         with self.assertRaises(ValueError):ext.evaluate_passages(path,report['dataset_sha256'])
