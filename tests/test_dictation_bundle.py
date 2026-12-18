@@ -3,12 +3,14 @@
 """Profile separation and tamper refusal; fictional files do not qualify a runtime."""
 import hashlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('dictation_builder', ROOT / 'scripts/dictation_bundle.py')
@@ -258,6 +260,111 @@ class DictationDistribution(unittest.TestCase):
         self.assertEqual(raw.count(b'application\\dictate.py'), 2)
         self.assertEqual(raw.count(self.expected.encode()), 2)
         self.assertNotIn(b'workbench.py', raw)
+
+
+class CandidateReceipt(unittest.TestCase):
+    """Exercise the wrapper with fictional data and no packaged execution."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.revision = 'a' * 40
+        self.profile = 'windows-dispatch'
+
+    def candidate(self, change=None):
+        def encode(value):
+            return json.dumps(value).encode()
+
+        def digest(name):
+            return hashlib.sha256(data[name]).hexdigest()
+
+        def package(contents):
+            stream = io.BytesIO()
+            with zipfile.ZipFile(stream, 'w') as archive:
+                for name, value in contents.items():
+                    archive.writestr(name, value)
+            return stream.getvalue()
+
+        binding = dict(run_id='15', run_attempt='1', trigger_revision='b' * 40,
+                       cpu_profile=self.profile, model='test')
+        provenance = dict(cpu_profile=self.profile, model_preset='test')
+        speech = encode(dict(provenance=provenance))
+        data = {'speech-manifest.json': speech, 'READ-ME-FIRST.txt': b'fixture',
+                'source-binding.json': encode(dict(binding, application_revision=self.revision,
+                                                   retain_windows_candidate=True))}
+        for kind in ('dictate', 'workbench'):
+            manifest = encode(dict(revisions={'workbench': self.revision}, kind=kind))
+            data[kind + '-manifest.json'] = manifest
+            contents = {'manifest.json': manifest}
+            if kind == 'dictate':
+                contents[builder.SPEECH_MANIFEST] = speech
+            data[kind + '-windows.zip'] = package(contents)
+        asset = digest('speech-manifest.json')
+        common = dict(status='passed', source_revision=self.revision, target='windows-amd64',
+                      asset_manifest_sha256=asset, cpu_profile=self.profile)
+        build = dict(archive_sha256=digest('dictate-windows.zip'), manifest_sha256=digest('dictate-manifest.json'))
+        data['qualification.json'] = encode(dict(common, **build, native_binary_dependencies={
+            'declared_import_names_accounted': True}))
+        data['workbench-qualification.json'] = encode(dict(
+            common, dictation_manifest_sha256=build['manifest_sha256'],
+            workbench_manifest_sha256=digest('workbench-manifest.json'),
+            workbench_archive_sha256=digest('workbench-windows.zip'),
+            core_qualification=dict(revisions={'workbench': self.revision},
+                                    artifact_sha256=digest('workbench-windows.zip'),
+                                    manifest_sha256=digest('workbench-manifest.json')),
+            checks={'workbench_launcher_shared_assets_unreviewed_transcription': True}))
+        data['reproducibility.json'] = encode(dict(identical=True, first=build, second=build))
+        data['cpu-comparison.json'] = encode(dict(
+            common, package_manifest_sha256=build['manifest_sha256'], candidate_manifest_sha256=asset,
+            attempts=[dict(cpu_profile='conservative', status='passed', reviewed=False),
+                      dict(cpu_profile=self.profile, status='passed', reviewed=False, manifest_sha256=asset)],
+            order=['conservative', self.profile], unchanged_inventories=True))
+        record = dict(binding, schema_version=1, status='software_candidate', source_revision=self.revision,
+                      g2='open', release_qualified=False, physical_microphone='not_tested',
+                      managed_device_policy='not_tested', domain_accuracy='not_evaluated',
+                      publisher_signature='not_supplied', shared_speech_manifest_sha256=asset)
+        if change:
+            change(record, data)
+        record['files'] = {name: {'sha256': digest(name), 'bytes': len(payload)} for name, payload in data.items()}
+        data['candidate.json'] = encode(record)
+        out = self.root / 'delivery.zip'
+        out.write_bytes(package(data))
+        return out, builder.portable.digest(out), self.revision
+
+    def test_receiving_reuses_both_verifiers_without_running_programs(self):
+        candidate = self.candidate()
+        with (patch.object(builder, 'verify_package', return_value={'target': 'windows-amd64'}) as dictate,
+              patch.object(builder.portable, 'verify_package', return_value={'target': 'windows-amd64'}) as core,
+              patch('subprocess.run', side_effect=AssertionError('execution forbidden'))):
+            result = builder.verify_candidate(*candidate)
+        self.assertEqual(result['scope'], 'offline_inventory_only')
+        self.assertEqual(result['g2'], 'open')
+        self.assertFalse(result['release_qualified'])
+        for verifier in (dictate, core):
+            verifier.assert_called_once()
+            self.assertFalse(verifier.call_args.args[0].exists())
+
+    def test_external_identity_and_native_inventory_are_mandatory(self):
+        path, digest, revision = self.candidate()
+        for expected, source, reason in ((digest, revision, 'invalid_portable_manifest'),
+                                         ('f' * 64, revision, 'digest_mismatch'),
+                                         (digest, 'c' * 40, 'scope_mismatch')):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                builder.verify_candidate(path, expected, source)
+
+    def test_internally_rehashed_inconsistent_receipts_are_rejected(self):
+        for reason, mutation in (
+            ('scope', lambda r, d: r.update(g2='passed')),
+            ('binding', lambda r, d: r.update(run_id='other')),
+            ('inventory', lambda r, d: d.update({'extra.txt': b'undescribed'})),
+            ('qualification', lambda r, d: d.update({'workbench-windows.zip': b'other'})),
+            ('comparison', lambda r, d: d.update({'cpu-comparison.json': d['cpu-comparison.json'].replace(
+                b'"reviewed": false', b'"reviewed": true')})),
+            ('duplicate_json_key', lambda r, d: d.update({'source-binding.json': b'{"k":1,"k":2}'})),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                builder.verify_candidate(*self.candidate(mutation))
 
 
 if __name__ == '__main__':

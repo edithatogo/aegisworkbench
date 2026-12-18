@@ -1,6 +1,6 @@
 # Dictation acceptance preparation plan
 
-On 18 December, [PR #152](https://github.com/edithatogo/aegisworkbench/pull/152) had merged at `c77546d`, including the synthetic host isolation fix. The [received synthetic run](https://github.com/edithatogo/aegisworkbench/actions/runs/50070628813) passed. It did not perform the replacement ordered Windows comparison or supply its paired evaluation artifacts. Preserve the earlier failed attempts and the separate G2 decision.
+On 18 December, [PR #152](https://github.com/edithatogo/aegisworkbench/pull/152) had merged at `c77546d`, including the synthetic host isolation fix. The [received synthetic run](https://github.com/edithatogo/aegisworkbench/actions/runs/50070628813) passed. It did not perform the replacement ordered Windows comparison or supply its paired evaluation artifacts. The [one-off workflow](https://github.com/edithatogo/aegisworkbench/actions/runs/49555040966) had already completed that operation against `27e659f`. [Receiving evidence](review.md#paired-windows-receipt-on-18-december-2026) supersedes the delivery hold. Preserve both failed attempts and the separate G2 decision.
 
 - [~] T1 Preserve attended recording and raw-result evidence. *(AC1)*
   - **Files**: Archive `portable/dictation_web/`, its dictation JavaScript tests;
@@ -37,7 +37,7 @@ On 18 December, [PR #152](https://github.com/edithatogo/aegisworkbench/pull/152)
     qualification need is recorded without overstating device compatibility.
   - **Do not**: rerun or change the archived clinical diagnostic or silently
     replace the portable CPU baseline with a machine-specific build.
-- [~] T3 Deliver matching evaluation packages using the existing workflow. *(AC3)*
+- [x] T3 Deliver matching evaluation packages using the existing workflow. *(AC3)*
   - **Files**: `.github/workflows/dictation-qualification.yml`; existing package
     qualification helpers and focused tests if required; `docs/DICTATION_DISTRIBUTION.md`;
     this track's delivery records and `replacement-candidate-protocol.md`.
