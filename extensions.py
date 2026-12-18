@@ -6,23 +6,89 @@ import json
 from pathlib import Path
 import re
 import statistics
+import time
 
 ROOT=Path(__file__).resolve().parent
 _spec=importlib.util.spec_from_file_location('aegis_workbench',ROOT/'workbench.py')
 w=importlib.util.module_from_spec(_spec);_spec.loader.exec_module(w)
 
 
-def evidence_passage(row,query):
-    """Select a verbatim, source-addressable extract; entailment is not inferred."""
-    terms=set(re.findall(r'\w+',query.casefold()))
-    passages=[s for s in re.split(r'(?<=[.!?])\s+|\n+',row['text'][:12000]) if s.strip()]
-    field='text' if passages else 'title'
-    quote=max(passages,key=lambda s:len(terms.intersection(re.findall(r'\w+',s.casefold()))),default=row['title'])[:1200]
-    if not quote.strip():return None
-    start=row[field].find(quote)
-    if start<0:raise ValueError('grounded_quote_not_in_source')
-    return {'quote':quote,'field':field,'start':start,'end':start+len(quote),
+def evidence_passage(row, query, *, allow_context=False):
+    """Pick one sentence window by distinct query terms, using original offsets."""
+    terms = {word.casefold() for word in re.findall(r'\w+', query)}
+    best = None
+    for field in ('text', 'title'):
+        source = row[field]
+        left = 0
+        for boundary in re.finditer(r'(?<=[.!?])\s+|\n+|\Z', source):
+            right = boundary.start()
+            # Keep only the last occurrence per term in this 1,200-character window.
+            recent = {}
+            for match in re.finditer(r'\w+', source[left:right]):
+                token = match[0].casefold()
+                if token not in terms or len(match[0]) > 1200:
+                    continue
+                end = left + match.end()
+                recent.pop(token, None)
+                recent[token] = left + match.start()
+                while next(iter(recent.values())) < end - 1200:
+                    del recent[next(iter(recent))]
+                if best is None or len(recent) > best[0]:
+                    start = max(left, end - 1200, min(next(iter(recent.values())) - 200, right - 1200))
+                    best = len(recent), field, start, min(right, start + 1200)
+                if len(recent) == len(terms):
+                    break
+            if best and best[0] == len(terms):
+                break
+            left = boundary.end()
+        if best and best[0] == len(terms):
+            break
+    if best is None:
+        if not allow_context:
+            return None
+        field = 'text' if row['text'].strip() else 'title'
+        best = 0, field, 0, min(len(row[field]), 1200)
+    count, field, start, end = best
+    quote = row[field][start:end]
+    if not quote.strip():
+        return None
+    return {'quote':quote, 'field':field, 'start':start, 'end':end, 'matched_terms':count,
             'quote_sha256':hashlib.sha256(quote.encode('utf-8')).hexdigest()}
+
+
+def evaluate_passages(path, expected):
+    """Measure containment of a reviewed span or exact abstention, without exporting text."""
+    doc = frozen_json(path, expected, 'passages')
+    if (not isinstance(doc, dict) or set(doc) != {'schema_version','cases'} or
+            type(doc['schema_version']) is not int or doc['schema_version'] != 1 or
+            not isinstance(doc['cases'], list) or not 1 <= len(doc['cases']) <= 1000):
+        raise ValueError('invalid_passage_dataset')
+    rows = []
+    seen = set()
+    for case in doc['cases']:
+        if (not isinstance(case, dict) or set(case) != {'id','query','title','text','expected'} or
+                not isinstance(case['id'], str) or not re.fullmatch('[A-Za-z0-9_.-]{1,80}', case['id']) or
+                case['id'] in seen or any(not isinstance(case[key], str) or len(case[key]) > cap
+                    for key, cap in (('query',4096),('title',4096),('text',262144))) or not case['query'].strip()):
+            raise ValueError('invalid_passage_case')
+        seen.add(case['id'])
+        label = case['expected']
+        if label is not None and (not isinstance(label, dict) or set(label) != {'field','start','end'} or
+                label['field'] not in ('text','title') or type(label['start']) is not int or
+                type(label['end']) is not int or not 0 <= label['start'] < label['end'] <= len(case[label['field']]) or
+                label['end'] - label['start'] > 1200 or not case[label['field']][label['start']:label['end']].strip()):
+            raise ValueError('invalid_passage_label')
+        start = time.perf_counter()
+        passage = evidence_passage(case, case['query'])
+        seconds = time.perf_counter() - start
+        hit = passage is None if label is None else (
+            passage is not None and passage['field'] == label['field'] and
+            passage['start'] <= label['start'] and label['end'] <= passage['end'] and
+            passage['quote'] == case[label['field']][passage['start']:passage['end']])
+        rows.append({'id':case['id'], 'score':int(hit), 'seconds':seconds, 'abstained':passage is None})
+    return {'schema_version':1, 'task':'extractive_span_or_abstain', 'dataset_sha256':expected,
+            'split_sha256':w.canonical_hash(sorted(seen)), 'per_case':rows,
+            'mean_score':statistics.mean(row['score'] for row in rows), 'automatic_promotion':False}
 
 
 def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=None,model_manifest=None,embedding_device='cpu'):
@@ -61,7 +127,7 @@ def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=Non
         row=records.get(key)
         if row is None:raise ValueError('missing_grounded_record')
         # Literal bounded passage extraction; no unsupported semantic answer claims.
-        passage=evidence_passage(row,query)
+        passage=evidence_passage(row,query,allow_context=True)
         if passage is None:continue
         evidence.append({'id':key,'revision':row['revision'],'uri':row['uri'],'title':row['title'],**passage,
                          'basis':'retrieval' if key in seeds else 'reviewed_or_source_link'})
@@ -75,7 +141,8 @@ def grounded(data,query,collections,limit=10,links=None,expected=None,bundle=Non
     after=w.graph(data,collections,links=links,expected=expected)
     if any(before[k]!=after[k] for k in ('nodes','links','unresolved_source_edges')):
         raise ValueError('graph_source_changed')
-    summary=[{'text':e['quote'],'citation':{k:e[k] for k in ('id','revision','field','start','end','quote_sha256')}} for e in evidence]
+    summary=[{'text':e['quote'],'citation':{k:e[k] for k in ('id','revision','field','start','end','quote_sha256')}} for e in evidence
+             if e['basis']=='retrieval' and e['matched_terms']]
     return {'evidence':evidence,'summary':summary,'abstained':not summary,'reviewed_links':reviewed,'source_links':source_links,
             'identity_candidates':identity,'relationship_candidates':mentions,
             'basis':'extractive_current_scoped_evidence_not_generative_answer','retrieval':'shared_model_hybrid' if bundle else 'lexical','automatic_merge':False,'cross_scope_rank_calibration':False}

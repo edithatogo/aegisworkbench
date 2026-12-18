@@ -104,3 +104,34 @@ Reconcile incomplete captures and failed or uncertain Forge operations
 before revising a plan. Check the original evidence and authority again at
 execution time. A proposal grants no permission to act. Browser, desktop
 and managed-device behavior still require separate qualification.
+
+## Check extractive passages and abstention
+
+Use a reviewed, private UTF-8 JSON file up to 1 MiB. Supply 1 to 1,000 cases
+with opaque unique IDs. Each expected span uses zero-based Unicode code point
+offsets into the original field with an exclusive end. A null label means
+that the selector should abstain.
+
+```json
+{"schema_version":1,"cases":[
+  {"id":"case-1","query":"canal","title":"Map","text":"The canal closed.","expected":{"field":"text","start":4,"end":9}},
+  {"id":"case-2","query":"ocean","title":"Map","text":"The canal closed.","expected":null}
+]}
+```
+
+```sh
+python -I -B workbench.py evaluate-passages cases.json --expect-cases CASES_SHA256
+```
+
+The report retains case IDs, scores, abstentions and timings. Use
+`frozen-compare --kind evaluation` with two saved reports from the same
+reviewed file. A point means that the extract contains the whole labelled
+span in the designated field or that the selector abstained as required.
+This measures selection on supplied records. It cannot establish retrieval
+recall, entailment, model calibration or clinical suitability.
+
+Grounded summaries now include only retrieval hits with a literal query term.
+Related records and semantic-only hits remain available as context in
+`evidence`. A summary abstains when no retrieval hit has a matching term.
+The selector uses the indexed text and title, with a 1,200-character extract
+limit. An upstream extraction limit still applies.

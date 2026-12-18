@@ -1098,6 +1098,9 @@ def main(argv=None):
     evaluate=commands.add_parser('intervention-evaluate');evaluate.add_argument('--proposal',required=True);evaluate.add_argument('--expect-proposal',required=True);evaluate.add_argument('--after-receipt',required=True);evaluate.add_argument('--after-task',required=True)
     grounded_cmd=commands.add_parser('grounded');grounded_cmd.add_argument('query');grounded_cmd.add_argument('--collection',action='append',required=True);grounded_cmd.add_argument('--limit',type=int,default=10);grounded_cmd.add_argument('--links');grounded_cmd.add_argument('--expect-links');grounded_cmd.add_argument('--bundle');grounded_cmd.add_argument('--expect-manifest');grounded_cmd.add_argument('--embedding-device',choices=('cpu','metal'),default='cpu')
     entities=commands.add_parser('reviewed-entities');entities.add_argument('--collection',action='append',required=True);entities.add_argument('--links',required=True);entities.add_argument('--expect-links',required=True)
+    passages = commands.add_parser('evaluate-passages', help='Check exact reviewed spans and abstention labels')
+    passages.add_argument('cases')
+    passages.add_argument('--expect-cases', required=True)
     regression=commands.add_parser('regression-guard');regression.add_argument('baseline');regression.add_argument('candidate');regression.add_argument('--max-case-regressions',type=int,default=0);regression.add_argument('--max-latency-ratio',type=float,default=2)
     history=commands.add_parser('evaluation-history');history.add_argument('reports',nargs='+');history.add_argument('--max-case-regressions',type=int,default=0);history.add_argument('--max-latency-ratio',type=float,default=2)
     telemetry=commands.add_parser('telemetry',help='Summarize explicitly selected local evidence')
@@ -1148,12 +1151,13 @@ def main(argv=None):
             result = action(data, args.collection, args.view_sha256)
         print(json.dumps(result, indent=2))
         return 0
-    if args.command in ('grounded','reviewed-entities','regression-guard','evaluation-history','telemetry','frozen-compare','project-scifact','repair-propose','serve','console'):
+    if args.command in ('grounded','reviewed-entities','evaluate-passages','regression-guard','evaluation-history','telemetry','frozen-compare','project-scifact','repair-propose','serve','console'):
         if not verify()['ok']:raise ValueError('suite_integrity_failed')
         spec=importlib.util.spec_from_file_location('aegis_extensions',ROOT/'extensions.py')
         ext=importlib.util.module_from_spec(spec);spec.loader.exec_module(ext)
         if args.command=='grounded':result=ext.grounded(data,args.query,args.collection,args.limit,args.links,args.expect_links,args.bundle,args.expect_manifest,args.embedding_device)
         elif args.command=='reviewed-entities':result=ext.reviewed_entities(data,args.collection,args.links,args.expect_links)
+        elif args.command=='evaluate-passages':result=ext.evaluate_passages(args.cases,args.expect_cases)
         elif args.command=='regression-guard':result=ext.guard(evidence_json(checked_file(args.baseline,limit=1024*1024)),evidence_json(checked_file(args.candidate,limit=1024*1024)),args.max_case_regressions,args.max_latency_ratio)
         elif args.command=='evaluation-history':result=ext.evaluation_history([evidence_json(checked_file(path,limit=1024*1024)) for path in args.reports],args.max_case_regressions,args.max_latency_ratio)
         elif args.command=='telemetry':result=ext.collect_telemetry(data,maintenance=args.maintenance,motion_receipts=args.motion_receipt,
