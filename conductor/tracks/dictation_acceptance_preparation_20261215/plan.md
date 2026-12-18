@@ -53,7 +53,7 @@ On 18 December, [PR #152](https://github.com/edithatogo/aegisworkbench/pull/152)
   - **Done when**: the exact evaluation artifacts and limitations are available
     for the owner's session with no new speech implementation.
   - **Do not**: publish a release, duplicate the model or imply managed-device acceptance.
-- [~] T4 Review, receive and reconcile the G2 handoff. *(AC4)*
+- [x] T4 Review, receive and reconcile the G2 handoff. *(AC4)*
   - **Files**: this track and the G2 track records, root registry/verification,
     affected consumer documentation and external session-pack addendum;
     `.github/workflows/workbench-remaining-qualification.yml` for the exact

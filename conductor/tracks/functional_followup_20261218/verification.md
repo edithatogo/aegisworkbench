@@ -124,3 +124,41 @@ The new Windows guest run and offline Intel Mac check remain open.
 The keyboard and narrow-layout review used fictional data. Assistive
 technology, managed-device policy, physical recording, privacy and
 redistribution still require separate evidence. No release was published.
+
+## Local passage comparisons
+
+Local work after `9b45531` is outside the signed rehearsal. At `ecdaa78`
+the comparator held a lost complete rationale even when the headline
+score was unchanged. It rejected inconsistent score and offset flags,
+changed input hashes, stale splits and incompatible labels across a
+four-report history. These regressions were reproduced before correction.
+The synthetic challenges used copies of a retained SciFact report.
+The real 209-pair result remained 94 exact matches and 90 complete
+single-sentence rationales. No model was trained or promoted.
+
+The [offline SQuAD reader](../../../docs/CONTINUOUS_IMPROVEMENT.md#test-abstention-with-squad-20)
+at `cf8b0a1` used the [SQuAD 2.0 development file](https://rajpurkar.github.io/SQuAD-explorer/)
+from [Rajpurkar, Jia and Liang (2018)](https://aclanthology.org/P18-2124/).
+The input SHA-256 was `80a5225e94905956a6446d296ca1093975c4d3b3260f1d6c8f68bc2ab77182d8`.
+The dataset remains outside Git under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+A second reviewer independently reproduced the counts.
+
+| Supplied paragraphs | Reference span contained | Correct abstention |
+| --- | ---: | ---: |
+| All questions | 4,718 / 5,928 | 17 / 5,945 |
+| Subset over 1,200 characters | 464 / 587 | 1 / 574 |
+
+The selector frequently returns a passage when the paragraph cannot
+answer the question. An exploratory filter required two distinct matching
+terms when the query had at least two. It gained 148 correct abstentions
+but lost 55 previously covered answers. The trial exceeded the zero-loss limit. The deployed selector is unchanged. This development-set check
+does not measure answer generation, entailment or retrieval. Calibrated
+abstention and independent evaluation on new inputs remain open.
+
+Two reviewers checked the history and benchmark changes. A real export
+nested inside another Git checkout reproduced a wrong revision in the
+initial reader. At `cf8b0a1`, both readers used the verified inventory
+and rechecked the source before reporting. The SQuAD reports matched
+byte for byte across checkout and export. SciFact matched on all case
+outcomes with timing excluded. Revert the dependent comparison commits
+in reverse order if necessary. Preserve original reports and holds.

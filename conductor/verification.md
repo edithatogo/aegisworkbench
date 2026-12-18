@@ -1,5 +1,35 @@
 # Local verification record
 
+## Dictation verifier received on 18 December 2026
+
+[Policy #569](https://github.com/edithatogo/repository-standards/pull/569)
+merged at `de852e35e0edb04183fb840259d960e0d10e7591` before
+[Workbench #160](https://github.com/edithatogo/aegisworkbench/pull/160)
+merged at `9b455310856a41cccca74a54c322356652928a56`. The reviewed and merged
+trees matched. All three required policy checks and fourteen required Workbench
+checks passed. The [security workflow](https://github.com/edithatogo/aegisworkbench/actions/runs/50286294466)
+passed. The local check matched 21 reviewed flows across 135 files with no
+blockers. The [image review](https://github.com/edithatogo/repository-standards/actions/runs/50279755471)
+verified seven backports with no ignored matches.
+
+All ten policy and fourteen Workbench push workflows passed. All eight
+additional Workbench runs passed. The main check list recorded 66 successes
+and six conditional skips. Seven reconciliation runs were superseded and
+the last succeeded. Local tests ran 222 cases with three platform skips.
+The [receiving review](./tracks/dictation_acceptance_preparation_20261215/review.md#receiving-review-for-pr-160)
+distinguishes the historical Windows pair from this verifier revision.
+
+[Portable builds](https://github.com/edithatogo/aegisworkbench/actions/runs/50286360748)
+and [native checks](https://github.com/edithatogo/aegisworkbench/actions/runs/50286333036)
+passed. The private signature covered both source digests and all five
+portable digests. The versioned Archive source matched a second Git export.
+Offline receipts matched on macOS ARM64, Linux ARM64 and Linux x86-64
+under Rosetta. Hosted standard-user Windows checks passed. The new Windows guest
+and offline Intel Mac checks remain open. The [browser run](https://github.com/edithatogo/aegisworkbench/actions/runs/50286293862)
+covered nine fictional workflows per platform. Manual keyboard evidence
+remains specific to `d858f23`. Assistive technology, device qualification,
+redistribution and publication remain open.
+
 ## Functional follow-up on 18 December 2026
 
 [PR #159](https://github.com/edithatogo/aegisworkbench/pull/159) merged at
@@ -7,9 +37,9 @@
 the pin to [policy #562](https://github.com/edithatogo/repository-standards/pull/562)
 are present. The [receiving checks](./tracks/functional_followup_20261218/verification.md#receiving-checks-for-pr-159)
 cover this revision and its private seven-package inventory. The previous
-Windows guest result below applies only to `82e9a69`. The separate
+Windows guest result below applies only to `82e9a69`. The
 [offline dictation verifier](./tracks/dictation_acceptance_preparation_20261215/review.md#offline-source-comparison)
-is outside both signed inventories.
+first appears in the later signed inventory at `9b45531`.
 
 ## Receiving baseline on 18 December 2026
 
