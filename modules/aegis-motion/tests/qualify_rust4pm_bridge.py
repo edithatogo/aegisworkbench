@@ -44,7 +44,9 @@ def xes_content(raw):
             if tag == 'date': value = instant(value)
             elif tag == 'int': value = int(value)
             elif tag == 'float': value = float(value)
-            elif tag == 'boolean': value = value.lower() == 'true'
+            elif tag == 'boolean':
+                require(value in ('true','false','1','0'), 'invalid_xes_boolean')
+                value = value in ('true','1')
             result.append((tag,child.attrib['key'],value))
         return sorted(result)
     traces = []
@@ -142,8 +144,14 @@ def qualify(executable, expected_hash):
         source = document()
         for event in source['events']:
             if event['case'] == 'match': event['label'] = 'Résumé & <step>'
+        source['events'][0]['attributes'] = {
+            'count':{'type':'integer','value':0}, 'reviewed':{'type':'boolean','value':False},
+            'ratio':{'type':'float','value':1.25}, 'phase':{'type':'string','value':'Résumé & <stage>'},
+            'due':{'type':'time','value':'2026-12-15T08:00:00.123456Z'}}
         events,_ = motion.prepare(source)
         exported,xes = motion.exports(events)
+        require(len([a for a in exported['events'][0]['attributes'] if a['name'].startswith('detail_')]) == 5,
+                'missing_motion_attributes')
         for codec in ('xml','sqlite'):
             raw = pipe(exe,['roundtrip-ocel','json',codec],motion.encoded(exported))
             restored = json.loads(pipe(exe,['roundtrip-ocel',codec,'json'],raw))
@@ -156,6 +164,14 @@ def qualify(executable, expected_hash):
         zipped = pipe(exe,['roundtrip-xes','xes','xes.gz'],xes)
         returned = pipe(exe,['roundtrip-xes','xes.gz','xes'],zipped)
         require(xes_content(xes) == xes_content(returned),'xes_semantic_mismatch')
+        damaged = ET.fromstring(xes)
+        damaged.find('.//boolean').set('value','damaged')
+        try:
+            xes_content(ET.tostring(damaged))
+        except ValueError as error:
+            require(str(error)=='invalid_xes_boolean','unexpected_xes_failure')
+        else:
+            raise ValueError('accepted_invalid_xes_boolean')
 
         for tag in ('extension','classifier'):
             reduced = ET.fromstring(xes)
@@ -208,6 +224,7 @@ def qualify(executable, expected_hash):
                 'xes':'multi-case scalar attributes, Unicode, xes.gz and lifecycle',
                 'ocel':'typed JSON/XML, qualified event-object and object-object links',
                 'ocel_sqlite':'selected string, integer, float, boolean and time attributes and qualified links',
+                'motion_typed_event_attributes':['boolean','integer','float','string','time'],
                 'dangling_link_refused':True,'xml_empty_string_preserved':True,'null_refused':True,
                 'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True,
                 'unreachable_endings_checked':True,'xes_declarations_checked':True,'ocel_xml_sqlite_xml':True,'motion_ocel_xml_and_sqlite':True}

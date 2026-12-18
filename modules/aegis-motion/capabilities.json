@@ -32,7 +32,7 @@
     {
       "id": "xes-and-ocel2-export",
       "status": "implemented_synthetic_verified",
-      "scope": "bounded case-centric XES and OCEL 2.0 JSON with additional typed qualified object links; structural tests, not certification"
+      "scope": "bounded case-centric XES and OCEL 2.0 JSON with additional typed qualified object links and five scalar event attribute types; structural tests, not certification"
     },
     {
       "id": "activitywatch-file-import",
@@ -99,17 +99,17 @@
     {
       "id": "reviewed-temporal-task-candidates",
       "status": "synthetic_review_and_public_boundary_baseline_only",
-      "scope": "selected current revision and actor; focus/active signal episodes with explicit gaps and source IDs, caller-attested accept/reject, no semantic prediction, record mutation or inferred completion; independent multi-person task inference unqualified"
+      "scope": "selected current revision and actor; focus/active signal episodes with explicit gaps and source IDs, optional hash-bound activity-code labels on uninterrupted active evidence, caller-attested accept/reject, no record mutation or inferred completion; independent multi-person task inference unqualified"
     },
     {
       "id": "rust4pm-petri-conformance",
       "status": "native_macos_fictional_known_answer_only",
-      "scope": "caller-attested ordinary Petri-net reference and selected current revision; checked alignment path and costs across alternate endings with a shared trace budget, censored or ambiguous cases held; chrono maintenance warning remains, with no claim of optimality proof, model validity, real workflow or other device acceptance"
+      "scope": "caller-attested ordinary Petri-net reference and selected current revision; checked alignment path and costs across alternate endings with a shared trace budget, censored or ambiguous cases held; locked sad-chrono migration received, with no claim of optimality proof, model validity, real workflow or other device acceptance"
     },
     {
       "id": "rust4pm-exchange-roundtrips",
       "status": "native_macos_fictional_known_answer_only",
-      "scope": "fictional multi-case XES/XES.GZ including classifiers and extensions, selected OCEL JSON/XML/SQLite paths with qualified links; XML empty string and SQLite booleans preserved, null strings and dangling links refused; chrono maintenance warning remains; broader formats unqualified"
+      "scope": "fictional multi-case XES/XES.GZ including classifiers and extensions, selected OCEL JSON/XML/SQLite paths with qualified links; XML empty string and SQLite booleans preserved, null strings and dangling links refused; five typed Motion event attributes verified on macOS; broader formats unqualified"
     },
     {
       "id": "dapane-explicit-usage-costing",

@@ -127,7 +127,7 @@ sequence comparison, not Petri-net conformance or causal identification.
 episodes. Idle, unknown and waiting intervals split groups. An optional maximum
 gap is reported as unobserved time; focus is not evidence of task identity or
 completion. The proposal and each candidate bind the exact current session revision
-and source event IDs. No title, case or task label is inferred.
+and source event IDs. By default no title, case or task label is inferred. See [optional activity codes](#optional-activity-code-suggestions).
 
 ```sh
 python motion.py propose-tasks study --expect-revision CURRENT_SHA256 --actor local-user \
@@ -422,3 +422,38 @@ Implementation and remaining native-device gates are tracked in [Conductor](cond
 Project-owned code is Apache-2.0; retain LICENSE and NOTICE. Optional providers
 retain their own licences. No provider binaries, raw operational records or model
 weights are bundled.
+
+### Typed event attributes
+
+A selected event can carry an optional `attributes` object. For example,
+`{"reviewed":{"type":"boolean","value":false},"items":{"type":"integer","value":0}}`
+records two explicit values. An omitted attribute remains absent. These fields
+supply no evidence of task completion or time worked.
+
+Use up to 32 names per event kind. Start with a lowercase ASCII letter and
+use up to 39 more lowercase letters, digits or underscores. Keep one type
+per name within the kind. The accepted types are `string` (up to 256 printable
+characters), `integer` (signed 64-bit), `float` (finite JSON floating-point
+number), `boolean` and `time` (the same UTC format as the event). XES uses
+`aegis:detail_NAME`. OCEL declares `detail_NAME` on the corresponding event
+type. Conflicting declarations, nulls and nested values are rejected.
+Select only authorised attributes. No new capture fields are collected.
+
+### Optional activity-code suggestions
+
+For selected observations, an operator can supply the string attribute
+`activity_code`. Pass the same `--task-map FILE --task-map-sha256 SHA256`
+on both `propose-tasks` and `review-tasks`. For example, a private reviewed
+map for fictional events could contain
+
+```json
+{"schema_version":"aegis-motion-activity-map/1","source":"fixture","reviewer":"reviewer","labels":{"sort":"Sort files"}}
+```
+
+Only uninterrupted active signals with a single recognised code from the
+declared source receive a suggestion. Focus, gaps, conflicts, other sources
+and missing codes produce a null suggestion. The exact map digest enters the
+proposal and candidate IDs. The reviewer must still supply a case, task,
+label and reason to accept. A reviewer may choose a different label.
+No application names, window titles or keystrokes are added to capture.
+No task completion, personal performance or model accuracy follows.

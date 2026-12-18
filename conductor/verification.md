@@ -1,5 +1,24 @@
 # Local verification record
 
+## Functional follow-up on 18 December 2026
+
+The [local verification record](./tracks/functional_followup_20261218/verification.md)
+covers the four functional changes, the public citation comparison, failed
+cases, review fixes and rollback. These changes are additional to the
+received and privately signed revision below.
+
+## Receiving baseline on 18 December 2026
+
+[Main at 82e9a69](https://github.com/edithatogo/aegisworkbench/commit/82e9a69fb82b0ef13c47a9b876f2a2184ae39af2) contains the 54 original commits, the integration fixes (#149), gate and export repairs (#151 and #153), dictation preparation (#152), console fixes (#154 and #157), Motion dependency repair (#155), signed inventory verification (#156) and release instructions (#158). All 14 required checks passed. The hosted readback found 67 successful checks and six conditional skips. No Workbench PR was open at reconciliation.
+
+The [offline caller](https://github.com/edithatogo/aegisworkbench/actions/runs/50070337616) passed against [policy #561](https://github.com/edithatogo/repository-standards/pull/561) at `eb9b548`. The downloaded ZIP digest, consumer, policy and eight image controls matched. Scout and application checks passed with 20 reviewed findings and zero blockers. See [Archive T4](../modules/aegisarchive/conductor/tracks/workflow_reconciliation_20261127/plan.md).
+
+[Portable builds](https://github.com/edithatogo/aegisworkbench/actions/runs/50070441692), [native checks](https://github.com/edithatogo/aegisworkbench/actions/runs/50070474406), [browser journeys](https://github.com/edithatogo/aegisworkbench/actions/runs/50070336773) and [synthetic dictation](https://github.com/edithatogo/aegisworkbench/actions/runs/50070628813) passed for this revision. The private rehearsal verified the detached signature on the inventory of two source archives and five portable cores before and after testing. All 151 entries in the private qualification checksum record verified again on 18 December.
+
+Offline checks covered macOS ARM64, Linux ARM64, Linux x86-64 under Rosetta and a non-elevated Windows 11 Pro AMD64 guest without a network adapter. All 31 Windows components were present. Seventeen checks passed and the POSIX-only check skipped. Intel macOS has hosted evidence only. No managed-device, physical microphone or clinical acceptance follows. No publication was performed. Any change needs fresh source review and package evidence.
+
+## Historical verification from November 2026
+
 Date: 2026-11-28 (Australia/Brisbane). Runtime: Linux, Python 3.12.14; Archive also Node 24.22.3. No native Windows/macOS, actual mailbox/calendar account, model inference or desktop recording was tested.
 
 | Scope | Command / evidence | Result |

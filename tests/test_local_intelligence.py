@@ -131,6 +131,38 @@ class LocalIntelligence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'records_changed_during_reranking'):
             w.rerank_candidates(self.collection,'water',hits,Withdrawing())
 
+    def test_long_sentence_late_unicode_match_and_title_fallback(self):
+        text='Water. '+('earlier '*2400)+'Straße water. End.'
+        passage = ext.evidence_passage({'title':'Report', 'text':text},'STRASSE water')
+        self.assertIn('Straße water.',passage['quote'])
+        self.assertLessEqual(len(passage['quote']),1200)
+        self.assertEqual(text[passage['start']:passage['end']],passage['quote'])
+        title = ext.evidence_passage({'title':'Rare isotope','text':'An unrelated body.'},'rare')
+        self.assertEqual(title['field'],'title')
+        primary = ext.evidence_passage({'title':'Canal closure time','text':'A canal closed at noon.'},'canal closure')
+        self.assertEqual(primary['field'],'text')
+        self.assertEqual(primary['quote'],'A canal closed at noon.')
+        self.assertIsNone(ext.evidence_passage({'title':'Other','text':'An unrelated body.'},'rare'))
+
+    def test_frozen_passage_labels_hold_on_missed_spans_and_preserve_privacy(self):
+        path=self.root/'cases.json'
+        cases=[{'id':'a','query':'review','title':'','text':'Confidential. Review now.',
+                'expected':{'field':'text','start':14,'end':20}},
+               {'id':'b','query':'absent','title':'','text':'Confidential.','expected':None}]
+        path.write_text(json.dumps({'schema_version':1,'cases':cases}))
+        report=ext.evaluate_passages(path,w.sha256(path))
+        self.assertEqual([x['score'] for x in report['per_case']],[1,1])
+        history=ext.evaluation_history([report,report])
+        self.assertEqual(history['entries'][0]['provider'],'extractive_window_v1')
+        self.assertNotIn('Confidential',json.dumps(report))
+        with patch.object(ext,'evidence_passage',return_value=None):
+            worse=ext.evaluate_passages(path,w.sha256(path))
+        self.assertEqual(ext.guard(report,worse)['decision'],'hold')
+        cases[0]['expected']['end']=200
+        path.write_text(json.dumps({'schema_version':1,'cases':cases}))
+        with self.assertRaises(ValueError):ext.evaluate_passages(path,report['dataset_sha256'])
+        with self.assertRaises(ValueError):ext.evaluate_passages(path,w.sha256(path))
+
     def test_summary_offsets_and_empty_retrieval(self):
         self.ingest([self.record('a','Before. Water evidence is here. After.')])
         result=ext.grounded(self.data,'water',['fixture'])

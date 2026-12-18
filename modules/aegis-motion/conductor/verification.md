@@ -459,3 +459,19 @@ regression. The prepared inputs matched the first build byte for byte.
 A fresh offline debug build at a different path produced SHA-256
 `80797c491558d26263a54fc8c09479825f31d4d3b7479b148a0207e70b8f66db`
 and the same fictional results. Verify each selected binary independently.
+
+## Typed events on 18 December 2026
+
+The first positive fixture failed with unsupported fields. A correction then
+exposed a hidden raw type disagreement. Validation now checks the original
+declarations before replacement and the resulting declarations afterwards.
+All 40 Motion tests passed on macOS ARM64 and Python 3.15.3.
+
+The selected local Rust4PM bridge SHA-256 was
+`80797c491558d26263a54fc8c09479825f31d4d3b7479b148a0207e70b8f66db`.
+Its manifest, lock and bridge source matched this checkout. The native
+known-answer command passed with five Motion scalar types, including
+zero, false, XML-sensitive Unicode and fractional UTC. It compared XES via
+XES.GZ and OCEL JSON via XML and SQLite. The existing mixed codec, invalid
+link, null and Petri-net checks also passed. Scope is the selected fixture
+and executable. Other consumers and general standards compliance remain open.

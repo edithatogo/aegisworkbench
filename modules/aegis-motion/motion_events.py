@@ -12,7 +12,8 @@ import xml.etree.ElementTree as ET
 SCHEMA = "aegis-motion/1"
 KINDS = {"task_start", "task_pause", "task_resume", "task_complete", "handoff", "observation", "step"}
 STATES = {"active", "waiting", "idle", "unknown", "focus"}
-FIELDS = {"id", "at", "kind", "actor", "case", "task", "label", "source", "until", "state", "to_actor", "objects"}
+FIELDS = {"id", "at", "kind", "actor", "case", "task", "label", "source", "until", "state", "to_actor", "objects", "attributes"}
+XES_TYPES = {"integer":"int", "boolean":"boolean", "string":"string", "float":"float", "time":"date"}
 LIFECYCLE = {"task_start": "start", "task_pause": "suspend", "task_resume": "resume", "task_complete": "complete"}
 
 
@@ -56,6 +57,36 @@ def seconds(intervals):
     return sum((end - start).total_seconds() for start, end in union(intervals))
 
 
+def attribute_types(events):
+    """Declare a bounded, consistent scalar schema per event kind."""
+    declarations = defaultdict(dict)
+    for event in events:
+        fields = event.get("attributes", {})
+        if not isinstance(fields, dict) or len(fields) > 32 or not isinstance(event.get("kind"), str):
+            raise ValueError("invalid event attributes")
+        for name, item in fields.items():
+            if (not isinstance(name, str) or not re.fullmatch("[a-z][a-z0-9_]{0,39}", name)
+                    or not isinstance(item, dict) or set(item) != {"type", "value"}):
+                raise ValueError("invalid attribute name or structure")
+            typ, value = item["type"], item["value"]
+            if not isinstance(typ, str) or typ not in XES_TYPES:
+                raise ValueError("unknown event attribute type")
+            if typ == "time":
+                instant(value)
+            elif not (
+                (typ == "boolean" and type(value) is bool)
+                or (typ == "integer" and type(value) is int and -(2**63) <= value < 2**63)
+                or (typ == "float" and type(value) is float and math.isfinite(value))
+                or (typ == "string" and isinstance(value, str) and len(value) <= 256
+                    and not re.search(r"[\x00-\x1f\ud800-\udfff\ufffe\uffff]", value))
+            ):
+                raise ValueError("invalid event attribute value")
+            schema = declarations[event["kind"]]
+            if schema.setdefault("detail_"+name, typ) != typ or len(schema) > 32:
+                raise ValueError("conflicting or excessive event attributes")
+    return declarations
+
+
 def prepare(document):
     if not isinstance(document, dict) or document.get("schema_version") != SCHEMA or set(document) - {"schema_version", "events", "late_observations", "corrections", "provenance", "snapshot_at"}:
         raise ValueError("unsupported document contract")
@@ -78,6 +109,9 @@ def prepare(document):
     corrections = document.get("corrections", [])
     if not isinstance(corrections, list) or len(corrections) > len(events):
         raise ValueError("invalid corrections")
+    if corrections:
+        # Replacing an event must not conceal a conflicting original declaration.
+        attribute_types(events)
     for edit in corrections:
         if not isinstance(edit, dict) or set(edit) != {"event_id", "replacement", "reviewer", "reason"}:
             raise ValueError("correction requires target, replacement, reviewer and reason")
@@ -139,6 +173,7 @@ def prepare(document):
                 raise ValueError("handoff requires a different actor")
         elif "to_actor" in e:
             raise ValueError("recipient only belongs to handoff")
+    attribute_types(e for _,e in tagged)
     return sorted((e for _,e in tagged),key=lambda e:instant(e["at"])), audit
 
 
@@ -304,6 +339,7 @@ def exports(events):
     node(log, "classifier", name="Activity", keys="concept:name", scope="event")
     traces, objects, oevents = {}, {}, []
     attributes = {"activity": "string", "source": "string", "kind": "string", "state": "string", "until": "time"}
+    extra = attribute_types(events)
     for e in events:
         if e["case"] not in traces:
             traces[e["case"]] = node(log, "trace")
@@ -333,8 +369,17 @@ def exports(events):
                 links.append({"objectId": oid, "qualifier": link["qualifier"]})
         attrs = {"activity": e["label"], "source": e["source"], "kind": e["kind"]}
         attrs.update({k: e[k] for k in ("state", "until") if k in e})
+        for name, item in sorted(e.get("attributes", {}).items()):
+            key = "detail_" + name
+            value = attrs[key] = item["value"]
+            literal = str(value).lower() if item["type"] == "boolean" else str(value)
+            node(event, XES_TYPES[item["type"]], key="aegis:" + key, value=literal)
         oevents.append({"id": e["id"], "type": e["kind"], "time": e["at"], "attributes": [{"name": k, "value": v} for k, v in attrs.items()], "relationships": links})
-    ocel = {"eventTypes": [{"name": k, "attributes": [{"name": n, "type": t} for n, t in attributes.items()]} for k in sorted({e["kind"] for e in events})], "objectTypes": [{"name": t, "attributes": []} for t in sorted({o["type"] for o in objects.values()})], "objects": list(objects.values()), "events": oevents}
+    types = []
+    for kind in sorted({e["kind"] for e in events}):
+        schema = {**attributes, **dict(sorted(extra[kind].items()))}
+        types.append({"name":kind, "attributes":[{"name":n, "type":t} for n,t in schema.items()]})
+    ocel = {"eventTypes":types, "objectTypes": [{"name": t, "attributes": []} for t in sorted({o["type"] for o in objects.values()})], "objects": list(objects.values()), "events": oevents}
     return ocel, ET.tostring(log, encoding="utf-8", xml_declaration=True)
 
 

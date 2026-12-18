@@ -36,6 +36,20 @@ class ReviewedEffects(unittest.TestCase):
         return forge.make_effect_plan(self.workspace,[sys.executable,'-c',code,str(self.target)],
                                       self.target,self.sha,inputs=['source.txt'])
 
+    def test_bound_ledger_is_checked_before_any_workflow_action(self):
+        first=forge.make_plan(self.workspace,[sys.executable,'-c','pass'])
+        bound=forge.make_effect_plan(self.workspace,[sys.executable,'-c','pass'],
+                                     self.target,self.sha,ledger_root=self.data)
+        workflow=forge.make_workflow([first,bound])
+        wrong=self.root/'different'
+        for execute in (False,True):
+            with self.assertRaisesRegex(forge.ForgeError,'ledger_root_mismatch'):
+                forge.execute_workflow(workflow,execute=execute,expected=workflow['workflow_id'],data_root=wrong)
+        self.assertFalse(wrong.exists())
+        changed={**bound,'ledger_path':str(forge.ledger_path(wrong))}
+        with self.assertRaisesRegex(forge.ForgeError,'plan_changed'):
+            forge.validate_plan(changed,bound['plan_id'])
+
     def test_windows_path_and_handle_use_different_change_times(self):
         self.target.write_bytes(self.source.read_bytes())
         effects = forge.file_effects

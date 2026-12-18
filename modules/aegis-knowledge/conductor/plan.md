@@ -117,3 +117,8 @@ tests with one Windows-only skip.
 - [ ] Qualify the changed revision on hosted runners and actual target devices.
   Live account access, edits and unrestricted availability claims stay outside
   this milestone.
+
+## File views on 18 December 2026
+
+- [x] Expose a revision-bound view for current file groups and duplicate reviews. [Workbench](../../../docs/WORKBENCH_GUIDE.md#save-a-reviewed-file-view) composes a separate Forge plan. The original suggestions remain inert. Live moves, mail, calendar and other providers remain outside this implementation.
+- The first macOS run refused fixtures below the symlinked temporary directory. Repeating with a physical temporary path and the isolated locked calendar provider passed all 58 tests without relaxing path checks.

@@ -134,6 +134,7 @@ async function main(){
         assert.equal(await grounded.evaluate(node=>node===document.activeElement),true);
         stage='grounded context result';
         await heading('Water report').waitFor();
+        await result.getByText('Matching passage',{exact:true}).first().waitFor();
         stage='Archive search and keyboard navigation';
         await button('Archive').focus();await page.keyboard.press('Enter');
         assert.equal(await button('Archive').getAttribute('aria-pressed'),'true');

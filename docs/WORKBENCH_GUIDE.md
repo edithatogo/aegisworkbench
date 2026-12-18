@@ -7,11 +7,11 @@ A modular local workbench for preserving evidence, understanding files and work,
 | Module | Owns | Runnable now |
 | --- | --- | --- |
 | AegisArchive | Capture, WARC/CDX, provenance, text extraction, local model/retrieval primitives | Existing application; composition fixes keep capture state outside immutable code and make isolated MCP startup coherent |
-| Aegis Knowledge | Selected files, email/calendar tranches, citations, graph context and organisation proposals | Bounded file inventory, missing-file reviews, EML/Graph imports, offline exported-page import and synthetic protocol helpers (live providers deferred), transactional FTS5, optional real embeddings, observed calendar windows, review-only proposals |
-| Aegis Motion | Task/event evidence, elapsed/active/wait/unknown time, event-model exports | Revisioned recording, reviewed semantic steps and typed objects, ActivityWatch file/selected loopback import, XES/OCEL 2.0, reviewed sequence comparison and descriptive reports; source-bound Mailweft and type-count Rust4PM adapters |
+| Aegis Knowledge | Selected files, email/calendar tranches, citations, graph context and organisation proposals | Bounded file inventory, missing-file reviews, EML/Graph imports, offline exported-page import and synthetic protocol helpers (live providers deferred), transactional FTS5, optional real embeddings, offline ICS expansion with the locked optional provider, and reviewed file views |
+| Aegis Motion | Task/event evidence, elapsed/active/wait/unknown time, event-model exports | Revisioned recording, reviewed semantic steps, optional activity-code suggestions and typed attributes, ActivityWatch file/selected loopback import, XES/OCEL 2.0, reviewed sequence comparison and descriptive reports; source-bound Mailweft and type-count Rust4PM adapters |
 | Aegis Forge | Portable tools, coding-agent invocation and action execution | Provider discovery, hash-verified ZIP preparation, explicit command/agent plans, durable non-replay receipts |
 
-This is a working local foundation. External providers are deferred. The optional macOS Study app records selected windows and timestamps participant-led studies. Offline ICS recurrence, continuous desktop monitoring, automated UI/browser workflows, native no-admin acceptance, large-corpus semantic/generative GraphRAG, native mining/conformance and causal validation remain explicit provider/acceptance gates. See [delivery status](../conductor/plan.md) and [architecture](../docs/ARCHITECTURE.md).
+This is a working local foundation. External providers are deferred. The optional macOS Study app records selected windows and timestamps participant-led studies. Live calendar access, continuous desktop monitoring, automated UI/browser workflows, native no-admin acceptance, large-corpus semantic/generative GraphRAG, native mining/conformance and causal validation remain explicit provider/acceptance gates. See [delivery status](../conductor/plan.md) and [architecture](../docs/ARCHITECTURE.md).
 
 ## Start
 
@@ -128,3 +128,47 @@ See [R8 acceptance and operating guide](../docs/R8_ACCEPTANCE.md) for actual cla
 ## R11 reconciliation
 
 See [R11 reconciliation](../docs/R11_RECONCILIATION.md). The single-repository candidate retains both development histories, the R10 shared encoder and timed Forge capabilities, and the previously qualified R7 Motion receiving source. External providers remain deferred. The new native workflow is required to run the actual Motion receiver in the receiving tree; no missing-module fallback.
+
+## Save a reviewed file view
+
+In an explicit private data root, select a file group or duplicate proposal with a
+`view_sha256`. The digest binds the collection, proposal and current record
+revisions. Missing observations, other proposal kinds and truncated proposals
+outside the displayed set have no executable route. The view contains references
+only. Original paths, mail and calendars stay unchanged.
+
+Use a fresh private directory for each review. Set `DATA` to the existing external
+data root and `REVIEW` to the fresh directory. Substitute the displayed digest.
+
+```sh
+python -I -B workbench.py --data-root "$DATA" run knowledge -- --collection demo propose
+python -I -B workbench.py --data-root "$DATA" view-plan --collection demo --view-sha256 VIEW_SHA256 > "$REVIEW/view.json"
+python -I -B workbench.py --data-root "$DATA" run forge -- run "$REVIEW/view.json"
+```
+
+Check the collection, destination, reviewed source inputs, interpreter and
+transition in the simulation. Only after approval use the returned plan ID.
+
+```sh
+python -I -B workbench.py --data-root "$DATA" run forge -- run "$REVIEW/view.json" --execute --expect-plan PLAN_ID
+python -I -B workbench.py --data-root "$DATA" view-show --collection demo --view-sha256 VIEW_SHA256
+python -I -B workbench.py --data-root "$DATA" run forge -- inspect-effect "$REVIEW/view.json" --output "$REVIEW/state.json"
+```
+
+A changed selection or withdrawal invalidates readback. Preserve any interrupted
+attempt for [Forge reconciliation](../modules/aegis-forge/README.md). To undo a
+successful creation, first establish ownership and check that the recorded effect
+is unchanged, reconciled and idle. Supply the actual reviewer and reason.
+
+```sh
+python -I -B workbench.py --data-root "$DATA" view-undo-plan --plan "$REVIEW/view.json" --assessment "$REVIEW/state.json" --expect-assessment ASSESSMENT_ID --reviewer REVIEWER --reason REASON --attest-effect-owned --attest-effects-reconciled --attest-no-inflight > "$REVIEW/undo.json"
+python -I -B workbench.py --data-root "$DATA" run forge -- run "$REVIEW/undo.json"
+```
+
+Review this separate removal plan before using its own ID with `--execute
+--expect-plan`. Keep a single writer for the private directory. Forge checks file
+identity and hashes but cannot exclude a competing filesystem writer. A repeated
+plan ID returns the existing receipt. Keep the same data root throughout.
+After compensation, planning the identical selection again stops at its
+recorded ID. Inspect the original receipt and the compensation before
+considering a new selection.

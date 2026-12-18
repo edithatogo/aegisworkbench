@@ -26,6 +26,72 @@ class TaskReview(unittest.TestCase):
             obs('private','00:13','00:15','active','other')], 'snapshot_at':'2026-01-01T09:00:30Z'}
         self.revision=motion.record(self.root,'study','none',doc)['revision']
 
+    def test_scoped_task_labels_are_proposals_and_review_can_disagree(self):
+        doc=motion.load_session(self.root,'study',self.revision)
+        for row in doc['events']:
+            row['attributes']={'activity_code':{'type':'string','value':'sort'}}
+        rev=motion.record(self.root,'coded','none',doc)['revision']
+        path=self.root/'map.json'
+        mapping={'schema_version':'aegis-motion-activity-map/1','reviewer':'reviewer',
+                 'source':'fixture','labels':{'sort':'Sort files'}}
+        path.write_bytes(motion.encoded(mapping))
+        options={'task_map':path,'task_map_sha256':motion.digest(path.read_bytes())}
+        args=(self.root,'coded',rev,'analyst')
+        proposal=motion.propose_task_candidates(*args,**options)
+        first,second=proposal['candidates']
+        self.assertEqual(first['suggested_label'],'Sort files')
+        self.assertIsNone(second['suggested_label'])  # focus alone
+        self.assertTrue(first['review_required'])
+        self.assertNotIn('task',first)
+        review={'schema_version':'aegis-motion-task-review/1','proposal_sha256':proposal['proposal_sha256'],
+                'reviewer':'analyst','decisions':[{'candidate_id':first['id'],'decision':'accept',
+                'case':'case1','task':'task1','label':'Review documents','reason':'verified separately'}]}
+        actual=motion.review_task_candidates(*args,review,**options)
+        self.assertEqual(actual['accepted'][0]['label'],'Review documents')
+        self.assertEqual(actual['accepted'][0]['suggested_label'],'Sort files')
+        self.assertFalse(actual['completion_inferred'])
+        cmd=[sys.executable,'-B',str(ROOT/'motion.py'),'propose-tasks','coded','--data-root',str(self.root),
+             '--expect-revision',rev,'--actor','analyst','--task-map',str(path)]
+        self.assertNotEqual(subprocess.run(cmd,capture_output=True).returncode,0)
+        self.assertEqual(json.loads(subprocess.check_output(cmd+['--task-map-sha256',options['task_map_sha256']])),proposal)
+        with self.assertRaises(ValueError):
+            motion.review_task_candidates(*args,review)
+        path.write_bytes(motion.encoded({**mapping,'source':'other'}))
+        with self.assertRaises(ValueError):
+            motion.review_task_candidates(*args,review,**options)
+        options['task_map_sha256']=motion.digest(path.read_bytes())
+        self.assertIsNone(motion.propose_task_candidates(*args,**options)['candidates'][0]['suggested_label'])
+        with self.assertRaises(ValueError):
+            motion.review_task_candidates(*args,review,**options)
+
+    def test_mixed_unmapped_missing_and_gapped_signals_abstain(self):
+        path=self.root/'map.json'
+        path.write_bytes(motion.encoded({'schema_version':'aegis-motion-activity-map/1','reviewer':'r',
+            'source':'fixture','labels':{'read':'Read','write':'Write'}}))
+        for n,(code,start) in enumerate([('write','00:10'),('unknown','00:10'),(None,'00:10'),('read','00:12')]):
+            events=[obs('one','00:00','00:10','active'),obs('two',start,'00:20','active')]
+            events[0]['attributes']={'activity_code':{'type':'string','value':'read'}}
+            if code:
+                events[1]['attributes']={'activity_code':{'type':'string','value':code}}
+            name='trial'+str(n)
+            doc={'schema_version':motion.SCHEMA,'events':events,'snapshot_at':'2026-01-01T09:00:30Z'}
+            rev=motion.record(self.root,name,'none',doc)['revision']
+            proposal=motion.propose_task_candidates(self.root,name,rev,'analyst',max_gap_seconds=5,
+                         task_map=path,task_map_sha256=motion.digest(path.read_bytes()))
+            self.assertEqual(len(proposal['candidates']),1)
+            self.assertIsNone(proposal['candidates'][0]['suggested_label'])
+
+    def test_signed_zero_cannot_change_append_only_observations(self):
+        for field in ('events','late_observations'):
+            doc=motion.load_session(self.root,'study',self.revision)
+            if field=='late_observations':
+                doc[field]=[doc['events'].pop(0)]
+            doc[field][0]['attributes']={'rate':{'type':'float','value':-0.0}}
+            rev=motion.record(self.root,field,'none',doc)['revision']
+            doc[field][0]['attributes']['rate']['value']=0.0
+            with self.assertRaisesRegex(ValueError,'append-only'):
+                motion.record(self.root,field,rev,doc)
+
     def test_candidates_hold_idle_and_unknown_and_need_review(self):
         result=motion.propose_task_candidates(self.root,'study',self.revision,'analyst',max_gap_seconds=5)
         self.assertEqual(len(result['candidates']),2)

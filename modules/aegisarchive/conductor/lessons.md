@@ -318,3 +318,7 @@ permission assumptions that Linux tests could not establish. Keep each repair's
 source, runtime and failure evidence separate. Plan software qualification and
 deployment acceptance as distinct scopes before freezing evaluation inputs;
 preserve their paths and exact bytes when archiving the engineering record.
+
+## 2026-12-18 — workflow_reconciliation_20261127
+
+Verify both caller and policy revisions, the artifact digest and the application job log. Image self-tests alone cannot show which consumer passed.

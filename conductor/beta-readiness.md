@@ -2,15 +2,18 @@
 
 Owner authorization: incorporate the beta-delivery recommendations and implement the next available bounded work. This is a post-R11 companion to [the delivery plan](plan.md), not a replacement for historical verification or the R12 roadmap proposed in PR #124. Snapshot of the observed receiving main: `83e67f96c9c5c735455e21ba7a1645060f5411ec`. Update observed states only against actual evidence. No release or Pages activation is authorized by this ledger alone.
 
+Use the [current qualification record](#qualification-and-release-gates) for
+decisions. The initial requirement table and lane assignments below retain
+their historical snapshot. The [local implementation](./tracks/functional_followup_20261218/verification.md)
+extends B04 to B06, B09 and B12. Its source is outside the signed baseline.
 The [15 December integration record](./archive/workbench_integration_20261215/index.md)
-updates the receiving revision for the Integration lane. The entries below
-retain the earlier beta snapshot.
+preserves the earlier receiving history.
 
 ## Definition of the beta
 
 The product is one repository containing Archive, Knowledge, Motion and Forge, with a local evidence workspace and reviewed automation. Prefer an independently qualified small release to expanding the architecture. Keep the original Archive name and histories.
 
-| ID | MoSCoW | Requirement and boundary | Current evidenced stage | Responsible lane / next evidence |
+| ID | MoSCoW | Requirement and boundary | Originally evidenced stage | Responsible lane / next evidence |
 | --- | --- | --- | --- | --- |
 | B01 | Must | Four-module immutable checkout, separate explicit data root, integrity verification | Integrated | Integration: history-preserving #114, exact receiving checks; final distribution still separate |
 | B02 | Must | Scoped four-module console; action-level CLI/GUI parity for supported actions | Integrated baseline; expanded interface implemented on branch | Interface #124 then #127; preserve #129 attended portal and #126 calendar behavior; actual three-platform rendered browser and parity evidence |
@@ -68,11 +71,21 @@ The new test exercises real CLI paths using fictional inputs and temporary user-
 
 ## Qualification and release gates
 
+### Current position on 18 December 2026
+
+The [received revision](./verification.md#receiving-baseline-on-18-december-2026) supersedes earlier integration and hosted readiness notes below. Private rehearsal of `v0.1.0-beta.1` succeeded on that revision only. Publication, tags, drafts and Pages remain on hold.
+
+- [x] Verify hosted builds across five targets, signed seven-file inventory and offline guest runtime at `82e9a69`.
+- [x] Resolve Scorecard #32. Preserve visible #1 and #13 under the owner's beta-only solo-maintainer decision.
+- [ ] Continue [OpenSSF project 18261](https://www.bestpractices.dev/en/projects/18261) with verified criteria only. [Git transaction #24](https://github.com/edithatogo/repository-standards/issues/24) remains open. Keep that writer and its compensation disabled.
+- [ ] Complete G2, G3, J08 and final owner privacy and redistribution decisions. Verify Intel macOS offline before advertising it. Keep signing recovery dependent on the approved login Keychain.
+- [ ] Repeat source review, hosted checks, package verification and signing for a changed candidate. Obtain separate authority before any publication.
+
 ### Accessibility statement update, 15 December 2026
 
 The [statement review](./archive/accessibility_statement_20261129/review.md)
 records GitHub discoverability and the original verification exception.
-Local reporting changes still need receiving-branch verification. B03, B08
+The reporting changes reached main. Full assistive-technology checks remain outstanding. B03, B08
 and J08 remain open for the product. Check complete workflows with keyboard
 and assistive technology on supported environments. Record barriers,
 alternatives, revisions and results before making a conformance claim.
@@ -85,11 +98,8 @@ identify the tested packages. At `29fc1c1`, all five portable archives
 reproduced. Linux and macOS ARM64 ran the synthetic core. The earlier
 Windows guest and hosted results used different source and Python versions.
 
-- [ ] Run the three hosted operating systems on the proposed revision after
-  explicit public push approval. Compare the source, archive and manifest
-  hashes against each receipt. Check every supported architecture.
-- [ ] Run the current Windows AMD64 candidate in the approved guest and
-  qualify the intended managed standard-user device separately. Record
+- [x] Verify the three hosted operating systems and Windows guest on the received revision above.
+- [ ] Qualify the intended managed standard-user device separately. Record
   actual offline and local policy behaviour on each advertised target.
 - [ ] Complete component and redistribution review, including the embedded
   Windows runtime, and the privacy and inherited security reviews. Confirm
@@ -104,7 +114,7 @@ Windows guest and hosted results used different source and Python versions.
 
 - Current main has 14 protected check identities under ruleset 22326769. Preserve them and the stricter owner-required independent exact-head review, resolved threads and project-specific acceptance. Review current base and receiving main after each merge.
 - At the observed main, [module acceptance](https://github.com/edithatogo/aegisworkbench/actions/runs/46352376775), [browser acceptance](https://github.com/edithatogo/aegisworkbench/actions/runs/46352376911), [native receiving](https://github.com/edithatogo/aegisworkbench/actions/runs/46352376818) and [Windows portable no-admin acceptance](https://github.com/edithatogo/aegisworkbench/actions/runs/46352376962) completed successfully. [Offline AI security](https://github.com/edithatogo/aegisworkbench/actions/runs/46352377282) was queued. These are scoped receipts for that head only.
-- Current failures on #122 native acquisition, #123 module acceptance, #127 browser readiness and #130 parser qualification remain owned; #130 depends on a qualified shared provider. #131 requires telemetry/privacy, maintenance and independent review disposition. Do not merge solely because protected contexts pass.
+- At this earlier snapshot, failures on #122 native acquisition, #123 module acceptance, #127 browser readiness and #130 parser qualification remain owned; #130 depends on a qualified shared provider. #131 requires telemetry/privacy, maintenance and independent review disposition. Do not merge solely because protected contexts pass.
 - The individual code-scanning alert inventory is not accessible through the current connector. Obtain authoritative dispositions; do not dismiss alerts, infer absence from workflow results or weaken controls. Preserve root accessibility statement and privacy/rights review.
 - Native three-platform final relocated acceptance, actual rendered homepage, accessibility checks, current release manifest and distribution contents require fresh receipts. No generated screenshot placeholder, fictional release version or guessed documentation URL.
 - Final beta decision: every Must must be qualified at its stated scope and all distribution, security, privacy, rights, independent review and publication permissions satisfied. Record remaining Should/Could items and unavailable capabilities explicitly rather than silently enabling them. No release, archive, visibility, ruleset or Pages change through this task.

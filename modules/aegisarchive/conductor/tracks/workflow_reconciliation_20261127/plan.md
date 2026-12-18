@@ -1,5 +1,7 @@
 # Implementation plan
 
+**Completed on 18 December 2026.** The dated entries below preserve earlier attempts.
+
 Owner is chat 01a1a4fa-a107-7502-8670-7abc4e934613 on codex/aegis-maintenance-20261127 at $HOME/Documents/Codex/2026-11-04/if-y/work/aegis-maintenance. GitHub scope is the listed PRs and workflow runs in AegisArchive. That assignment covered exact-head validation and merge.
 
 The same chat records closeout on `codex/aegis-maintenance-evidence-20261127` in `$HOME/Documents/Codex/2026-11-04/if-y/work/aegis-t7-closeout`. Scope is the track plan, metadata, evidence and backlog status. The next operation is publication of verified run receipts.
@@ -30,7 +32,8 @@ Chat `01a21b17-8509-7a02-9771-497afe5860b7` prepared the T5 consumer pin on `cod
   - **Do not**: Substitute deterministic smoke tests for the coverage-guided engine.
   - The checksum-pinned source candidate from [Atheris PR #115](https://github.com/google/atheris/pull/115) passed the upstream instrumentation checks on macOS and Ubuntu 26.04 x86-64 with Python 3.15.2. Ubuntu ran the committed workflow commands with the published Actions runtime. All three harnesses completed 500,000 runs each with positive coverage, and all 96 JavaScript property tests passed. The earlier 19 failures reproduced when generic unittest skipped Atheris's mock libFuzzer setup. The workflow calls the upstream module entrypoints. The [hosted Fuzz smoke job](https://github.com/edithatogo/aegisarchive/actions/runs/46256934352/job/141327551492) ran on Python 3.15.2 at `ef361b86`. Each of the three harnesses completed 500,000 runs with positive coverage, and all 101 JavaScript tests passed. PR #112 merged at `b156ff35`.
 
-- [ ] T4 Qualify the offline AI caller. (AC3)
+- [x] T4 Qualify the offline AI caller. (AC3)
+  - On 18 December the [integrated caller](https://github.com/edithatogo/aegisworkbench/actions/runs/50070337616) at `82e9a69` passed both Scout and application controls against policy `eb9b548`. All eight offline image controls passed. The artifact digest and source identities matched. This supersedes the earlier blocked result for T4 only. Release and target-device qualification remain separate.
   - **Files**: the root `.github/workflows/offline-ai-security.yml`, Archive's `security/agent_security_adapter.py` and `tests/test_security_agent_adapter.py`, and this plan and evidence.
   - **Change**: Revisit PR #91 after repository-standards PR #126 qualifies. Pin the verified upstream commit and execute the isolated scanner and agent behavioral checks.
   - **Verify**: Upstream exact-head policy, image and behavioral checks succeed, followed by successful controls in the AegisArchive caller run at that pin.

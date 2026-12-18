@@ -15,6 +15,49 @@ import motion
 
 
 class MotionEndToEnd(unittest.TestCase):
+    def test_typed_event_attributes_preserve_false_zero_absence_and_utc(self):
+        data = json.loads((ROOT/'fixtures/synthetic.json').read_text())
+        fields = {'reviewed': ('boolean', False), 'count': ('integer', 0), 'rate': ('float', 1.25),
+                  'stage': ('string', 'Préparation & <test>'), 'due': ('time', '2026-11-28T10:00:00Z')}
+        data['events'][1]['attributes'] = {key:{'type':typ,'value':value} for key,(typ,value) in fields.items()}
+        events,_ = motion.prepare(data)
+        ocel, xes = motion.exports(events)
+        row = next(t for t in ocel['eventTypes'] if t['name']=='observation')
+        types = {a['name']:a['type'] for a in row['attributes']}
+        first,second = [e for e in ocel['events'] if e['type']=='observation'][:2]
+        values = {a['name']:a['value'] for a in first['attributes']}
+        xml = ET.fromstring(xes).findall('.//event')[1]
+        for key,(typ,value) in fields.items():
+            self.assertEqual(types['detail_'+key], typ)
+            self.assertIs(type(values['detail_'+key]), type(value))
+            self.assertEqual(values['detail_'+key], value)
+            self.assertNotIn('detail_'+key, {a['name'] for a in second['attributes']})
+            node=xml.find(f"./*[@key='aegis:detail_{key}']")
+            self.assertEqual(node.tag, {'time':'date','integer':'int'}.get(typ,typ))
+            self.assertEqual(node.get('value'), 'false' if typ=='boolean' else str(value))
+
+    def test_unsupported_or_conflicting_attributes_stop_before_export(self):
+        data = json.loads((ROOT/'fixtures/synthetic.json').read_text())
+        for name,typ,value in [('bad:name','string','a'),('bad','string','\x00'),('bad','time','yesterday'),
+                ('bad','list',[]),('bad','integer',False),('bad','integer',2**63),('bad','boolean',1),
+                ('bad','float',float('inf')),('bad','float',1),('bad','string',None)]:
+            data['events'][1]['attributes'] = {name:{'type':typ,'value':value}}
+            with self.subTest(name=name,typ=typ,value=value), self.assertRaises(ValueError):
+                motion.prepare(data)
+        data['events'][1]['attributes'] = {'stage':{'type':'integer','value':2}}
+        data['events'][2]['attributes'] = {'stage':{'type':'string','value':'same kind'}}
+        with self.assertRaises(ValueError):
+            motion.prepare(data)
+        del data['events'][2]['attributes']
+        data['corrections'][0]['replacement']['attributes'] = {'stage':{'type':'string','value':'corrected'}}
+        with self.assertRaises(ValueError):
+            motion.prepare(data)
+        data['corrections'] = []
+        data['events'][1]['attributes'] = {f'f{i}':{'type':'integer','value':i} for i in range(32)}
+        data['events'][2]['attributes'] = {'f32':{'type':'integer','value':32}}
+        with self.assertRaises(ValueError):
+            motion.prepare(data)
+
     def test_cli_interval_conservation_corrections_and_exchange(self):
         with tempfile.TemporaryDirectory() as temp:
             command = [sys.executable, str(ROOT / "motion.py"), "analyse", str(ROOT / "fixtures/synthetic.json"), "--data-root", temp, "--run-id", "synthetic"]

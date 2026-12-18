@@ -1,5 +1,11 @@
 # Modular workbench delivery
 
+## Reconciliation on 18 December 2026
+
+Use the [current track](./tracks/functional_followup_20261218/index.md) for implementation and the [beta ledger](./beta-readiness.md#qualification-and-release-gates) for release decisions. Earlier dated checklists describe their original revisions. The [receiving record](./verification.md#receiving-baseline-on-18-december-2026) supersedes older pending integration, CI, offline caller and guest entries for the exact received tree.
+
+The [local follow-up](./tracks/functional_followup_20261218/verification.md) implements reviewed saved views, passage evaluation, typed event exchange and optional activity-code suggestions. Integration and fresh qualification remain open. Native device and provider checks, broader independent model and task labels, real costing and simulation, and destination-specific live recovery still need separate evidence. Keep external integrations and automatic improvement disabled where unqualified.
+
 ## Documentation dictation — 15 December 2026
 
 The owner selected `transcribe.cpp` and authorised the prior reuse-first
@@ -246,7 +252,7 @@ The first combined candidate `7c3e519045dda95a3e92ba99c518bba4f026675a` passed a
 - [ ] Qualify evidence-linked answer quality, support-versus-contradiction interpretation and calibrated abstention on independently reviewed data beyond the sampled scientific corpus. The measured extractive selector is not a verified answer generator.
 - [ ] Evaluate additional domains and longer source inputs; the sampled evaluation truncated abstracts before indexing, and pretrained-model exposure to the public benchmark is unknown.
 - [ ] Qualify complete portable runtimes, accelerator resource use and the actual supported Windows and other target devices. The local Mac run does not establish those capabilities.
-- [x] [PR #146](https://github.com/edithatogo/aegisworkbench/pull/146) integrated the original implementation and its Knowledge ancestry at `c6a4a56`. The subsequent [local review](../modules/aegisarchive/conductor/archive/local_intelligence_20261209/review.md) covers the fixes in `5eb5caa`. Hosted checks for those fixes remain separate.
+- [x] [PR #146](https://github.com/edithatogo/aegisworkbench/pull/146) integrated the original implementation and its Knowledge ancestry at `c6a4a56`. The subsequent [local review](../modules/aegisarchive/conductor/archive/local_intelligence_20261209/review.md) covers the fixes in `5eb5caa`. Those fixes reached the [received baseline](./verification.md#receiving-baseline-on-18-december-2026).
 
 ## Process Intelligence, 15 December 2026
 
@@ -255,8 +261,8 @@ The original Motion continuation reached main through PR #146. The
 recording and late observations, review of temporal candidates, Petri-net
 alignment, XES and OCEL exchange, explicit costing and the Kairos handoff.
 The locked Rust4PM 0.7.1 bridge now passes the selected XML and SQLite
-roundtrips on macOS. The chrono warning and separate statistics provider
-review remain open.
+roundtrips on macOS. PR #155 resolved the chrono warning. The separate statistics provider
+review remains open.
 
 The public boundary baseline matched 26 of 46 eligible changes from 116
 proposals. Retain human review. [Motion's acceptance map](../modules/aegis-motion/conductor/tracks.md)
@@ -281,7 +287,7 @@ commands cannot supply file-specific recovery evidence.
 
 The [local review](./archive/continuous_improvement_20261215/review.md) covers
 selected telemetry, paired frozen comparisons and one-at-a-time proposals.
-The original work reached main in PR 146. The review fixes are local.
+PR #146 integrated the original work and PR #149 integrated the review fixes.
 The [operator guide](../docs/CONTINUOUS_IMPROVEMENT.md) now records the
 selection limits, failure handling and approval boundary.
 
@@ -301,8 +307,8 @@ and [verification record](./verification.md) distinguish those hosted checks
 from the subsequent local Archive recovery fix.
 
 Release and native G3 acceptance remain separate. The optional Rust4PM
-alignment bridge uses the locked 0.7.1 crate. Its maintenance warning
-and the older statistics provider's security review remain open.
+alignment bridge uses the locked 0.7.1 crate. PR #155 resolved its maintenance warning.
+The older statistics provider's security review remains open.
 
 ## Distribution and release — 15 December 2026
 
@@ -312,9 +318,9 @@ records two builds per target, the checked metadata and the available
 relocation results at `29fc1c1`. The candidate uses Python 3.15.3.
 The earlier hosted and guest receipts apply only to their recorded builds.
 
-- [ ] Complete [platform qualification](./beta-readiness.md#qualification-and-release-gates)
-  for the proposed revision, including Windows and any additional supported
-  architectures. Retain the managed-device decision separately.
+- [x] Verify the five hosted targets and Windows guest at `82e9a69`.
+- [ ] Complete [remaining platform qualification](./beta-readiness.md#qualification-and-release-gates)
+  on actual managed devices. Repeat changed builds on their receiving revision.
 - [ ] Complete release rights, privacy, security, final independent review,
   genuine screenshots, documentation and [accessibility](./beta-readiness.md#qualification-and-release-gates)
   acceptance. Keep publication and Pages on hold pending explicit approval.

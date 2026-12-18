@@ -40,6 +40,7 @@ class R8(unittest.TestCase):
         out=r8.grounded(self.data,'water',['one','two'],links=links,expected=w.sha256(links))
         self.assertEqual({e['uri'] for e in out['evidence']},{a['uri'],b['uri']});self.assertNotIn('PRIVATE',json.dumps(out))
         self.assertTrue(all(e['revision'] and e['quote'] for e in out['evidence']))
+        self.assertEqual([item['text'] for item in out['summary']], ['Water use was observed.'])
         self.put('two',[],['b'])
         with self.assertRaises(ValueError):r8.grounded(self.data,'water',['one','two'],links=links,expected=w.sha256(links))
 
