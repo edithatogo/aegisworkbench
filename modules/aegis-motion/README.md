@@ -422,3 +422,19 @@ Implementation and remaining native-device gates are tracked in [Conductor](cond
 Project-owned code is Apache-2.0; retain LICENSE and NOTICE. Optional providers
 retain their own licences. No provider binaries, raw operational records or model
 weights are bundled.
+
+### Typed event attributes
+
+A selected event can carry an optional `attributes` object. For example,
+`{"reviewed":{"type":"boolean","value":false},"items":{"type":"integer","value":0}}`
+records two explicit values. An omitted attribute remains absent. These fields
+supply no evidence of task completion or time worked.
+
+Use up to 32 names per event kind. Start with a lowercase ASCII letter and
+use up to 39 more lowercase letters, digits or underscores. Keep one type
+per name within the kind. The accepted types are `string` (up to 256 printable
+characters), `integer` (signed 64-bit), `float` (finite JSON floating-point
+number), `boolean` and `time` (the same UTC format as the event). XES uses
+`aegis:detail_NAME`. OCEL declares `detail_NAME` on the corresponding event
+type. Conflicting declarations, nulls and nested values are rejected.
+Select only authorised attributes. No new capture fields are collected.

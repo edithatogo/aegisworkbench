@@ -252,7 +252,7 @@ The first combined candidate `7c3e519045dda95a3e92ba99c518bba4f026675a` passed a
 - [ ] Qualify evidence-linked answer quality, support-versus-contradiction interpretation and calibrated abstention on independently reviewed data beyond the sampled scientific corpus. The measured extractive selector is not a verified answer generator.
 - [ ] Evaluate additional domains and longer source inputs; the sampled evaluation truncated abstracts before indexing, and pretrained-model exposure to the public benchmark is unknown.
 - [ ] Qualify complete portable runtimes, accelerator resource use and the actual supported Windows and other target devices. The local Mac run does not establish those capabilities.
-- [x] [PR #146](https://github.com/edithatogo/aegisworkbench/pull/146) integrated the original implementation and its Knowledge ancestry at `c6a4a56`. The subsequent [local review](../modules/aegisarchive/conductor/archive/local_intelligence_20261209/review.md) covers the fixes in `5eb5caa`. Hosted checks for those fixes remain separate.
+- [x] [PR #146](https://github.com/edithatogo/aegisworkbench/pull/146) integrated the original implementation and its Knowledge ancestry at `c6a4a56`. The subsequent [local review](../modules/aegisarchive/conductor/archive/local_intelligence_20261209/review.md) covers the fixes in `5eb5caa`. Those fixes reached the [received baseline](./verification.md#receiving-baseline-on-18-december-2026).
 
 ## Process Intelligence, 15 December 2026
 
@@ -287,7 +287,7 @@ commands cannot supply file-specific recovery evidence.
 
 The [local review](./archive/continuous_improvement_20261215/review.md) covers
 selected telemetry, paired frozen comparisons and one-at-a-time proposals.
-The original work reached main in PR 146. The review fixes are local.
+PR #146 integrated the original work and PR #149 integrated the review fixes.
 The [operator guide](../docs/CONTINUOUS_IMPROVEMENT.md) now records the
 selection limits, failure handling and approval boundary.
 

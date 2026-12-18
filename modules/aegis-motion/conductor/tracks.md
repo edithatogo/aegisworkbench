@@ -19,6 +19,7 @@
 - [x] R7 thin Rust4PM type-count receiving adapter using existing pinned CLI; synthetic executable only.
 - [~] Native Mailweft/Rust4PM known-answer gate passed on one Mac with fictional input; authenticated release/build provenance and target-device qualification remain open. Earlier Cargo/DNS unavailability is historical.
 - [ ] Qualify the Mailweft build provenance and runtime on selected target devices. The earlier macOS fictional binary check is retained.
+- [x] Five bounded scalar event attributes roundtrip through the selected Rust4PM XES, XML and SQLite checks. See [verification](verification.md#typed-events-on-18-december-2026).
 - [ ] Full typed OCEL and XES consumer roundtrips, negative extensions and broader
   standards conformance. Never claim certification from a schema check.
 - [x] Explicit right-censored task snapshots; retain cutoff, exclude open-task cases from variants, no fabricated completion.
