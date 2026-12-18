@@ -1,5 +1,12 @@
 # Forge delivery
 
+## Ledger binding on 18 December 2026
+
+The file-effect API can bind an explicit ledger path in the reviewed plan.
+Workbench saved views require it. Dry runs, execution, workflow steps and
+compensation must use the selected root. Existing plans without this optional
+field preserve their original identities and behavior.
+
 ## Scope
 
 Forge owns portable preparation, existing-agent launch and reviewed

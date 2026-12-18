@@ -885,9 +885,12 @@ def view_plan(data, name, view_id):
         selected[0][1].current_view(view_id)
     # Only the operator's scope and a checked digest cross the command boundary.
     argv = [sys.executable, '-I', '-B', '-c', VIEW_WORKER, str(path.parent), name, view_id]
-    plan = forge.make_effect_plan(ROOT, argv, path, view_id, VIEW_INPUTS)
+    plan = forge.make_effect_plan(ROOT, argv, path, view_id, VIEW_INPUTS, ledger_root=data)
     if plan['destination']['before']['state'] != 'absent':
         raise ValueError('saved_view_exists')
+    if forge.plan_receipt(plan, data) is not None:
+        raise ValueError('view_plan_already_recorded_inspect_original_receipt')
+    forge.preflight_plan(plan, data)
     return plan
 
 

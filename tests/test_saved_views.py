@@ -80,3 +80,21 @@ class SavedViews(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check()
         self.assertEqual(self.path.read_text(), 'unrelated')
+
+    def test_wrong_ledger_is_refused_before_reservation_for_create_and_removal(self):
+        other = self.data/'other'
+        for execute in (False, True):
+            with self.assertRaisesRegex(ValueError, 'ledger_root_mismatch'):
+                self.forge.execute_plan(self.plan, execute=execute, expected=self.plan['plan_id'], data_root=other)
+        self.assertFalse(other.exists())
+        self.assertFalse(self.path.exists())
+        self.run_plan(self.plan)
+        undo = self.undo(self.forge.inspect_effect(self.plan, data_root=self.data))
+        with self.assertRaisesRegex(ValueError, 'ledger_root_mismatch'):
+            self.forge.execute_plan(undo, execute=True, expected=undo['plan_id'], data_root=other)
+        self.assertTrue(self.path.exists())
+        self.assertFalse(other.exists())
+        self.run_plan(undo)
+        with self.assertRaisesRegex(ValueError, 'already_recorded'):
+            w.view_plan(self.data, 'case', self.view)
+        self.assertFalse(self.path.exists())

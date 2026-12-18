@@ -134,7 +134,7 @@ def make_plan(workspace, argv, inputs=(), timeout=120, *, destination_absent=Non
     return {**body, "plan_id": digest(body)}
 
 
-def make_effect_plan(workspace, argv, destination, expected_after, inputs=(), timeout=120):
+def make_effect_plan(workspace, argv, destination, expected_after, inputs=(), timeout=120, *, ledger_root=None):
     """Bind a reviewed command to one explicit local-file state transition."""
     workspace = workspace_path(workspace)
     path = file_effects.target_path(destination, workspace)
@@ -145,6 +145,8 @@ def make_effect_plan(workspace, argv, destination, expected_after, inputs=(), ti
     body = {**{k:v for k,v in command.items() if k != 'plan_id'}, 'schema_version':3,
             'destination':{'kind':'local_file','path':str(path),'parent':parent,'before':before,'after':after},
             'lineage':None}
+    if ledger_root is not None:
+        body['ledger_path'] = str(ledger_path(ledger_root))
     return {**body,'plan_id':digest(body)}
 
 
@@ -156,6 +158,10 @@ def validate_plan(plan, expected=None, _depth=0):
         raise ForgeError("unsupported_plan_schema")
     fields = PLAN_FIELDS | ({"destination_absent"} if plan["schema_version"] == 2 else
                             {"destination", "lineage"} if plan["schema_version"] == 3 else set())
+    if plan['schema_version']==3 and 'ledger_path' in plan:
+        if not isinstance(plan['ledger_path'], str) or not Path(plan['ledger_path']).is_absolute():
+            raise ForgeError('invalid_ledger_binding')
+        fields.add('ledger_path')
     if set(plan) != fields | {"plan_id"}:
         raise ForgeError("invalid_plan")
     body = {key: plan[key] for key in fields}
@@ -325,7 +331,13 @@ def check_plan_receipt(plan, receipt, data_root):
         lineage = source['lineage']
 
 
+def check_ledger_binding(plan, data_root):
+    if 'ledger_path' in plan and plan['ledger_path'] != str(ledger_path(data_root)):
+        raise ForgeError('ledger_root_mismatch')
+
+
 def plan_receipt(plan, data_root=None):
+    check_ledger_binding(plan, data_root)
     receipt = lookup_receipt(plan['plan_id'], data_root)
     check_plan_receipt(plan, receipt, data_root)
     return receipt
@@ -367,6 +379,8 @@ def validate_recovery_lineage(plan, depth=0):
     if not isinstance(source,dict) or source.get('schema_version')!=3:
         raise ForgeError('file_effect_required')
     validate_plan(source, _depth=depth+1)
+    if plan.get('ledger_path') != source.get('ledger_path'):
+        raise ForgeError('ledger_root_mismatch')
     expected_fields={'schema_version','source_plan_id','source_receipt_sha256','source_status',
                      'destination_path_sha256','observed','recorded_after','relation',
                      'ownership_verified','no_inflight_verified','assessment_id'}
@@ -437,6 +451,8 @@ def reviewed_followup(kind, original, assessment, expected_assessment, reviewer,
     else: raise ForgeError('invalid_recovery_lineage')
     plan=make_effect_plan(original['workspace'],argv,target['path'],expected_after,inputs,timeout)
     body={k:v for k,v in plan.items() if k!='plan_id'}
+    if 'ledger_path' in original:
+        body['ledger_path']=original['ledger_path']
     body['lineage']={'kind':kind,'source_plan':original,'assessment':assessment,'reviewer':reviewer,'reason':reason,
                      'attest_effect_owned':kind=='compensation','attest_effects_reconciled':True,'attest_no_inflight':True}
     result={**body,'plan_id':digest(body)}
@@ -519,6 +535,7 @@ def check_destination_holds(plan, data_root=None, db=None):
 def preflight_plan(plan, data_root=None, db=None):
     """Read-only checks shared by simulation, review and execution."""
     workspace = validate_bindings(plan)
+    check_ledger_binding(plan, data_root)
     validate_recovery_reference(plan, data_root)
     check_destination_holds(plan, data_root, db)
     return workspace
@@ -528,6 +545,7 @@ def execute_plan(plan, *, execute=False, expected=None, interactive=False, data_
     if execute and not expected:
         raise ForgeError("reviewed_plan_id_required")
     validate_plan(plan, expected)
+    check_ledger_binding(plan, data_root)
     if not execute:
         preflight_plan(plan, data_root)
         result = {"status": "dry_run", "execution_attempted": False, "plan": plan}

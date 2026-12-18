@@ -168,4 +168,7 @@ python -I -B workbench.py --data-root "$DATA" run forge -- run "$REVIEW/undo.jso
 Review this separate removal plan before using its own ID with `--execute
 --expect-plan`. Keep a single writer for the private directory. Forge checks file
 identity and hashes but cannot exclude a competing filesystem writer. A repeated
-plan ID returns the existing receipt.
+plan ID returns the existing receipt. Keep the same data root throughout.
+After compensation, planning the identical selection again stops at its
+recorded ID. Inspect the original receipt and the compensation before
+considering a new selection.
