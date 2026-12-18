@@ -293,34 +293,60 @@ class CandidateReceipt(unittest.TestCase):
         data = {'speech-manifest.json': speech, 'READ-ME-FIRST.txt': b'fixture',
                 'source-binding.json': encode(dict(binding, application_revision=self.revision,
                                                    retain_windows_candidate=True))}
+        licence = (b'Additional Conditions for this Windows binary build. Microsoft Distributable Code. '
+                   b'Redistribution of the Windows binary build of the Python interpreter')
         for kind in ('dictate', 'workbench'):
-            manifest = encode(dict(revisions={'workbench': self.revision}, kind=kind))
+            manifest = encode(dict(revisions={'workbench': self.revision}, kind=kind,
+                                   runtime={'version': '3.15.3', 'entrypoint': 'python.exe'},
+                                   files={'runtime/python/python.exe': {'sha256': '8' * 64}}))
             data[kind + '-manifest.json'] = manifest
-            contents = {'manifest.json': manifest}
+            contents = {'manifest.json': manifest, 'runtime/python/LICENSE.txt': licence}
             if kind == 'dictate':
                 contents[builder.SPEECH_MANIFEST] = speech
             data[kind + '-windows.zip'] = package(contents)
         asset = digest('speech-manifest.json')
-        common = dict(status='passed', source_revision=self.revision, target='windows-amd64',
+        common = dict(status='passed', domain_accuracy='not_evaluated', source_revision=self.revision, target='windows-amd64',
                       asset_manifest_sha256=asset, cpu_profile=self.profile)
         build = dict(archive_sha256=digest('dictate-windows.zip'), manifest_sha256=digest('dictate-manifest.json'))
-        data['qualification.json'] = encode(dict(common, **build, native_binary_dependencies={
+        data['qualification.json'] = encode(dict(
+            common, **build, scope='hosted_public_fixture_software_only',
+            physical_microphone='not_evaluated', managed_device_policy='not_evaluated',
+            checks=dict(archive_extraction_and_relocation=True, bundled_runtime=True,
+                        native_declared_imports_observed=True, qualification_scratch_removed=True,
+                        native_launcher_source_bound_unreviewed_transcription=True,
+                        rendered_browser_import_review_export_and_synthetic_capture=True,
+                        unchanged_inventory_after_execution=True), native_binary_dependencies={
             'declared_import_names_accounted': True}))
         data['workbench-qualification.json'] = encode(dict(
             common, dictation_manifest_sha256=build['manifest_sha256'],
             workbench_manifest_sha256=digest('workbench-manifest.json'),
             workbench_archive_sha256=digest('workbench-windows.zip'),
-            core_qualification=dict(revisions={'workbench': self.revision},
+            scope='paired_workbench_cli_and_existing_fictional_core_software_only', release_qualified=False,
+            physical_microphone='not_tested', managed_device_policy='not_tested',
+            core_qualification=dict(launcher='passed', archive_help='passed', knowledge_fixture='passed',
+                                    motion_fixture='passed', forge_effect_and_nonreplay='passed',
+                                    package_inventory_after='passed', relocated_with_spaces=True,
+                                    sqlite_fts5=True, target='windows-amd64', python='3.15.3', runtime_sha256='8' * 64,
+                                    revisions={'workbench': self.revision},
                                     artifact_sha256=digest('workbench-windows.zip'),
                                     manifest_sha256=digest('workbench-manifest.json')),
-            checks={'workbench_launcher_shared_assets_unreviewed_transcription': True}))
+            checks=dict(paired_source_target_runtime_and_inventories=True, existing_core_qualification_completed=True,
+                        workbench_launcher_shared_assets_unreviewed_transcription=True,
+                        dictation_temporary_directories_removed=True, unchanged_core_and_dictation_inventories=True,
+                        qualification_scratch_removed=True)))
         data['reproducibility.json'] = encode(dict(identical=True, first=build, second=build))
         data['cpu-comparison.json'] = encode(dict(
             common, package_manifest_sha256=build['manifest_sha256'], candidate_manifest_sha256=asset,
-            attempts=[dict(cpu_profile='conservative', status='passed', reviewed=False),
-                      dict(cpu_profile=self.profile, status='passed', reviewed=False, manifest_sha256=asset)],
+            baseline_manifest_sha256='9' * 64, raw_text_identical=True,
+            attempts=[dict(cpu_profile=profile, status='passed', reviewed=False, manifest_sha256=digest,
+                           engine={'manifest_sha256': digest}, raw_text_sha256='4' * 64,
+                           native_dependencies={'declared_import_names_accounted': True})
+                      for profile, digest in [('conservative', '9' * 64), (self.profile, asset)]],
             order=['conservative', self.profile], unchanged_inventories=True))
         record = dict(binding, schema_version=1, status='software_candidate', source_revision=self.revision,
+                      windows_runtime_licence=dict(path='runtime/python/LICENSE.txt',
+                                                  sha256=hashlib.sha256(licence).hexdigest(),
+                                                  pinned_archive_bytes_preserved=True, microsoft_notice_present=True),
                       g2='open', release_qualified=False, physical_microphone='not_tested',
                       managed_device_policy='not_tested', domain_accuracy='not_evaluated',
                       publisher_signature='not_supplied', shared_speech_manifest_sha256=asset)
@@ -353,10 +379,27 @@ class CandidateReceipt(unittest.TestCase):
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 builder.verify_candidate(path, expected, source)
 
+    def test_contradictions_cannot_hide_under_a_passed_status(self):
+        for name, field, reason in (
+            ('qualification', 'unchanged_inventory_after_execution', 'qualification'),
+            ('workbench-qualification', 'existing_core_qualification_completed', 'qualification'),
+            ('workbench-qualification', 'sqlite_fts5', 'qualification'),
+            ('cpu-comparison', 'declared_import_names_accounted', 'comparison'),
+            ('cpu-comparison', 'raw_text_identical', 'comparison'),
+        ):
+            def contradict(record, data):
+                key = name + '.json'
+                data[key] = data[key].replace(f'"{field}": true'.encode(), f'"{field}": false'.encode(), 1)
+
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, reason):
+                builder.verify_candidate(*self.candidate(contradict))
+
     def test_internally_rehashed_inconsistent_receipts_are_rejected(self):
         for reason, mutation in (
             ('scope', lambda r, d: r.update(g2='passed')),
             ('binding', lambda r, d: r.update(run_id='other')),
+            ('binding', lambda r, d: r.update(run_attempt={'attempt': 1})),
+            ('licence', lambda r, d: r['windows_runtime_licence'].update(pinned_archive_bytes_preserved=False)),
             ('inventory', lambda r, d: d.update({'extra.txt': b'undescribed'})),
             ('qualification', lambda r, d: d.update({'workbench-windows.zip': b'other'})),
             ('comparison', lambda r, d: d.update({'cpu-comparison.json': d['cpu-comparison.json'].replace(

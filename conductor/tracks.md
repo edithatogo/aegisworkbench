@@ -21,4 +21,4 @@ for outstanding release checks.
 
 - [~] **Track: Dictation acceptance preparation**
   *Link: [Bounded evidence and candidate preparation](./tracks/dictation_acceptance_preparation_20261215/index.md)*
-  *Status: PR #152 merged. Matching replacement evaluation artifacts, ordered Windows timing and the final handoff remain open. G2 is unchanged.*
+  *Status: PR #152 merged. The corrected pair and one ordered Windows comparison are verified for `27e659f`. The final handoff and G2 remain open.*

@@ -343,3 +343,12 @@ accepts the retained pair. This is historical software evidence. It does
 not qualify later Workbench changes. Managed-device policy, physical
 recording, authorised data, agreed thresholds, independent references
 and specialist review remain open. No owner workbook was changed.
+
+Two independent read-only reviews checked the retained evidence and the
+local verifier at `d233859`. The follow-up corrects the root registry and
+checks mandatory Windows results, import confirmations, the ordered CPU
+records, source and run identifiers, the shared runtime licence and the
+agreement between the reported text comparison and both text hashes.
+The reviewed verifier accepted the original workflow ZIP and all 17
+focused bundle tests passed. This readback used no packaged executable.
+The local change still needs separate integration and hosted checks.

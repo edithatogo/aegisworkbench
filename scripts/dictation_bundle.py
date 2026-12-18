@@ -245,6 +245,58 @@ def verify_candidate(archive, expected, revision):
         return _check_delivery(root, revision)
 
 
+def _check_windows_results(standalone, paired, workbench):
+    required = (
+        (standalone, 'hosted_public_fixture_software_only', 'not_evaluated', (
+            'archive_extraction_and_relocation', 'bundled_runtime', 'native_declared_imports_observed',
+            'native_launcher_source_bound_unreviewed_transcription',
+            'rendered_browser_import_review_export_and_synthetic_capture', 'unchanged_inventory_after_execution')),
+        (paired, 'paired_workbench_cli_and_existing_fictional_core_software_only', 'not_tested', (
+            'paired_source_target_runtime_and_inventories', 'existing_core_qualification_completed',
+            'workbench_launcher_shared_assets_unreviewed_transcription', 'dictation_temporary_directories_removed',
+            'unchanged_core_and_dictation_inventories')),
+    )
+    for record, scope, device, names in required:
+        checks = record.get('checks', {})
+        if (record.get('scope') != scope or record.get('domain_accuracy') != 'not_evaluated'
+                or record.get('physical_microphone') != device or record.get('managed_device_policy') != device
+                or any(checks.get(k) is not True for k in (*names, 'qualification_scratch_removed'))
+                or any(value is not True for value in checks.values())):
+            raise ValueError('candidate_qualification_mismatch')
+    core = paired['core_qualification']
+    phases = ('launcher', 'archive_help', 'knowledge_fixture', 'motion_fixture',
+              'forge_effect_and_nonreplay', 'package_inventory_after')
+    runtime = workbench['runtime']
+    if (paired.get('release_qualified') is not False or core.get('target') != 'windows-amd64'
+            or core.get('python') != runtime['version'] or core.get('sqlite_fts5') is not True
+            or core.get('runtime_sha256') != workbench['files']['runtime/python/' + runtime['entrypoint']]['sha256']
+            or core.get('relocated_with_spaces') is not True or any(core.get(k) != 'passed' for k in phases)):
+        raise ValueError('candidate_qualification_mismatch')
+
+
+def _check_comparison(comparison, revision, manifest, speech):
+    attempts = comparison.get('attempts', [])
+    baseline = comparison.get('baseline_manifest_sha256', '')
+    if (comparison.get('status') != 'passed' or comparison.get('source_revision') != revision
+            or comparison.get('candidate_manifest_sha256') != speech
+            or comparison.get('package_manifest_sha256') != manifest
+            or comparison.get('order') != ['conservative', 'windows-dispatch']
+            or [a.get('cpu_profile') for a in attempts] != comparison['order']
+            or not re.fullmatch('[0-9a-f]{64}', baseline) or baseline == speech
+            or comparison.get('unchanged_inventories') is not True):
+        raise ValueError('candidate_comparison_mismatch')
+    for attempt, expected in zip(attempts, (baseline, speech), strict=True):
+        if (attempt.get('status') != 'passed' or attempt.get('reviewed') is not False
+                or attempt.get('manifest_sha256') != expected
+                or attempt.get('engine', {}).get('manifest_sha256') != expected
+                or attempt.get('native_dependencies', {}).get('declared_import_names_accounted') is not True
+                or not re.fullmatch('[0-9a-f]{64}', attempt.get('raw_text_sha256', ''))):
+            raise ValueError('candidate_comparison_mismatch')
+    identical = attempts[0]['raw_text_sha256'] == attempts[1]['raw_text_sha256']
+    if comparison.get('raw_text_identical') is not identical:
+        raise ValueError('candidate_comparison_mismatch')
+
+
 def _check_delivery(root, revision):
     def read(name):
         return portable.source_builder.workbench.evidence_json((root / name).read_bytes())
@@ -279,7 +331,11 @@ def _check_delivery(root, revision):
     binding, builds = read('source-binding.json'), read('reproducibility.json')
     speech = hashes['speech-manifest.json']
     recipe = read('speech-manifest.json')['provenance']
-    if (binding.get('application_revision') != revision or binding.get('retain_windows_candidate') is not True
+    if (any(not isinstance(info.get(k), str) or not re.fullmatch(r'[1-9][0-9]{0,19}', info[k])
+            for k in ('run_id', 'run_attempt'))
+            or not isinstance(info.get('trigger_revision'), str)
+            or not re.fullmatch('[0-9a-f]{40}', info['trigger_revision'])
+            or binding.get('application_revision') != revision or binding.get('retain_windows_candidate') is not True
             or any(not info.get(k) or binding.get(k) != info[k]
                    for k in ('run_id', 'run_attempt', 'trigger_revision', 'model', 'cpu_profile'))
             or recipe.get('cpu_profile') != profile or recipe.get('model_preset') != info['model']
@@ -287,8 +343,10 @@ def _check_delivery(root, revision):
         raise ValueError('candidate_binding_mismatch')
     standalone, paired = read('qualification.json'), read('workbench-qualification.json')
     manifest = hashes['dictate-manifest.json']
+    workbench = read('workbench-manifest.json')
+    _check_windows_results(standalone, paired, workbench)
     core = paired['core_qualification']
-    if (core.get('revisions') != read('workbench-manifest.json')['revisions']
+    if (core.get('revisions') != workbench['revisions']
             or core.get('artifact_sha256') != hashes['workbench-windows.zip']
             or core.get('manifest_sha256') != hashes['workbench-manifest.json']
             or any(r.get('status') != 'passed' or r.get('source_revision') != revision
@@ -300,30 +358,32 @@ def _check_delivery(root, revision):
             or paired.get('dictation_manifest_sha256') != manifest
             or paired.get('workbench_manifest_sha256') != hashes['workbench-manifest.json']
             or paired.get('workbench_archive_sha256') != hashes['workbench-windows.zip']
-            or paired['checks'].get('workbench_launcher_shared_assets_unreviewed_transcription') is not True
             or builds.get('identical') is not True
             or any(builds[k].get('archive_sha256') != hashes['dictate-windows.zip']
                    or builds[k].get('manifest_sha256') != manifest for k in ('first', 'second'))):
         raise ValueError('candidate_qualification_mismatch')
     if profile == 'windows-dispatch':
-        comparison = read('cpu-comparison.json')
-        attempts = comparison['attempts']
-        if (comparison.get('status') != 'passed' or comparison.get('source_revision') != revision
-                or comparison.get('candidate_manifest_sha256') != speech
-                or comparison.get('package_manifest_sha256') != manifest
-                or comparison.get('order') != ['conservative', 'windows-dispatch']
-                or [a['cpu_profile'] for a in attempts] != comparison['order']
-                or any(a.get('status') != 'passed' or a.get('reviewed') is not False for a in attempts)
-                or attempts[1].get('manifest_sha256') != speech
-                or comparison.get('unchanged_inventories') is not True):
-            raise ValueError('candidate_comparison_mismatch')
+        _check_comparison(read('cpu-comparison.json'), revision, manifest, speech)
 
+    licence = info.get('windows_runtime_licence', {})
+    notice = 'runtime/python/LICENSE.txt'
+    if (licence.get('path') != notice or licence.get('pinned_archive_bytes_preserved') is not True
+            or licence.get('microsoft_notice_present') is not True):
+        raise ValueError('candidate_licence_mismatch')
+    if (read('dictate-manifest.json')['revisions'] != workbench['revisions']
+            or workbench['revisions'].get('workbench') != revision):
+        raise ValueError('candidate_revision_mismatch')
     for kind in ('dictate', 'workbench'):
         folder = root.parent / kind
         portable.archive_packaging.extract(root / (kind + '-windows.zip'), folder)
         verifier = verify_package if kind == 'dictate' else portable.verify_package
         result = verifier(folder, hashes[kind + '-manifest.json'])
-        if (result['target'] != 'windows-amd64' or read(kind + '-manifest.json')['revisions']['workbench'] != revision
+        terms = (b'Additional Conditions for this Windows binary build', b'Microsoft Distributable Code',
+                 b'Redistribution of the Windows binary build of the Python interpreter')
+        contents = portable.source_builder.workbench.checked_file(folder / notice, limit=1024 * 1024)
+        if portable.digest(folder / notice) != licence.get('sha256') or any(term not in contents for term in terms):
+            raise ValueError('candidate_licence_mismatch')
+        if (result['target'] != 'windows-amd64'
                 or (kind == 'dictate' and portable.digest(folder / SPEECH_MANIFEST) != speech)):
             raise ValueError('candidate_package_mismatch')
     return {'ok': True, 'scope': 'offline_inventory_only', 'source_revision': revision,

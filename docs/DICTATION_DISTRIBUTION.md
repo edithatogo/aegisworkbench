@@ -243,7 +243,7 @@ with room for both archives and their expanded contents.
 ```
 
 The verifier checks both package inventories, the shared speech manifest,
-the recorded checks and the source binding. It runs no packaged program.
+the recorded qualification statuses, selected checks and the source binding. It runs no packaged program.
 An inventory check gives no publisher signature or deployment approval.
 G2 remains open. The one-off replacement operation is complete. The
 following dispatch instructions are for a separately authorised future
