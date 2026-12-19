@@ -26,6 +26,91 @@ class TaskReview(unittest.TestCase):
             obs('private','00:13','00:15','active','other')], 'snapshot_at':'2026-01-01T09:00:30Z'}
         self.revision=motion.record(self.root,'study','none',doc)['revision']
 
+    def label_fixture(self):
+        events=[]
+        for i,state in enumerate(['active','active','focus','active']):
+            row=obs('signal'+str(i),f'0{i}:00',f'0{i}:10',state)
+            row['attributes']={'activity_code':{'type':'string','value':'sort'}}
+            events.append(row)
+        events.append(obs('excluded','03:17','03:23','active','other'))
+        rev=motion.record(self.root,'labels','none',{'schema_version':motion.SCHEMA,'events':events,
+                          'snapshot_at':'2026-01-01T09:04:00Z'})['revision']
+        args=(self.root,'labels',rev,'analyst')
+        proposal=motion.propose_task_candidates(*args)
+        decisions=[{'candidate_id':row['id'],'decision':'accept','case':'c','task':f'task{i}',
+                    'label':label,'reason':'private reason'} for i,(row,label) in enumerate(zip(
+                        proposal['candidates'],['Sort files','Open case','Read note']))]
+        decisions.append({'candidate_id':proposal['candidates'][-1]['id'],'decision':'reject','reason':'no task'})
+        reference={'schema_version':'aegis-motion-task-review/1','proposal_sha256':proposal['proposal_sha256'],
+                   'reviewer':'annotator','decisions':list(reversed(decisions))}
+        mapping={'schema_version':'aegis-motion-activity-map/1','reviewer':'mapper',
+                 'source':'fixture','labels':{'sort':'Sort files'}}
+        ref=self.root/'reference.json'
+        ref.write_bytes(motion.encoded(reference))
+        path=self.root/'activities.json'
+        path.write_bytes(motion.encoded(mapping))
+        opts={'reference':ref,'reference_sha256':motion.digest(ref.read_bytes()),
+              'task_map':path,'task_map_sha256':motion.digest(path.read_bytes())}
+        return args,opts,reference
+
+    def test_evaluate_task_labels_against_unprompted_review(self):
+        args,opts,review=self.label_fixture()
+        root,session,revision,actor=args
+        before=motion.session_health(root,session)
+        result=motion.evaluate_task_labels(*args,**opts)
+        self.assertEqual(result['accepted'],3)
+        self.assertEqual((result['matched'],result['mismatched'],result['abstained']),(1,1,1))
+        self.assertEqual((result['rejected'],result['suggestions_on_rejected']),(1,1))
+        self.assertEqual(result['proposal_sha256'],review['proposal_sha256'])
+        self.assertEqual(result['reference_sha256'],opts['reference_sha256'])
+        self.assertEqual(result['activity_map_sha256'],opts['task_map_sha256'])
+        self.assertEqual(result['source_revision'],revision)
+        self.assertFalse(result['independence_verified'])
+        self.assertFalse(result['completion_inferred'])
+        for private in ('signal0','Sort files','Open case','Read note','analyst','annotator','private reason'):
+            self.assertNotIn(private,json.dumps(result))
+        cmd=[sys.executable,'-I','-B',str(ROOT/'motion.py'),'evaluate-task-labels',session,
+             '--actor',actor,'--expect-revision',revision,'--data-root',str(root)]
+        for key,value in opts.items():cmd+=['--'+key.replace('_','-'),str(value)]
+        self.assertEqual(json.loads(subprocess.check_output(cmd)),result)
+        self.assertNotEqual(subprocess.run(cmd[:-2],capture_output=True).returncode,0)
+        self.assertEqual(motion.session_health(root,session),before)
+
+    def test_evaluate_task_labels_keeps_all_rejections_separate(self):
+        args,opts,review=self.label_fixture()
+        review['decisions']=[{'candidate_id':d['candidate_id'],'decision':'reject','reason':'noise'}
+                             for d in review['decisions']]
+        raw=motion.encoded(review)
+        opts['reference'].write_bytes(raw)
+        opts['reference_sha256']=motion.digest(raw)
+        result=motion.evaluate_task_labels(*args,**opts)
+        self.assertEqual((result['accepted'],result['rejected'],result['suggestions_on_rejected']),(0,4,3))
+        self.assertEqual((result['matched'],result['mismatched'],result['abstained']),(0,0,0))
+
+    def test_label_evaluation_refuses_changed_inputs_or_partial_reviews(self):
+        args,opts,review=self.label_fixture()
+        for key in ('reference_sha256','task_map_sha256'):
+            with self.subTest(key=key),self.assertRaises(ValueError):
+                motion.evaluate_task_labels(*args,**{**opts,key:'0'*64})
+        with self.assertRaises(ValueError):
+            motion.evaluate_task_labels(*args[:-1],'other',**opts)
+        with self.assertRaises(ValueError):
+            motion.evaluate_task_labels(*args,**opts,max_gap_seconds=1)
+        mapped=motion.propose_task_candidates(*args,task_map=opts['task_map'],task_map_sha256=opts['task_map_sha256'])
+        prompted={**review,'proposal_sha256':mapped['proposal_sha256'],
+                  'decisions':[{**d,'candidate_id':row['id']} for d,row in
+                               zip(review['decisions'],reversed(mapped['candidates']))]}
+        for bad in (prompted,{**review,'decisions':review['decisions'][:-1]},
+                    {**review,'decisions':review['decisions']*2},{**review,'reviewer':'mapper'}):
+            opts['reference'].write_bytes(motion.encoded(bad))
+            with self.assertRaises(ValueError):
+                motion.evaluate_task_labels(*args,**{**opts,'reference_sha256':motion.digest(opts['reference'].read_bytes())})
+        opts['reference'].write_bytes(motion.encoded(review))
+        motion.record(self.root,'labels',args[2],{**motion.load_session(*args[:3]),
+                      'snapshot_at':'2026-01-01T09:05:00Z'})
+        with self.assertRaisesRegex(ValueError,'changed'):
+            motion.evaluate_task_labels(*args,**opts)
+
     def test_scoped_task_labels_are_proposals_and_review_can_disagree(self):
         doc=motion.load_session(self.root,'study',self.revision)
         for row in doc['events']:

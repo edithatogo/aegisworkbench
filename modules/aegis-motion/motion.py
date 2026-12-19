@@ -390,6 +390,10 @@ def suggest_label(candidate, records, mapping):
     return mapping['labels'].get(next(iter(codes))) if len(codes)==1 else None
 
 
+def task_candidate_id(candidate):
+    return 'candidate:'+digest(encoded(candidate))
+
+
 def propose_task_candidates(root, session, revision, actor, *, max_gap_seconds=0, task_map=None, task_map_sha256=None):
     """Temporal episodes with optional reviewed activity-code suggestions."""
     token(actor)
@@ -429,7 +433,7 @@ def propose_task_candidates(root, session, revision, actor, *, max_gap_seconds=0
         if mapping:
             candidate.update(suggested_label=suggest_label(candidate,records,mapping),
                              activity_map_sha256=task_map_sha256)
-        candidate['id']='candidate:'+digest(encoded(candidate))
+        candidate['id']=task_candidate_id(candidate)
         candidates.append(candidate)
     if session_health(root,session)['head']!=revision:raise ValueError("source session changed; refresh proposals")
     value={'schema_version':'aegis-motion-task-candidates/1','session':session,'source_revision':revision,
@@ -485,6 +489,50 @@ def review_task_candidates(root, session, revision, actor, review, *, max_gap_se
             'reviewer':review['reviewer'],'accepted':accepted,'rejected':rejected,
             'pending':sorted(set(available)-seen),'source_mutated':False,'completion_inferred':False,
             'basis':'caller-attested review; identity and task completion not independently verified'}
+
+
+def evaluate_task_labels(root,session,revision,actor,*,reference,reference_sha256,task_map,task_map_sha256,
+                         max_gap_seconds=0):
+    """Score suggestions against a complete review of the unlabelled proposal."""
+    if not all((revision,reference,reference_sha256,task_map,task_map_sha256)):
+        raise ValueError("evaluation requires revision, review and activity map with both digests")
+    raw=provider_bytes(reference,LIMIT)
+    if digest(raw)!=reference_sha256:
+        raise ValueError("task reference digest mismatch")
+    selected=(root,session,revision,actor)
+    reviewed=review_task_candidates(*selected,provider_json(raw),max_gap_seconds=max_gap_seconds)
+    if reviewed['pending']:
+        raise ValueError("evaluation requires a decision for every candidate")
+    mapped=propose_task_candidates(*selected,max_gap_seconds=max_gap_seconds,
+                                   task_map=task_map,task_map_sha256=task_map_sha256)
+    if reviewed['reviewer'].casefold()==mapped['map_reviewer'].casefold():
+        raise ValueError("use distinct reviewer identifiers for labels and activity map")
+
+    # Map keys change the proposal IDs. Reconstruct each original ID from
+    # the exact episode, independently of decision and candidate order.
+    expected={row['candidate_id']:row['label'] for row in reviewed['accepted']}
+    expected.update({row['candidate_id']:None for row in reviewed['rejected']})
+    counts={'matched':0,'mismatched':0,'abstained':0,'suggestions_on_rejected':0}
+    for row in mapped['candidates']:
+        plain={k:v for k,v in row.items() if k not in ('id','activity_map_sha256','suggested_label')}
+        key=task_candidate_id(plain)
+        if key not in expected:
+            raise ValueError("evaluation candidate mismatch")
+        label=expected.pop(key)
+        suggestion=row['suggested_label']
+        if label is None:
+            counts['suggestions_on_rejected']+=int(suggestion is not None)
+        elif suggestion is None:
+            counts['abstained']+=1
+        else:
+            counts['matched' if suggestion==label else 'mismatched']+=1
+    if expected:
+        raise ValueError("evaluation candidate mismatch")
+    return {'schema_version':'aegis-motion-task-label-evaluation/1','source_revision':revision,
+            'proposal_sha256':reviewed['proposal_sha256'],'mapped_proposal_sha256':mapped['proposal_sha256'],
+            'reference_sha256':reference_sha256,'activity_map_sha256':task_map_sha256,
+            'accepted':len(reviewed['accepted']),'rejected':len(reviewed['rejected']),**counts,
+            'independence_verified':False,'completion_inferred':False,'source_mutated':False}
 
 
 def trusted_executable(executable, expected_hash):
@@ -1003,7 +1051,7 @@ def kairos_handoff(root, session, revision, selection_path, selection_hash):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "observe-activitywatch", "propose-tasks", "review-tasks", "mailweft", "rust4pm-stats", "rust4pm-conformance", "dapane-evaluate", "kairos-handoff"])
+    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "observe-activitywatch", "propose-tasks", "review-tasks", "evaluate-task-labels", "mailweft", "rust4pm-stats", "rust4pm-conformance", "dapane-evaluate", "kairos-handoff"])
     parser.add_argument("input")
     parser.add_argument("--data-root", default=os.environ.get("AEGIS_DATA_ROOT", str(Path.home() / ".aegis-workbench")))
     parser.add_argument("--run-id", default=uuid.uuid4().hex)
@@ -1025,8 +1073,8 @@ def main(argv=None):
     parser.add_argument("--task-map-sha256")
     args = parser.parse_args(argv)
     try:
-        if (args.task_map is not None or args.task_map_sha256 is not None) and args.command not in ("propose-tasks","review-tasks"):
-            raise ValueError("activity maps only apply to task proposals and review")
+        if (args.task_map is not None or args.task_map_sha256 is not None) and args.command not in ("propose-tasks","review-tasks","evaluate-task-labels"):
+            raise ValueError("activity maps only apply to task proposals, review and evaluation")
         if args.command == "health-session":
             print(json.dumps(session_health(args.data_root,args.input)))
             return 0
@@ -1034,6 +1082,11 @@ def main(argv=None):
             if not args.expect_revision:raise ValueError("task candidates require the expected current revision")
             print(json.dumps(propose_task_candidates(args.data_root,args.input,args.expect_revision,args.actor,
                     max_gap_seconds=args.max_gap_seconds,task_map=args.task_map,task_map_sha256=args.task_map_sha256)))
+            return 0
+        if args.command == "evaluate-task-labels":
+            print(json.dumps(evaluate_task_labels(args.data_root,args.input,args.expect_revision,args.actor,
+                    max_gap_seconds=args.max_gap_seconds,reference=args.reference,reference_sha256=args.reference_sha256,
+                    task_map=args.task_map,task_map_sha256=args.task_map_sha256)))
             return 0
         if args.command == "review-tasks":
             if not args.session or not args.expect_revision:raise ValueError("review requires session and expected current revision")

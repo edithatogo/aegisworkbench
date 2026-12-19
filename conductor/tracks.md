@@ -9,7 +9,7 @@ for outstanding release checks.
 
 - [x] **Track: Functional follow-up**
   *Link: [Implementation and acceptance](./tracks/functional_followup_20261218/index.md)*
-  *Status: [PR #159 received](./tracks/functional_followup_20261218/verification.md#receiving-checks-for-pr-159) at `d858f23`. [PR #161 received](./verification.md#passage-evaluation-received-on-18-december-2026) at `284fbba`. The [abstention trial](./tracks/functional_followup_20261218/verification.md#local-abstention-trial) remains local. Device and release gates remain open.*
+  *Status: [PR #159 received](./tracks/functional_followup_20261218/verification.md#receiving-checks-for-pr-159) at `d858f23`. [PR #161 received](./verification.md#passage-evaluation-received-on-18-december-2026) at `284fbba`. [PR #162](./verification.md#abstention-controls-received-on-18-december-2026) delivered opt-in controls. Motion label evaluation is local. Device and release gates remain open.*
 
 - [x] **Track: Non-agentic documentation dictation**
   *Link: [Archive-owned integration track](../modules/aegisarchive/conductor/tracks/dictation_transcribe_20261215/index.md)*

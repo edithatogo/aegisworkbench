@@ -99,7 +99,7 @@
     {
       "id": "reviewed-temporal-task-candidates",
       "status": "synthetic_review_and_public_boundary_baseline_only",
-      "scope": "selected current revision and actor; focus/active signal episodes with explicit gaps and source IDs, optional hash-bound activity-code labels on uninterrupted active evidence, caller-attested accept/reject, no record mutation or inferred completion; independent multi-person task inference unqualified"
+      "scope": "selected current revision and actor; focus/active signal episodes with explicit gaps and source IDs, optional hash-bound activity-code labels on uninterrupted active evidence, caller-attested accept/reject, aggregate comparison against a complete review of the proposal without a map, no record mutation or inferred completion; independent multi-person task inference unqualified"
     },
     {
       "id": "rust4pm-petri-conformance",
