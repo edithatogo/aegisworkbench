@@ -340,8 +340,14 @@ reachable on a different path or in another case.
 The bridge also accepts `roundtrip-xes xes xes.gz` (and the reverse) or
 `roundtrip-ocel` between JSON, XML and SQLite, reading stdin and writing stdout.
 It verifies the imported provider object against a second import and checks OCEL
-type declarations, identities and links. This is not a complete schema validator:
-content discarded during the provider's initial import is outside that check.
+type declarations, identities and links. On OCEL JSON input, the bridge
+also checks that every supplied field survives the first import. An
+unsupported field such as a custom event property stops conversion before
+any output is written. Use declared attributes for additional data. Omitted
+optional collections are allowed. This check covers field presence and
+array lengths. It cannot establish scalar fidelity or detect duplicate JSON
+keys collapsed by a parser. Losses on initial XML, SQLite and XES import
+remain outside this check.
 The 0.7.1 bridge preserves the tested XML empty string and distinguishes SQLite
 true, false and absent attributes. Its fictional checks cover escaped Unicode,
 typed scalars, lifecycle, XES extensions and classifiers, qualified relationships

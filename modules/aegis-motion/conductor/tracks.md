@@ -22,6 +22,7 @@
 - [x] Five bounded scalar event attributes roundtrip through the selected Rust4PM XES, XML and SQLite checks. See [verification](verification.md#typed-events-on-18-december-2026).
 - [x] Preserve timestamped object observations through the selected XES, XML and SQLite paths. See [typed object checks](verification.md#typed-object-observations-on-19-december-2026).
 - [x] Preserve explicit qualified links between additional objects. See [relationship checks](verification.md#object-relationships-on-19-december-2026).
+- [x] Reject dropped OCEL JSON fields before export to JSON, XML or SQLite. See [first-import checks](verification.md#ocel-json-field-preservation-on-19-december-2026).
 - [ ] Full typed OCEL and XES consumer roundtrips, negative extensions and broader
   standards conformance. Never claim certification from a schema check.
 - [x] Explicit right-censored task snapshots; retain cutoff, exclude open-task cases from variants, no fabricated completion.
