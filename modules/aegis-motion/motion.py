@@ -1037,6 +1037,37 @@ def dapane_evaluate(root, session, revision, bundle_path, bundle_hash, executabl
             'scope':'Quantities, prices and attribution are caller-attested; no quantity, rate, completion or cause inferred from Motion observations. Provider output digest is checked, not independent valuation proof.'}
 
 
+def fifo_tape(rows):
+    return ''.join('%d\t%d\t%d\t%d\n' % tuple(row) for row in rows).encode('ascii')
+
+
+def kairos_fifo(events, queue):
+    """Translate reviewed starts to the two-station Kairos track111_queueing tape."""
+    if not isinstance(queue,dict) or set(queue) != {e['id'] for e in events}:
+        raise ValueError('require queue parameters for exactly the selected events')
+    origin = min((e['at'] for e in events), key=instant)
+    start = instant(origin)
+    rows, last = [], {}
+    for event in events:
+        params = queue[event['id']]
+        if (event['kind'] != 'task_start' or not isinstance(params,dict) or
+                set(params) != {'station','service_seconds','patience_seconds'} or
+                any(type(n) is not int for n in params.values())):
+            raise ValueError('FIFO requires task starts and explicit integer parameters')
+        station, service, patience = params['station'], params['service_seconds'], params['patience_seconds']
+        tick, fraction = divmod(instant(event['at']) - start, timedelta(seconds=1))
+        if (station not in (0,1) or not 0 < service < 2**32 or not 0 < patience < 2**32 or
+                fraction or not last.get(station,0) <= tick < 2**32):
+            raise ValueError('invalid station, duration, arrival precision or station order')
+        rows.append([station,tick,service,patience])
+        last[station] = tick
+    if len(last) != 2:
+        raise ValueError('both FIFO stations require arrivals')
+    return {'model':'track111_queueing','origin':origin,
+            'columns':['station','arrival_seconds','service_seconds','patience_seconds'],
+            'rows':rows,'tape_sha256':digest(fifo_tape(rows))}
+
+
 def kairos_handoff(root, session, revision, selection_path, selection_hash):
     """Prepare a reviewed source/scenario manifest; do not run or calibrate a model."""
     if session_health(root,session)['head'] != revision: raise ValueError('stale session revision')
@@ -1047,9 +1078,13 @@ def kairos_handoff(root, session, revision, selection_path, selection_hash):
     if not re.fullmatch(r'[a-f0-9]{64}',selection_hash or '') or digest(raw) != selection_hash:
         raise ValueError('simulation selection SHA256 mismatch')
     selection = provider_json(raw)
-    if (set(selection) != {'schema_version','session','source_revision','reviewer','event_ids',
-                            'scenario','seed_manifest','assumptions'} or
-            selection['schema_version'] != 'aegis-motion-kairos-selection/1' or
+    fifo = selection.get('schema_version') == 'aegis-motion-kairos-fifo-selection/1'
+    files = () if fifo else ('scenario','seed_manifest')
+    required = {'schema_version','session','source_revision','reviewer','event_ids','assumptions',*files}
+    if fifo:
+        required.add('queue')
+    if (set(selection) != required or
+            (not fifo and selection['schema_version'] != 'aegis-motion-kairos-selection/1') or
             selection['session'] != session or selection['source_revision'] != revision):
         raise ValueError('simulation selection does not bind selected session revision')
     reviewer = token(selection['reviewer'])
@@ -1062,8 +1097,9 @@ def kairos_handoff(root, session, revision, selection_path, selection_hash):
             any(not isinstance(a,str) or not a.strip() or len(a) > 500 or
                 any(ord(c)<32 or 0xD800<=ord(c)<=0xDFFF for c in a) for a in assumptions)):
         raise ValueError('provide explicit model assumptions')
-    artifacts = {}
-    for key in ('scenario','seed_manifest'):
+    selected = [by_id[identifier] for identifier in ids]
+    artifacts = {'fifo':kairos_fifo(selected,selection['queue'])} if fifo else {}
+    for key in files:
         item = selection[key]
         if (not isinstance(item,dict) or set(item) != {'path','sha256'} or
                 not isinstance(item['path'],str) or not Path(item['path']).is_absolute() or
@@ -1072,15 +1108,14 @@ def kairos_handoff(root, session, revision, selection_path, selection_hash):
         artifact = provider_bytes(item['path'],LIMIT)
         if digest(artifact) != item['sha256']: raise ValueError('scenario or seed SHA256 mismatch')
         artifacts[key] = dict(item)
-    selected = [by_id[identifier] for identifier in ids]
     selected_tasks = {e.get('task') for e in selected if e.get('task')}
     statuses = [{'task':row['task'],'case':row['case'],'status':row.get('status','complete')}
                 for row in report['tasks'] if row['task'] in selected_tasks]
     if session_health(root,session)['head'] != revision: raise ValueError('session changed during handoff')
-    return {'schema_version':'aegis-motion-kairos-handoff/1','session':session,'source_revision':revision,
+    schema = 'aegis-motion-kairos-fifo-handoff/1' if fifo else 'aegis-motion-kairos-handoff/1'
+    return {'schema_version':schema,'session':session,'source_revision':revision,
             'selection_sha256':selection_hash,'reviewer':reviewer,'snapshot_at':document.get('snapshot_at'),
-            'source_events':selected,'task_statuses':statuses,'scenario':artifacts['scenario'],
-            'seed_manifest':artifacts['seed_manifest'],'assumptions':assumptions,
+            'source_events':selected,'task_statuses':statuses,**artifacts,'assumptions':assumptions,
             'simulated_results':None,'model_executed':False,'source_mutated':False,
             'scope':'Caller-selected evidence and assumptions only; no automatic calibration, scenario validation, simulation, intervention effect or causal claim. Use Forge for any reviewed external execution.'}
 
@@ -1157,8 +1192,10 @@ def main(argv=None):
         elif args.command == "kairos-handoff":
             if not all((args.expect_revision,args.reference,args.reference_sha256)):
                 raise ValueError("simulation handoff requires revision and reviewed selection SHA256")
-            files = {"kairos-handoff.json": encoded(kairos_handoff(args.data_root,args.input,args.expect_revision,
-                args.reference,args.reference_sha256))}
+            handoff = kairos_handoff(args.data_root,args.input,args.expect_revision,args.reference,args.reference_sha256)
+            files = {"kairos-handoff.json": encoded(handoff)}
+            if 'fifo' in handoff:
+                files['queue.tsv'] = fifo_tape(handoff['fifo']['rows'])
         elif args.command == "dapane-evaluate":
             if not all((args.expect_revision,args.reference,args.reference_sha256,args.executable,args.sha256)):
                 raise ValueError("costing requires revision, reviewed bundle and both SHA256s")

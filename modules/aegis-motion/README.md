@@ -396,8 +396,9 @@ independent valuation proof. The tested profile requires Dapane 0.1 and method
 
 [Kairos](https://github.com/edithatogo/kairos/tree/5562bbfc2da9a0149c94de60ace847809ebc103a)
 owns simulation. `kairos-handoff` creates a revision-bound file with selected
-source events, task status, caller-stated assumptions and exact scenario and seed
-file hashes. See `tests/test_simulation_handoff.py` for the selection shape.
+source events, task status and caller-stated assumptions. The original selection
+requires hashes for scenario and seed files. The FIFO selection below instead
+provides all model inputs explicitly. Both use the same command.
 
 ```sh
 python motion.py kairos-handoff SESSION --expect-revision REVISION \
@@ -405,13 +406,46 @@ python motion.py kairos-handoff SESSION --expect-revision REVISION \
   --data-root /private/aegis-data --run-id simulation-handoff
 ```
 
-This prepares evidence only; it does not validate or calibrate a scenario,
-execute Kairos or infer intervention effects. For an authorized execution, use
-Forge to bind the reviewed handoff, source revision, scenario, seed, executable
-and destination. The current Kairos CLI's qualified example is a fixed scheduler
-ordering smoke test and does not consume Motion's handoff as a process model.
-Neither provider is required to run Motion; no valuation engine or simulation
-scheduler is duplicated here.
+Motion prepares evidence without launching a provider. For an authorized run,
+use Forge to bind the reviewed selection, source revision, handoff, model inputs,
+executable hash and destination. Keep the original scenario and seed files for
+the scenario route.
+
+### Two independent FIFO queues
+
+For the pinned Kairos `track111_queueing` example, choose effective
+`task_start` events and review the assumption that each represents an arrival.
+Replace the illustrative revision and IDs with values from the same session.
+
+```json
+{
+  "schema_version": "aegis-motion-kairos-fifo-selection/1",
+  "session": "study",
+  "source_revision": "REVISION",
+  "reviewer": "alice",
+  "event_ids": ["a", "b"],
+  "assumptions": ["Starts represent arrivals. Service and patience are fictional."],
+  "queue": {
+    "a": {"station": 0, "service_seconds": 5, "patience_seconds": 2},
+    "b": {"station": 1, "service_seconds": 7, "patience_seconds": 4}
+  }
+}
+```
+
+Select up to 1,000 distinct starts. Supply exactly one entry per ID and use
+both stations. Within each station, order starts by time and break ties by
+selection order. Arrival offsets from the earliest selected UTC time must be
+whole seconds between 0 and 4,294,967,295. Service and patience are positive
+integers in seconds with the same upper bound. Motion preserves censored task
+status and never estimates these parameters from observations.
+
+`kairos-handoff.json` preserves the event order, origin, rows and SHA-256 of
+`queue.tsv`. The headerless tape contains only station, arrival, service and
+patience, separated by tabs. Keep both files private. For a reviewed run,
+pass only the tape as data to `track111_queueing serial queue.tsv` or
+`track111_queueing pdes queue.tsv`. See `tests/test_simulation_handoff.py`
+for a complete fictional selection. The example cannot establish real service
+times, intervention effects or suitability for a particular workflow.
 
 ## Formats and qualification
 

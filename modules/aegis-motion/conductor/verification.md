@@ -580,3 +580,27 @@ Counts depend on the selected cases and the returned paths. They cannot
 establish reachability of other paths, model validity or real workflow
 acceptance. To roll back, revert the coverage change. Retain the reference,
 session and prior reports.
+
+## Two-station FIFO handoff on 19 December 2026
+
+All 61 Motion tests passed with Python 3.15.3. The fictional CLI case used
+five effective starts, including a censored task. Motion emitted a headerless
+numeric tape with SHA-256
+`371ec4796c7174593feaf20da1de4cfa973bdda9cd4af9a0312fdb3458e233bb`.
+Tests cover withdrawals, stale revisions, invalid station order, duration
+bounds, subsecond offsets and the existing scenario and seed route.
+
+On macOS arm64, the pinned Kairos source
+`5562bbfc2da9a0149c94de60ace847809ebc103a` built offline with Rust 1.100.1
+using `cargo build --locked --offline -p kairo-ecs-pdes --example track111_queueing --features pdes`.
+Two separate Forge plans bound the source, reviewed selection, handoff,
+tape and executable
+`7f09e26a4e0d46a8b037aa8118e64f825d1f09ac963951733c197a4b5bf43227`.
+With networking denied, `serial` and `pdes` returned identical traces.
+Four finished and one abandoned at second 1. The customer whose deadline
+coincided with a finish started service at second 5. Both queues drained.
+The session head stayed unchanged.
+
+This checks one explicit mapping and two executors on fictional inputs.
+Real workflow fit, calibration and other platforms remain open. To withdraw
+the adapter, revert its change and retain source revisions and run receipts.
