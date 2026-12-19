@@ -800,6 +800,7 @@ def check_alignment(result, activities, reference):
     marking = {p:n for p,n in marking.items() if n}
     if position != len(activities) or marking not in finals or cost != result['cost']:
         raise ValueError('invalid_alignment_completion_or_cost')
+    return marking
 
 
 def rust4pm_conformance(root, session, revision, reference_path, reference_hash, executable, executable_hash):
@@ -821,6 +822,10 @@ def rust4pm_conformance(root, session, revision, reference_path, reference_hash,
             any(not token(c) for c in cases) or len(set(cases)) != len(cases)):
         raise ValueError('require distinct reviewed case IDs')
     net = petri_reference(reference['model'])
+    transitions, _, _, _, finals = net
+    coverage = {'aligned_cases':0, 'not_assessable_cases':len(cases), 'zero_cost_cases':0,
+                'log_moves':0, 'final_marking_matches':[0] * len(finals),
+                'transitions':{t:{'synchronous':0,'model_only':0} for t in transitions}}
     completions = defaultdict(list)
     for event in events:
         if event['kind'] == 'task_complete': completions[event['case']].append(event)
@@ -857,7 +862,6 @@ def rust4pm_conformance(root, session, revision, reference_path, reference_hash,
             received[item['case']] = item
         if set(received) != {row['case'] for row in selected}:
             raise ValueError('alignment_case_mismatch')
-        lookup = {row['case']:row for row in selected}
         for row in rows:
             if row['case'] not in received: continue
             item = received[row['case']]
@@ -865,14 +869,29 @@ def rust4pm_conformance(root, session, revision, reference_path, reference_hash,
                 row.update(status='not_assessable',reason='provider could not align selected trace',
                            provider_error_sha256=digest(item['error'].encode()))
             elif item['error'] is None:
-                check_alignment(item['result'],lookup[row['case']]['activities'],net)
-                row.update(status='aligned',alignment=item['result'])
+                path = item['result']
+                marking = check_alignment(path,row['observed'],net)
+                row.update(status='aligned',alignment=path)
+                coverage['aligned_cases'] += 1
+                coverage['not_assessable_cases'] -= 1
+                if path['cost'] == 0:
+                    coverage['zero_cost_cases'] += 1
+                for i, final in enumerate(finals):
+                    if marking == final:
+                        coverage['final_marking_matches'][i] += 1
+                for move in path['moves']:
+                    kind, details = next(iter(move.items()))
+                    if kind == 'LogMove':
+                        coverage['log_moves'] += 1
+                    else:
+                        key = 'synchronous' if kind == 'SyncMove' else 'model_only'
+                        coverage['transitions'][details['transition']][key] += 1
             else:
                 raise ValueError('invalid_alignment_response')
     if session_health(root,session)['head'] != revision: raise ValueError('session changed during alignment')
     return {'schema_version':'aegis-motion-conformance/1','session':session,'source_revision':revision,
             'reference_sha256':reference_hash,'reviewer':reviewer,'provider':'Rust4PM',
-            'executable_sha256':executable_hash,'cases':rows,'causal_proof':False,
+            'executable_sha256':executable_hash,'cases':rows,'model_coverage':coverage,'causal_proof':False,
             'scope':'Caller-attested model and case selection; standard alignment costs; independently replayed moves do not prove optimality, model validity, process closure or causation.'}
 
 

@@ -327,6 +327,16 @@ records source, reference and executable hashes. This verifies a returned path,
 not global optimality, the reference model's validity, case closure or causation.
 Review identity is caller-attested. Labels travel through stdin, not arguments.
 
+The `model_coverage` section in `conformance.json` counts the selected cases
+that aligned, those held as unassessable and those with zero alignment cost.
+It counts log moves separately. For every transition ID, including unused
+ones, `synchronous` counts moves matched to a completion and `model_only`
+counts moves without a completion. Silent model moves cost zero.
+`final_marking_matches` follows the reference list order. Each replay
+counts once for each matching entry, including equivalent declarations.
+These counts describe the verified paths. An unused transition may be
+reachable on a different path or in another case.
+
 The bridge also accepts `roundtrip-xes xes xes.gz` (and the reverse) or
 `roundtrip-ocel` between JSON, XML and SQLite, reading stdin and writing stdout.
 It verifies the imported provider object against a second import and checks OCEL

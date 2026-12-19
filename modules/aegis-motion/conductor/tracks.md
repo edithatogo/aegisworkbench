@@ -38,6 +38,7 @@
 - [x] Compare two reviewed maps on identical episodes and count lost matches, new mismatches and new suggestions on rejected episodes, including when totals hide a regression.
 - [ ] Validate semantic task inference on independently labelled sessions from multiple people. The public boundary check measured one person's timing only.
 - [~] Process-mining conformance through Rust4PM's alignment API on explicit reviewed ordinary Petri nets; broader model validation and real-workflow acceptance remain open. PR #155 replaced chrono with locked sad-chrono in the bridge. The older statistics CLI dependency review remains open.
+- [x] [Check transition and final marking coverage](verification.md#petri-net-coverage-on-19-december-2026) on independently replayed paths. Report held cases separately.
 - [ ] Independent root-cause identification and prospective intervention validation;
   descriptive variant comparisons and competing explanations delivered, not causal proof.
 - [~] Dapane explicit-usage valuation adapter passes one fictional native known answer; Kairos evidence handoff and native scheduler smoke exist, but real usage and prices, a Motion process-model adapter and actual workflow simulation remain open.

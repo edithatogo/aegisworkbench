@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT/"tests")]
 import motion
-from test_conformance import P1, P2, P3, document, model
+from test_conformance import A, B, P1, P2, P3, document, model
 
 
 def require(condition, reason):
@@ -101,6 +101,11 @@ def qualify(executable, expected_hash):
         rows = {row['case']:row for row in result['cases']}
         require([rows[k]['alignment']['cost'] for k in ('match','missing','deviate')] == [0,1,2], 'alignment_known_answers')
         require(all(rows[k]['status'] == 'not_assessable' for k in ('tied','open','unknown')), 'alignment_censoring')
+        require(result['model_coverage'] == {
+            'aligned_cases':3,'not_assessable_cases':3,'zero_cost_cases':1,'log_moves':1,
+            'final_marking_matches':[3],
+            'transitions':{A:{'synchronous':3,'model_only':0},B:{'synchronous':1,'model_only':2}}},
+            'alignment_coverage')
         command = subprocess.run([sys.executable,'-B',str(ROOT/'motion.py'),'rust4pm-conformance','study',
             '--expect-revision',revision,'--reference',str(reference),'--reference-sha256',motion.digest(reference.read_bytes()),
             '--executable',str(exe),'--sha256',expected_hash,'--data-root',str(root),'--run-id','alignment'],
@@ -234,6 +239,7 @@ def qualify(executable, expected_hash):
         pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(empty),accepted=False)
         return {'scope':'fictional native behavior on selected executable only; not a standards certificate',
                 'executable_sha256':expected_hash,'alignment_costs':[0,1,2],
+                'model_coverage':result['model_coverage'],
                 'missing_censored_tied_held':True,'cli_result_matches':True,
                 'xes':'multi-case scalar attributes, Unicode, xes.gz and lifecycle',
                 'ocel':'typed JSON/XML, qualified event-object and object-object links',
