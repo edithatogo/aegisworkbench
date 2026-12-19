@@ -41,7 +41,7 @@
 - [x] [Check transition and final marking coverage](verification.md#petri-net-coverage-on-19-december-2026) on independently replayed paths. Report held cases separately.
 - [ ] Independent root-cause identification and prospective intervention validation;
   descriptive variant comparisons and competing explanations delivered, not causal proof.
-- [~] Dapane explicit-usage valuation adapter passes one fictional native known answer; Kairos evidence handoff and native scheduler smoke exist, but real usage and prices, a Motion process-model adapter and actual workflow simulation remain open.
+- [~] Dapane valuation and the Kairos two-station FIFO adapter each passed a fictional native case. Real usage and prices, calibration and workflow validation remain open.
 - [ ] Resolve the user's precise meaning of CES; preserve XES/OCEL names meanwhile.
 
 ## Parent-owned capabilities

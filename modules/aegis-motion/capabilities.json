@@ -119,7 +119,7 @@
     {
       "id": "kairos-simulation-handoff",
       "status": "synthetic_selection_handoff_only",
-      "scope": "selected source events, task censoring, explicit assumptions and hashed scenario/seed; no automatic execution, model mapping, calibration or simulation result"
+      "scope": "selected evidence, task censoring and explicit assumptions with hashed scenario and seed files or a two-station FIFO arrival tape from reviewed starts. No automatic execution, calibration or simulated result"
     }
   ],
   "providers": [
@@ -169,7 +169,7 @@
       "source": "https://github.com/edithatogo/kairos",
       "source_commit": "5562bbfc2da9a0149c94de60ace847809ebc103a",
       "license": "Apache-2.0",
-      "status": "native_macos_fixed_scheduler_smoke_only_motion_model_integration_unqualified"
+      "status": "native_macos_scheduler_smoke_and_two_station_fifo_fictional_known_answer_only"
     }
   ]
 }
