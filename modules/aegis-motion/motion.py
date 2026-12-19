@@ -492,7 +492,7 @@ def review_task_candidates(root, session, revision, actor, review, *, max_gap_se
 
 
 def evaluate_task_labels(root,session,revision,actor,*,reference,reference_sha256,task_map,task_map_sha256,
-                         max_gap_seconds=0):
+                         max_gap_seconds=0,baseline_map=None,baseline_map_sha256=None):
     """Score suggestions against a complete review of the unlabelled proposal."""
     if not all((revision,reference,reference_sha256,task_map,task_map_sha256)):
         raise ValueError("evaluation requires revision, review and activity map with both digests")
@@ -503,36 +503,54 @@ def evaluate_task_labels(root,session,revision,actor,*,reference,reference_sha25
     reviewed=review_task_candidates(*selected,provider_json(raw),max_gap_seconds=max_gap_seconds)
     if reviewed['pending']:
         raise ValueError("evaluation requires a decision for every candidate")
-    mapped=propose_task_candidates(*selected,max_gap_seconds=max_gap_seconds,
-                                   task_map=task_map,task_map_sha256=task_map_sha256)
-    if reviewed['reviewer'].casefold()==mapped['map_reviewer'].casefold():
-        raise ValueError("use distinct reviewer identifiers for labels and activity map")
-
-    # Map keys change the proposal IDs. Reconstruct each original ID from
-    # the exact episode, independently of decision and candidate order.
     expected={row['candidate_id']:row['label'] for row in reviewed['accepted']}
     expected.update({row['candidate_id']:None for row in reviewed['rejected']})
-    counts={'matched':0,'mismatched':0,'abstained':0,'suggestions_on_rejected':0}
-    for row in mapped['candidates']:
-        plain={k:v for k,v in row.items() if k not in ('id','activity_map_sha256','suggested_label')}
-        key=task_candidate_id(plain)
-        if key not in expected:
+
+    def score(path,sha):
+        mapped=propose_task_candidates(*selected,max_gap_seconds=max_gap_seconds,
+                                       task_map=path,task_map_sha256=sha)
+        if reviewed['reviewer'].casefold()==mapped['map_reviewer'].casefold():
+            raise ValueError("use distinct reviewer identifiers for labels and activity map")
+        # Map keys change proposal IDs. Match by the original unlabelled episode.
+        outcomes={}
+        for row in mapped['candidates']:
+            plain={k:v for k,v in row.items() if k not in ('id','activity_map_sha256','suggested_label')}
+            key=task_candidate_id(plain)
+            if key not in expected or key in outcomes:
+                raise ValueError("evaluation candidate mismatch")
+            label=expected[key]
+            suggestion=row['suggested_label']
+            if label is None:
+                outcomes[key]='silent_on_rejected' if suggestion is None else 'suggested_on_rejected'
+            elif suggestion is None:
+                outcomes[key]='abstained'
+            else:
+                outcomes[key]='matched' if suggestion==label else 'mismatched'
+        if outcomes.keys()!=expected.keys():
             raise ValueError("evaluation candidate mismatch")
-        label=expected.pop(key)
-        suggestion=row['suggested_label']
-        if label is None:
-            counts['suggestions_on_rejected']+=int(suggestion is not None)
-        elif suggestion is None:
-            counts['abstained']+=1
-        else:
-            counts['matched' if suggestion==label else 'mismatched']+=1
-    if expected:
-        raise ValueError("evaluation candidate mismatch")
-    return {'schema_version':'aegis-motion-task-label-evaluation/1','source_revision':revision,
-            'proposal_sha256':reviewed['proposal_sha256'],'mapped_proposal_sha256':mapped['proposal_sha256'],
+        return mapped['proposal_sha256'],outcomes
+
+    mapped_sha,current=score(task_map,task_map_sha256)
+    counts=Counter(current.values())
+    result={'schema_version':'aegis-motion-task-label-evaluation/1','source_revision':revision,
+            'proposal_sha256':reviewed['proposal_sha256'],'mapped_proposal_sha256':mapped_sha,
             'reference_sha256':reference_sha256,'activity_map_sha256':task_map_sha256,
-            'accepted':len(reviewed['accepted']),'rejected':len(reviewed['rejected']),**counts,
+            'accepted':len(reviewed['accepted']),'rejected':len(reviewed['rejected']),
+            'matched':counts['matched'],'mismatched':counts['mismatched'],'abstained':counts['abstained'],
+            'suggestions_on_rejected':counts['suggested_on_rejected'],
             'independence_verified':False,'completion_inferred':False,'source_mutated':False}
+    if baseline_map is not None or baseline_map_sha256 is not None:
+        baseline_sha,previous=score(baseline_map,baseline_map_sha256)
+        transitions=defaultdict(Counter)
+        losses=0
+        for key,old in previous.items():
+            new=current[key]
+            transitions[old][new]+=1
+            if old!=new and (old=='matched' or new in ('mismatched','suggested_on_rejected')):
+                losses+=1
+        result['baseline_comparison']={'activity_map_sha256':baseline_map_sha256,
+            'mapped_proposal_sha256':baseline_sha,'transitions':dict(transitions),'regressed_candidates':losses}
+    return result
 
 
 def trusted_executable(executable, expected_hash):
@@ -1071,8 +1089,12 @@ def main(argv=None):
     parser.add_argument("--max-gap-seconds", type=int, default=0)
     parser.add_argument("--task-map")
     parser.add_argument("--task-map-sha256")
+    parser.add_argument("--baseline-map")
+    parser.add_argument("--baseline-map-sha256")
     args = parser.parse_args(argv)
     try:
+        if (args.baseline_map is not None or args.baseline_map_sha256 is not None) and args.command!="evaluate-task-labels":
+            raise ValueError("baseline maps only apply to task label evaluation")
         if (args.task_map is not None or args.task_map_sha256 is not None) and args.command not in ("propose-tasks","review-tasks","evaluate-task-labels"):
             raise ValueError("activity maps only apply to task proposals, review and evaluation")
         if args.command == "health-session":
@@ -1086,6 +1108,7 @@ def main(argv=None):
         if args.command == "evaluate-task-labels":
             print(json.dumps(evaluate_task_labels(args.data_root,args.input,args.expect_revision,args.actor,
                     max_gap_seconds=args.max_gap_seconds,reference=args.reference,reference_sha256=args.reference_sha256,
+                    baseline_map=args.baseline_map,baseline_map_sha256=args.baseline_map_sha256,
                     task_map=args.task_map,task_map_sha256=args.task_map_sha256)))
             return 0
         if args.command == "review-tasks":

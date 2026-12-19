@@ -498,3 +498,23 @@ or accuracy across people. Those require separate labelled observations
 and permission to use them. No recording or provider was started. Revert
 the evaluation change to remove this command. Existing proposal and review
 files retain their original format.
+
+## Comparing activity maps on 19 December 2026
+
+Two fictional maps each produced one match, one disagreement and one
+abstention on the same three accepted episodes. Both also suggested a
+label for a rejected episode. Comparing the totals alone concealed one
+lost match and one gain. The new optional baseline comparison reports
+both changes, counts the loss once and keeps rejections separate.
+
+Both new tests first failed because the evaluator lacked a baseline input.
+All 12 task review tests and all 48 Motion tests then passed on Python
+3.15.3. The CLI rejected incomplete or changed baseline inputs. Checks
+also covered swapped outcomes, map reviewer conflicts, an unchanged map
+and silence on rejected episodes. Two read-only reviewers checked all
+13 valid outcome transitions. No recording or map was changed by evaluation.
+
+This is a local check on reviewed episodes. Independent labelling across
+people, missed episodes and real task accuracy remain open. To roll back,
+revert the paired comparison change and retain both reviewed maps and
+the original reference outside Git.

@@ -487,3 +487,24 @@ accepted tasks supplies no label accuracy estimate. The output contains
 counts and fingerprints, omitting task text, reviewer names and source IDs.
 It measures labelling of the proposed episodes only. It cannot detect
 missed episodes or establish completion or productivity.
+
+### Compare two activity maps
+
+Add both options to the same `evaluate-task-labels` command to compare a
+candidate with a baseline on exactly the same unlabelled episodes and decisions.
+
+```text
+--baseline-map /private/baseline.json --baseline-map-sha256 BASELINE_SHA256
+```
+
+The top-level counts still describe the candidate. In `baseline_comparison`,
+read `transitions` from the baseline outcome to the candidate outcome. Only
+observed combinations appear. Rejected episodes use `silent_on_rejected` or
+`suggested_on_rejected` so they stay outside label agreement.
+
+Check `regressed_candidates` even when totals improve. Each episode counts
+once if it loses a match, gains a wrong label after abstention or gains a
+suggestion despite rejection. A map that fixes one wrong label and spoils
+one correct label has one regression. Inspect these changes before adopting
+a map. Zero regressions can also mean both maps abstained throughout.
+Comparison never installs a map or changes the recording.
