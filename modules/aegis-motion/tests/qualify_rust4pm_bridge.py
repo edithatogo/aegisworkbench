@@ -200,6 +200,24 @@ def qualify(executable, expected_hash):
         require(xes_content(xes)!=xes_content(ET.tostring(xroot)), 'changed_classifier_scope_ignored')
 
         source = typed_ocel()
+        # The first import must not silently discard extension fields.
+        paths = [(), ('eventTypes',0), ('objectTypes',0), ('eventTypes',0,'attributes',0),
+                 ('objectTypes',0,'attributes',0), ('events',1), ('events',0,'attributes',1),
+                 ('events',1,'relationships',0), ('objects',1), ('objects',0,'attributes',0),
+                 ('objects',0,'relationships',0)]
+        for path in paths:
+            extra = copy.deepcopy(source)
+            row = extra
+            for key in path:
+                row = row[key]
+            row['review_note'] = 'fictional'
+            for dest in ('json','xml','sqlite'):
+                pipe(exe,['roundtrip-ocel','json',dest],motion.encoded(extra),accepted=False)
+        # Omitted default collections are legal. Exercise JSON input and output too.
+        sparse = {'eventTypes':[{'name':'step'}], 'objectTypes':[]}
+        restored = json.loads(pipe(exe,['roundtrip-ocel','json','json'],motion.encoded(sparse)))
+        require(restored['eventTypes'][0]['name']=='step' and not restored.get('events'),
+                'ocel_defaults_changed')
         xml = pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(source))
         returned = json.loads(pipe(exe,['roundtrip-ocel','xml','json'],xml))
         require(ocel_content(source) == ocel_content(returned),'ocel_semantic_mismatch')
@@ -246,6 +264,7 @@ def qualify(executable, expected_hash):
                 'ocel_sqlite':'selected string, integer, float, boolean and time attributes and qualified links',
                 'motion_object_history':True, 'motion_object_relationships':True,
                 'motion_typed_event_attributes':['boolean','integer','float','string','time'],
+                'unknown_ocel_json_fields_refused':len(paths),'ocel_defaults_preserved':True,
                 'dangling_link_refused':True,'xml_empty_string_preserved':True,'null_refused':True,
                 'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True,
                 'unreachable_endings_checked':True,'xes_declarations_checked':True,'ocel_xml_sqlite_xml':True,'motion_ocel_xml_and_sqlite':True}

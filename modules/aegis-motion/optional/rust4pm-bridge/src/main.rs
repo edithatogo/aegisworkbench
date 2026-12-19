@@ -36,6 +36,28 @@ struct ResponseCase {
     error: Option<String>,
 }
 
+// Rust4PM can ignore extension fields on import. Compare only field presence
+// against the provider's own representation, allowing defaults and normalized dates.
+fn retains_json_fields(input: &serde_json::Value, imported: &serde_json::Value) -> bool {
+    use serde_json::Value::{Array, Object};
+    match (input, imported) {
+        (Object(fields), Object(output)) => fields.iter().all(|(key, value)| {
+            output
+                .get(key)
+                .is_some_and(|other| retains_json_fields(value, other))
+        }),
+        (Array(rows), Array(output)) => {
+            rows.len() == output.len()
+                && rows
+                    .iter()
+                    .zip(output)
+                    .all(|(a, b)| retains_json_fields(a, b))
+        }
+        (Object(_) | Array(_), _) => false,
+        _ => true,
+    }
+}
+
 fn validate_ocel(log: &OCEL) -> Result<(), Box<dyn std::error::Error>> {
     let declarations = |types: &[process_mining::core::event_data::object_centric::OCELType]| -> Result<
         HashMap<String, HashMap<String, String>>,
@@ -301,6 +323,14 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
         {
             let log = OCEL::import_from_bytes(&raw, from)?;
             validate_ocel(&log)?;
+            if from == "json"
+                && !retains_json_fields(
+                    &serde_json::from_slice(&raw)?,
+                    &serde_json::to_value(&log)?,
+                )
+            {
+                return Err("OCEL JSON import discarded fields".into());
+            }
             let output = log.export_to_bytes(to)?;
             let mut returned = OCEL::import_from_bytes(&output, to)?;
             validate_ocel(&returned)?;

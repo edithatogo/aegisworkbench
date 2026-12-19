@@ -604,3 +604,25 @@ The session head stayed unchanged.
 This checks one explicit mapping and two executors on fictional inputs.
 Real workflow fit, calibration and other platforms remain open. To withdraw
 the adapter, revert its change and retain source revisions and run receipts.
+
+## OCEL JSON field preservation on 19 December 2026
+
+The previous bridge silently lost a fictional `review_note` at each of nine
+tested locations. Comparing two imported logs could miss that loss. The
+bridge now checks the supplied field names and array lengths against the
+provider's own serialization before exporting. Optional collections can
+still default to empty. No provider or dependency changed.
+
+On macOS ARM64, Rust 1.100.1 built the locked 0.7.1 bridge offline. The
+selected binary had SHA-256
+`665740a76232d5bdbf1788cdadacfb9776d4f9c6edf54a5adedbfe40bfd5b06e`.
+With networking denied, the native qualification script checked 11 positions
+across the log, declarations, events, objects, attributes and links. All 33
+conversions to JSON, XML and SQLite refused the extra field and wrote no
+stdout. The sparse log with omitted collections passed. Earlier alignment,
+XES and OCEL checks stayed green. All 61 Motion tests passed on Python 3.15.3.
+
+This checks field retention in the selected JSON profile. Value conversions,
+duplicate keys, initial imports of other formats and other platforms need
+separate evidence. To roll back, revert this bridge change and keep the
+original inputs and receipts. Earlier builds can silently drop extensions.
