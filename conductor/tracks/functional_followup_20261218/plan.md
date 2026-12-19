@@ -8,7 +8,8 @@
 - [x] T3b Compare optional passage filters with frozen answerable and unanswerable cases. [Keep the default](verification.md#local-abstention-trial) after a loss of covered spans. Calibration remains open. (AC2)
 - [x] T3c Compare suggestions against complete unlabelled reviews in fictional sessions. [Motion evidence](../../../modules/aegis-motion/conductor/verification.md#task-label-evaluation-on-18-december-2026) leaves independent multi-person validation open. (AC3)
 - [x] T3d Compare the same unlabelled episodes under two activity maps and flag regressions even when totals tie. [Comparison evidence](../../../modules/aegis-motion/conductor/verification.md#comparing-activity-maps-on-19-december-2026) covers fictional data. (AC3)
-- [x] T3e Preserve timestamped attributes on additional object links across reviewed corrections and late observations. [Local roundtrips](../../../modules/aegis-motion/conductor/verification.md#typed-object-observations-on-19-december-2026) cover the selected bridge. (AC3)
+- [x] T3e Preserve timestamped attributes on additional object links across reviewed corrections and late observations. [Object history roundtrips](../../../modules/aegis-motion/conductor/verification.md#typed-object-observations-on-19-december-2026) cover the selected bridge. (AC3)
+- [x] T3f Export explicit directed relationships between declared objects. [Local roundtrips](../../../modules/aegis-motion/conductor/verification.md#object-relationships-on-19-december-2026) cover corrections, late observations and two qualifiers for the same pair. (AC3)
 - [x] T4 Review and verify module suites, the cross-module journey and residual limits. (AC4)
 
 Undo each bounded change with a reviewed revert and repeat the affected checks. Reverting source does not undo any recorded effect.
