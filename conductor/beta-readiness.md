@@ -5,7 +5,7 @@ Owner authorization: incorporate the beta-delivery recommendations and implement
 Use the [current qualification record](#qualification-and-release-gates) for
 decisions. The initial requirement table and lane assignments below retain
 their historical snapshot. The [received implementation](./tracks/functional_followup_20261218/verification.md)
-extends B04 to B06, B09 and B12. The signed rehearsal at `c55afeb` includes these changes, the paired verifier, passage comparisons, optional abstention control, paired Motion label evaluation and typed object histories.
+extends B04 to B06, B09 and B12. The signed rehearsal at `2b1dc50` includes these changes, the paired verifier, passage comparisons, optional abstention control, paired Motion label evaluation, typed object histories and explicit directed relationships.
 The [15 December integration record](./archive/workbench_integration_20261215/index.md)
 preserves the earlier receiving history.
 
@@ -73,7 +73,7 @@ The new test exercises real CLI paths using fictional inputs and temporary user-
 
 ### Current position on 19 December 2026
 
-The [received revision](./verification.md#motion-object-histories-received-on-19-december-2026) supersedes earlier integration and hosted readiness notes below. The private `v0.1.0-beta.1` inventory was rebuilt and signed at `c55afeb`. Explicit relationships between additional objects remain outside this selection. Publication, tags, drafts and Pages remain on hold.
+The [received revision](./verification.md#motion-object-relationships-received-on-19-december-2026) supersedes earlier integration and hosted readiness notes below. The private `v0.1.0-beta.1` inventory was rebuilt and signed at `2b1dc50`. Model coverage counts remain outside this selection. Publication, tags, drafts and Pages remain on hold.
 
 - [x] Verify hosted builds across five targets, signed seven-file inventory and offline guest runtime at `82e9a69`.
 - [x] Verify both source packages, all five hosted targets and the signed inventory at `d858f23`.
@@ -83,6 +83,7 @@ The [received revision](./verification.md#motion-object-histories-received-on-19
 - [x] Verify the private seven-package inventory at `42cc797` and repeat the two-actor label test and hosted checks.
 - [x] Verify the seven signed packages at `156ef9c` and repeat the paired comparison and hosted qualification.
 - [x] Verify all seven signed packages at `c55afeb`, repeat the object-history bridge checks and confirm hosted qualification.
+- [x] Verify the seven signed packages at `2b1dc50`, including directed relationship roundtrips and hosted qualification.
 - [ ] Verify the new Windows package in the offline guest. Preserve the earlier result separately.
 - [x] Resolve Scorecard #32. Preserve visible #1 and #13 under the owner's beta-only solo-maintainer decision.
 - [ ] Continue [OpenSSF project 18261](https://www.bestpractices.dev/en/projects/18261) with verified criteria only. [Git transaction #24](https://github.com/edithatogo/repository-standards/issues/24) remains open. Keep that writer and its compensation disabled.

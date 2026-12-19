@@ -1,5 +1,39 @@
 # Local verification record
 
+## Motion object relationships received on 19 December 2026
+
+[Policy #609](https://github.com/edithatogo/repository-standards/pull/609)
+merged at `d12fd1ad4113a3307bf91b8b4e24af627e699518`. All 290 modules passed
+locally and on GitHub. Both runs covered 3,641 tests with 61 local and
+79 hosted skips. The [image check](https://github.com/edithatogo/repository-standards/actions/runs/50472564801)
+confirmed all eight controls and six backports with zero ignored matches.
+All ten policy push workflows passed.
+
+[Workbench #166](https://github.com/edithatogo/aegisworkbench/pull/166)
+preserved the four commits at `2b1dc509316b813baab2d61db0935405c151228b`.
+Two reviewers checked the scope. All 14 required checks passed on the PR.
+The merged tree matched the PR. The pinned scan matched the 22 reviewed
+outputs across 136 targets. All 54 Motion tests passed on Python 3.15.3.
+The parent suite ran 232 tests with three skips. The selected macOS ARM64
+bridge preserved two qualifiers on a directed pair through XML and SQLite.
+Compressed XES retained the declarations.
+
+All 14 push and eight qualification workflows passed. Each hosted platform
+passed 14 native checks, nine browser workflows and 11 fictional dictation
+browser checks. The verified private signature covers two source archives
+and five portable cores. The selected offline packages ran on macOS ARM64,
+Linux ARM64 and Linux x86-64 under Rosetta. The Windows test media matched
+the selected ZIP. The NAS account still lacked KVM access on recheck.
+No offline Windows guest result transfers to this revision. The
+[beta ledger](beta-readiness.md#qualification-and-release-gates) retains
+the remaining acceptance decisions. Publication remains on hold.
+
+Two reviewers approved the separate [model coverage counts](../modules/aegis-motion/conductor/verification.md#petri-net-coverage-on-19-december-2026).
+All 57 Motion tests passed. The counts describe verified paths from
+fictional cases. They remain local and outside the signed selection.
+To roll back, revert the coverage change separately. Revert the
+relationships change with its matching policy and repeat qualification.
+
 ## Motion object histories received on 19 December 2026
 
 [Policy #595](https://github.com/edithatogo/repository-standards/pull/595)

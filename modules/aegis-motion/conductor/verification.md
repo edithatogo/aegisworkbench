@@ -561,3 +561,22 @@ These fictional cases do not establish general format support or a
 relationship's validity outside the log. To roll back, preserve source
 documents and receipts before reverting the change. Older readers reject
 links containing `relationships`.
+
+## Petri net coverage on 19 December 2026
+
+Before this change the two new coverage tests failed because the report
+omitted `model_coverage`. All 57 Motion tests then passed on Python 3.15.3.
+Fixtures check alternate endings, unused transitions with duplicate labels,
+zero-cost silent moves and unavailable alignments.
+
+With networking denied, the selected macOS ARM64 Rust4PM bridge
+(`80797c491558d26263a54fc8c09479825f31d4d3b7479b148a0207e70b8f66db`)
+and the CLI agreed. Three fictional cases aligned and three were held.
+One path cost zero. The second transition matched one observed completion
+and appeared twice as a model move. One log move remained. All three
+paths reached the reviewed final marking.
+
+Counts depend on the selected cases and the returned paths. They cannot
+establish reachability of other paths, model validity or real workflow
+acceptance. To roll back, revert the coverage change. Retain the reference,
+session and prior reports.

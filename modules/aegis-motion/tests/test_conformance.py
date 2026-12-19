@@ -77,6 +77,52 @@ class Conformance(unittest.TestCase):
         self.assertEqual([x['case'] for x in request['traces']],['match','missing','deviate'])
         self.assertFalse(result['causal_proof'])
 
+    def test_model_coverage_counts_only_checked_paths_and_retains_unused_transitions(self):
+        reference = json.loads(self.reference.read_bytes())
+        net = reference['model']
+        unused = '00000000-0000-0000-0000-000000000006'
+        net['transitions'][unused] = {'id':unused,'label':'B'}
+        net['final_markings'].append({P2:1})
+        self.reference.write_bytes(motion.encoded(reference))
+        self.refhash = motion.digest(self.reference.read_bytes())
+        data = response()
+        short = data['cases'][1]['result']
+        short['moves'].pop()
+        short['cost'] = 0
+        with patch.object(motion.subprocess,'run',return_value=subprocess.CompletedProcess([],0,motion.encoded(data))):
+            coverage = self.call()['model_coverage']
+        self.assertEqual(coverage, {
+            'aligned_cases':3,'not_assessable_cases':3,'zero_cost_cases':2,'log_moves':1,
+            'final_marking_matches':[2,1],
+            'transitions':{A:{'synchronous':3,'model_only':0},
+                           B:{'synchronous':1,'model_only':1},
+                           unused:{'synchronous':0,'model_only':0}}})
+
+    def test_silent_model_move_is_not_a_deviation_or_an_observation(self):
+        reference = json.loads(self.reference.read_bytes())
+        reference['cases'] = ['missing']
+        reference['model']['transitions'][B]['label'] = None
+        self.reference.write_bytes(motion.encoded(reference))
+        self.refhash = motion.digest(self.reference.read_bytes())
+        data = response()
+        data['cases'] = data['cases'][1:2]
+        data['cases'][0]['result']['cost'] = 0
+        with patch.object(motion.subprocess,'run',return_value=subprocess.CompletedProcess([],0,motion.encoded(data))):
+            coverage = self.call()['model_coverage']
+        self.assertEqual(coverage['zero_cost_cases'],1)
+        self.assertEqual(coverage['transitions'][B],{'synchronous':0,'model_only':1})
+
+    def test_failed_and_held_cases_never_count_as_fitted(self):
+        data = response()
+        for row in data['cases']:
+            row.update(result=None,error='state budget')
+        with patch.object(motion.subprocess,'run',return_value=subprocess.CompletedProcess([],0,motion.encoded(data))):
+            coverage = self.call()['model_coverage']
+        self.assertEqual(coverage, {
+            'aligned_cases':0,'not_assessable_cases':6,'zero_cost_cases':0,'log_moves':0,
+            'final_marking_matches':[0],
+            'transitions':{t:{'synchronous':0,'model_only':0} for t in (A,B)}})
+
     def test_simultaneous_completions_have_no_ordered_variant(self):
         events=[e for e in document()['events'] if e['case']=='tied']
         for order in (events,events[:2]+events[:1:-1]):

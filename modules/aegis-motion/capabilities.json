@@ -104,7 +104,7 @@
     {
       "id": "rust4pm-petri-conformance",
       "status": "native_macos_fictional_known_answer_only",
-      "scope": "caller-attested ordinary Petri-net reference and selected current revision; checked alignment path and costs across alternate endings with a shared trace budget, censored or ambiguous cases held; locked sad-chrono migration received, with no claim of optimality proof, model validity, real workflow or other device acceptance"
+      "scope": "Caller-attested ordinary Petri-net reference and selected current revision. Checked paths and costs across alternate endings with a shared trace budget. Counts cover transition IDs, log moves, matching final markings and held cases. Locked sad-chrono migration received. Optimality, model validity, real workflows and other devices remain unqualified."
     },
     {
       "id": "rust4pm-exchange-roundtrips",
