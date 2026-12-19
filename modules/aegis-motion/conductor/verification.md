@@ -639,19 +639,27 @@ serde_json library's raw tokens and float roundtrip support. A whole-valued
 float must agree with the original decimal. The provider and lockfile
 stayed unchanged.
 
+Both reviewers identified a second conversion on export. The first build
+wrote `9223372036854775808` as `9.223372036854776e18`, which the next call
+refused. The same failure occurred at two to the power of 62. The bridge
+now uses the provider's serializable OCEL with a serde_json formatter that
+writes whole floats exactly. Other floats use the standard formatter.
+
 On macOS ARM64, Cargo and Rust 1.100.1 built the locked bridge offline.
 The selected executable had SHA-256
-`f4057d372bb288d141a32b9821c617110636656e2284f5c822362349e63c39b6`.
+`45d3b36f17801c8df38a9f59e3a0adb337d478026345e4a91b3840235a0a18be`.
 With networking denied, the native qualification script checked event and
 object attributes. Nine loss cases across both attribute kinds and all
 three destinations produced 54 refusals with exit 1 and empty stdout.
-Eighteen JSON controls retained their numeric values. The 33 earlier
+All 24 JSON controls retained their decimal values and float type on
+export and again after a second bridge invocation. The 33 earlier
 field refusal cases and all 62 Python 3.15.3 Motion tests also passed.
 
 A separate fictional check used Python Decimal on 114 JSON examples near
 powers of two and at exponent boundaries. All 46 accepted values matched
-exactly and 68 inexact cases were refused. This finite sample does not
+exactly and produced identical JSON bytes on a second pass. The other 68
+inexact cases were refused. This finite sample does not
 establish general decimal fidelity. Ordinary fractional float results retain
 binary64 precision. Duplicate keys and initial imports through other formats
-remain separate. To roll back, revert this change and retain the original
+remain separate. To roll back, revert both numeric commits and retain the original
 inputs and receipts.

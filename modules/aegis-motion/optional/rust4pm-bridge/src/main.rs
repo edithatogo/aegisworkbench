@@ -37,6 +37,20 @@ struct ResponseCase {
     error: Option<String>,
 }
 
+// A shortest round-tripping f64 token can name a different decimal integer.
+// Keep the float marker and the exact digits for the bridge's next import.
+struct OcelJson;
+
+impl serde_json::ser::Formatter for OcelJson {
+    fn write_f64<W: ?Sized + Write>(&mut self, writer: &mut W, value: f64) -> io::Result<()> {
+        if value.fract() == 0.0 {
+            write!(writer, "{value:.1}")
+        } else {
+            serde_json::ser::CompactFormatter.write_f64(writer, value)
+        }
+    }
+}
+
 // If the imported float is a whole number, compare its exact decimal digits
 // with the input. Parsing both sides as f64 would mask rounding and underflow.
 fn exact_whole_number(text: &str, value: f64) -> bool {
@@ -364,7 +378,15 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
             if from == "json" {
                 check_json_import(serde_json::from_slice(&raw)?, &serde_json::to_value(&log)?)?;
             }
-            let output = log.export_to_bytes(to)?;
+            let output = if to == "json" {
+                let mut bytes = Vec::new();
+                log.serialize(&mut serde_json::Serializer::with_formatter(
+                    &mut bytes, OcelJson,
+                ))?;
+                bytes
+            } else {
+                log.export_to_bytes(to)?
+            };
             let mut returned = OCEL::import_from_bytes(&output, to)?;
             validate_ocel(&returned)?;
             let mut original = log;

@@ -350,7 +350,9 @@ When a JSON number or numeric string becomes a whole-valued float, the
 bridge checks its original decimal value. For example, it accepts
 `9007199254740992` and `9007199254740994` but refuses `9007199254740993`,
 which binary64 cannot represent exactly. It also rejects a nonzero value
-such as `1e-400` if conversion produces zero. Use the declared integer type
+such as `1e-400` if conversion produces zero. JSON output writes a whole
+float with all digits and a decimal point so another import sees the same
+value and type, even at `9223372036854775808`. Use the declared integer type
 for exact signed 64-bit counts. Fractional float results still have normal
 binary64 precision. These checks cannot detect duplicate keys collapsed by
 the parser or establish first-import fidelity for XML, SQLite or XES.

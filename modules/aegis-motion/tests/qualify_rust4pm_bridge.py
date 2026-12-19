@@ -2,6 +2,7 @@
 import argparse
 import copy
 from datetime import datetime
+from decimal import Decimal
 import json
 from pathlib import Path
 import sqlite3
@@ -64,7 +65,9 @@ def check_numeric_import(exe):
                 '1e-400', '"-1e-400"', '0.99999999999999999')
     accepted = [('5', 5), ('"5.0"', 5), ('1.25', 1.25), ('"-.125"', -0.125),
                 ('9007199254740991.0', 2**53-1), ('9007199254740992', 2**53), ('9007199254740994', 2**53+2),
-                ('"-90071992547409920e-1"', -(2**53)), ('0e-400', 0)]
+                ('"-90071992547409920e-1"', -(2**53)), ('0e-400', 0),
+                ('4611686018427387904', 2**62), ('9223372036854775808', 2**63),
+                ('\"-18446744073709551616\"', -(2**64))]
     for kind in ('events','objects'):
         log = typed_ocel()
         if kind == 'objects':
@@ -79,9 +82,10 @@ def check_numeric_import(exe):
                 pipe(exe,['roundtrip-ocel','json',dest],encoded(token),accepted=False)
         for token, expected in accepted:
             result = pipe(exe,['roundtrip-ocel','json','json'],encoded(token))
-            field = json.loads(result)[kind][0]['attributes'][index]
-            require(type(field['value']) is float and field['value']==expected,
-                    'numeric_attribute_changed')
+            # Parsing as binary64 can conceal an export rounded to a different integer.
+            for output in (result, pipe(exe,['roundtrip-ocel','json','json'],result)):
+                value = json.loads(output,parse_float=Decimal)[kind][0]['attributes'][index]['value']
+                require(type(value) is Decimal and value == expected, 'numeric_attribute_changed')
     return {'refusals':6*len(rejected),'accepted':2*len(accepted)}
 
 
