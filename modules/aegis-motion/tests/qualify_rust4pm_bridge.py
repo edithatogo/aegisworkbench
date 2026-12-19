@@ -11,7 +11,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT/"tests")]
 import motion
 from test_conformance import P1, P2, P3, document, model
 
@@ -148,8 +148,19 @@ def qualify(executable, expected_hash):
             'count':{'type':'integer','value':0}, 'reviewed':{'type':'boolean','value':False},
             'ratio':{'type':'float','value':1.25}, 'phase':{'type':'string','value':'Résumé & <stage>'},
             'due':{'type':'time','value':'2026-12-15T08:00:00.123456Z'}}
+        source['events'][0]['objects'] = [{'type':'request','id':'r1','qualifier':'input',
+            'attributes':copy.deepcopy(source['events'][0]['attributes'])}]
+        source['events'][-1]['objects'] = [{'type':'request','id':'r1','qualifier':'output',
+            'attributes':{'count':{'type':'integer','value':2}}}]
         events,_ = motion.prepare(source)
         exported,xes = motion.exports(events)
+        obj, = [o for o in exported['objects'] if o['id']=='request:r1']
+        require(len(obj['attributes'])==6 and
+                [(a['time'],a['value']) for a in obj['attributes'] if a['name']=='detail_count'] ==
+                [(events[0]['at'],0),(events[-1]['at'],2)], 'motion_object_history')
+        projected = [json.loads(n.attrib['value']) for n in ET.fromstring(xes).iter('string')
+                     if n.get('key')=='aegis:objects']
+        require(projected == [events[0]['objects'],events[-1]['objects']], 'motion_xes_object_history')
         require(len([a for a in exported['events'][0]['attributes'] if a['name'].startswith('detail_')]) == 5,
                 'missing_motion_attributes')
         for codec in ('xml','sqlite'):
@@ -224,6 +235,7 @@ def qualify(executable, expected_hash):
                 'xes':'multi-case scalar attributes, Unicode, xes.gz and lifecycle',
                 'ocel':'typed JSON/XML, qualified event-object and object-object links',
                 'ocel_sqlite':'selected string, integer, float, boolean and time attributes and qualified links',
+                'motion_object_history':True,
                 'motion_typed_event_attributes':['boolean','integer','float','string','time'],
                 'dangling_link_refused':True,'xml_empty_string_preserved':True,'null_refused':True,
                 'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True,
