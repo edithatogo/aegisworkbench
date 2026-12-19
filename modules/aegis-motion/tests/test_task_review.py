@@ -76,6 +76,58 @@ class TaskReview(unittest.TestCase):
         self.assertNotEqual(subprocess.run(cmd[:-2],capture_output=True).returncode,0)
         self.assertEqual(motion.session_health(root,session),before)
 
+    def test_paired_comparison_exposes_losses_hidden_by_equal_totals(self):
+        args,opts,_=self.label_fixture()
+        root,session,revision,actor=args
+        before=motion.session_health(root,session)
+        baseline=root/'baseline.json'
+        mapping=json.loads(opts['task_map'].read_bytes())
+        mapping['labels']['sort']='Open case'
+        baseline.write_bytes(motion.encoded(mapping))
+        sha=motion.digest(baseline.read_bytes())
+        old=motion.evaluate_task_labels(*args,**{**opts,'task_map':baseline,'task_map_sha256':sha})
+        new=motion.evaluate_task_labels(*args,**opts)
+        for key in ('matched','mismatched','abstained','rejected','suggestions_on_rejected'):
+            self.assertEqual(old[key],new[key])
+        opts.update(baseline_map=baseline,baseline_map_sha256=sha)
+        result=motion.evaluate_task_labels(*args,**opts)
+        paired=result.pop('baseline_comparison')
+        self.assertEqual(new,result)
+        self.assertEqual(paired,{'activity_map_sha256':sha,'mapped_proposal_sha256':old['mapped_proposal_sha256'],
+            'regressed_candidates':1,'transitions':{'matched':{'mismatched':1},'mismatched':{'matched':1},
+            'abstained':{'abstained':1},'suggested_on_rejected':{'suggested_on_rejected':1}}})
+        cmd=[sys.executable,'-I','-B',str(ROOT/'motion.py'),'evaluate-task-labels',session,
+             '--actor',actor,'--expect-revision',revision,'--data-root',str(root)]
+        for key,value in opts.items():cmd+=['--'+key.replace('_','-'),str(value)]
+        self.assertEqual(json.loads(subprocess.check_output(cmd)),dict(new,baseline_comparison=paired))
+        for invalid in (cmd[:-2],cmd[:-1]+['0'*64],cmd[:4]+['propose-tasks']+cmd[5:]):
+            proc=subprocess.run(invalid,capture_output=True)
+            self.assertEqual((proc.returncode,proc.stdout),(2,b''))
+        self.assertEqual(motion.session_health(root,session),before)
+
+    def test_paired_comparison_tracks_abstentions_and_rejected_episodes(self):
+        args,opts,_=self.label_fixture()
+        other=self.root/'unknown.json'
+        mapping=json.loads(opts['task_map'].read_bytes())
+        mapping['labels']={'unknown':'No signal'}
+        other.write_bytes(motion.encoded(mapping))
+        unknown=(other,motion.digest(other.read_bytes()))
+        known=(opts.pop('task_map'),opts.pop('task_map_sha256'))
+        def compare(first,second):
+            return motion.evaluate_task_labels(*args,**opts,baseline_map=first[0],baseline_map_sha256=first[1],
+                       task_map=second[0],task_map_sha256=second[1])['baseline_comparison']
+        gains=compare(unknown,known)
+        self.assertEqual(gains['transitions']['abstained'],{'matched':1,'mismatched':1,'abstained':1})
+        self.assertEqual(gains['transitions']['silent_on_rejected'],{'suggested_on_rejected':1})
+        self.assertEqual(gains['regressed_candidates'],2)
+        self.assertEqual(compare(known,unknown)['regressed_candidates'],1)
+        self.assertEqual(compare(known,known)['regressed_candidates'],0)
+        mapping['reviewer']='ANNOTATOR'
+        other.write_bytes(motion.encoded(mapping))
+        for pair in ((other,motion.digest(other.read_bytes())),(None,known[1]),(other,None),(other,unknown[1])):
+            with self.subTest(pair=pair),self.assertRaises(ValueError):
+                compare(pair,known)
+
     def test_evaluate_task_labels_keeps_all_rejections_separate(self):
         args,opts,review=self.label_fixture()
         review['decisions']=[{'candidate_id':d['candidate_id'],'decision':'reject','reason':'noise'}

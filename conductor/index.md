@@ -1,6 +1,6 @@
 # Aegis Workbench Conductor
 
-[Received functional changes](./tracks/functional_followup_20261218/index.md) · [Receiving evidence](./verification.md#abstention-controls-received-on-18-december-2026)
+[Received functional changes](./tracks/functional_followup_20261218/index.md) · [Receiving evidence](./verification.md#motion-label-evaluation-received-on-19-december-2026)
 
 This is the project context for the repository root. It covers Workbench
 integration, shared workflows and acceptance across the four modules.

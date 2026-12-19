@@ -33,6 +33,7 @@
 - [!] Browser extension/native-host qualification subject to device policy.
 - [x] Optional labels from an exact reviewed activity-code map, with abstention on mixed or missing evidence and an explicit reviewer override.
 - [x] Compare proposed labels against all decisions from an unlabelled proposal in a selected fictional session. Report rejected candidates separately.
+- [x] Compare two reviewed maps on identical episodes and count lost matches, new mismatches and new suggestions on rejected episodes, including when totals hide a regression.
 - [ ] Validate semantic task inference on independently labelled sessions from multiple people. The public boundary check measured one person's timing only.
 - [~] Process-mining conformance through Rust4PM's alignment API on explicit reviewed ordinary Petri nets; broader model validation and real-workflow acceptance remain open. PR #155 replaced chrono with locked sad-chrono in the bridge. The older statistics CLI dependency review remains open.
 - [ ] Independent root-cause identification and prospective intervention validation;

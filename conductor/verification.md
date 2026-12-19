@@ -1,5 +1,39 @@
 # Local verification record
 
+## Motion label evaluation received on 19 December 2026
+
+[Policy #580](https://github.com/edithatogo/repository-standards/pull/580)
+merged at `4eae5b37a250773a3bdb20fc351e54d5c8065598`. The repository
+received the same two-file change after the maintenance merge. All three
+required checks passed before another session merged the PR. Both remaining
+image checks subsequently passed, including seven verified backports with
+zero ignored matches. The refreshed local and hosted policy suites each ran
+3,508 tests with 61 and 79 skips respectively. All ten push workflows passed.
+
+[Workbench #163](https://github.com/edithatogo/aegisworkbench/pull/163)
+preserved all four commits at `42cc7976bdcae682aeb2ab0b4de58947b6574b3e`.
+Two reviewers checked Motion and its source binding. All 14 required checks
+passed. The received tree matched the PR. The strict scan matched all 22
+reviewed outputs across 136 files. All 46 Motion tests passed. The parent
+ran 232 tests with three skips on Python 3.15.3. The offline fictional run
+rejected both swapped references and preserved the recording.
+
+All 14 push workflows and eight qualification workflows passed. The Ubuntu
+acquisition job first lost its TLS connection during a pinned wheel download.
+One failed-job rerun verified that wheel with the original digest. Three
+hosted platforms each passed 14 native checks and nine browser workflows.
+The private `v0.1.0-beta.1` signature covers two sources and five portable
+packages. Offline receipts matched on macOS ARM64, Linux ARM64 and Linux
+x86-64 under Rosetta. Hosted Windows checks and verified guest media leave
+the actual offline Windows guest and managed-device gates open.
+
+The [paired map comparison](../modules/aegis-motion/conductor/verification.md#comparing-activity-maps-on-19-december-2026)
+is local and outside this inventory. It reveals a lost match in a tie.
+All 48 local Motion tests passed. Two reviewers checked the outcome counts.
+This evidence does not establish real-world task accuracy. Preserve reviews
+and revert the comparison separately if needed. The [beta gates](beta-readiness.md#qualification-and-release-gates)
+remain in force. No tag, release, draft or Pages deployment was created.
+
 ## Abstention controls received on 18 December 2026
 
 [Policy #573](https://github.com/edithatogo/repository-standards/pull/573)
