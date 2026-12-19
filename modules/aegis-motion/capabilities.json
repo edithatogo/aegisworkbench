@@ -32,7 +32,7 @@
     {
       "id": "xes-and-ocel2-export",
       "status": "implemented_synthetic_verified",
-      "scope": "bounded case-centric XES and OCEL 2.0 JSON with additional typed qualified object links and five scalar types for event attributes and timestamped object values; structural tests, not certification"
+      "scope": "bounded case-centric XES and OCEL 2.0 JSON with additional qualified event-object links, explicit object-object relationships and five scalar types for event attributes and timestamped object values; structural tests, not certification"
     },
     {
       "id": "activitywatch-file-import",
@@ -109,7 +109,7 @@
     {
       "id": "rust4pm-exchange-roundtrips",
       "status": "native_macos_fictional_known_answer_only",
-      "scope": "fictional multi-case XES/XES.GZ including classifiers and extensions, selected OCEL JSON/XML/SQLite paths with qualified links; XML empty string and SQLite booleans preserved, null strings and dangling links refused; five scalar Motion event and object types and repeated object observations checked on macOS; broader formats unqualified"
+      "scope": "fictional multi-case XES/XES.GZ including classifiers and extensions, selected OCEL JSON/XML/SQLite paths with qualified links; XML empty string and SQLite booleans preserved, null strings and dangling links refused; five scalar Motion event and object types and repeated object observations plus directed object relationships checked on macOS; broader formats unqualified"
     },
     {
       "id": "dapane-explicit-usage-costing",

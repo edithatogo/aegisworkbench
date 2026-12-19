@@ -463,6 +463,32 @@ types stop export.
 Motion checks both original and corrected declarations. Only effective
 events contribute to the history. Include only authorised attributes.
 
+### Object relationships
+
+An additional object can declare a directed relationship to another
+additional object in the same document. Use its exact exported ID
+(`type:id`) and a qualifier. For example, a request can belong to a batch.
+
+```json
+[
+  {"type":"request","id":"r1","qualifier":"input","relationships":[{"objectId":"batch:b1","qualifier":"part-of"}]},
+  {"type":"batch","id":"b1","qualifier":"output"}
+]
+```
+
+The batch can appear in a later event or a late observation. Motion checks
+both the original events and the corrected set. Each target must exist
+in the respective set. Case, task and actor IDs cannot serve as targets.
+Self-links, repeated pairs within one declaration and more than 32 distinct
+outgoing pairs per object stop export. A pair consists of the target ID and
+qualifier. Multiple events can declare the same pair.
+
+OCEL keeps each distinct pair once on the source object. It assigns no time
+to the relationship. XES retains the declaration on each effective event
+in `aegis:objects`. Sharing an event creates no object relationship, and
+linking two objects adds no participants to an event. Include only authorised
+links that apply across the exported log.
+
 ### Optional activity-code suggestions
 
 For selected observations, an operator can supply the string attribute

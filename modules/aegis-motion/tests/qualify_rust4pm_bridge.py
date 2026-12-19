@@ -148,13 +148,16 @@ def qualify(executable, expected_hash):
             'count':{'type':'integer','value':0}, 'reviewed':{'type':'boolean','value':False},
             'ratio':{'type':'float','value':1.25}, 'phase':{'type':'string','value':'Résumé & <stage>'},
             'due':{'type':'time','value':'2026-12-15T08:00:00.123456Z'}}
-        source['events'][0]['objects'] = [{'type':'request','id':'r1','qualifier':'input',
+        edges = [{'objectId':'batch:b1','qualifier':q} for q in ('part-of','billed-to')]
+        source['events'][0]['objects'] = [{'type':'request','id':'r1','qualifier':'input','relationships':edges,
             'attributes':copy.deepcopy(source['events'][0]['attributes'])}]
         source['events'][-1]['objects'] = [{'type':'request','id':'r1','qualifier':'output',
             'attributes':{'count':{'type':'integer','value':2}}}]
+        source['events'][-1]['objects'].append({'type':'batch','id':'b1','qualifier':'input'})
         events,_ = motion.prepare(source)
         exported,xes = motion.exports(events)
         obj, = [o for o in exported['objects'] if o['id']=='request:r1']
+        require(obj['relationships']==edges, 'motion_object_relationships')
         require(len(obj['attributes'])==6 and
                 [(a['time'],a['value']) for a in obj['attributes'] if a['name']=='detail_count'] ==
                 [(events[0]['at'],0),(events[-1]['at'],2)], 'motion_object_history')
@@ -235,7 +238,7 @@ def qualify(executable, expected_hash):
                 'xes':'multi-case scalar attributes, Unicode, xes.gz and lifecycle',
                 'ocel':'typed JSON/XML, qualified event-object and object-object links',
                 'ocel_sqlite':'selected string, integer, float, boolean and time attributes and qualified links',
-                'motion_object_history':True,
+                'motion_object_history':True, 'motion_object_relationships':True,
                 'motion_typed_event_attributes':['boolean','integer','float','string','time'],
                 'dangling_link_refused':True,'xml_empty_string_preserved':True,'null_refused':True,
                 'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True,

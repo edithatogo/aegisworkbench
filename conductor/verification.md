@@ -1,5 +1,48 @@
 # Local verification record
 
+## Motion object histories received on 19 December 2026
+
+[Policy #595](https://github.com/edithatogo/repository-standards/pull/595)
+merged at `7b46f9312c78723e7bc92e740c46d198b7d36a84`. The original
+image review blocked CVE-2026-147483. The reviewed producer applied
+the upstream CPython 3.15 patch. The [image check](https://github.com/edithatogo/repository-standards/actions/runs/50463152664)
+verified all eight controls, six backports and zero ignored findings.
+All 290 policy modules passed. Local and hosted runs each ran 3,602 tests
+with 61 and 79 skips respectively. All ten policy push workflows passed.
+
+[Workbench #165](https://github.com/edithatogo/aegisworkbench/pull/165)
+preserved the four reviewed commits at `c55afeb9184bff550aad3af87b348889c364df20`.
+The merged tree matched the PR and all 14 required checks passed.
+The first Windows Archive baseline timed out during a fictional station
+debug test. The robots test passed. [One Windows rerun](https://github.com/edithatogo/aegisworkbench/actions/runs/50465040931/attempts/2)
+passed on the same commit with the original timeout. During main qualification,
+a Firefox transfer ended early and two downloads of the pinned Bash source
+timed out. Each affected job passed on one rerun with unchanged inputs.
+The pinned policy
+matched 22 reviewed outputs across 136 files. OpenGrep 2.2.0 reports a
+further Archive catalogue console output on both the base and the PR.
+Reconcile it before changing the pinned 2.0.0 scanner.
+
+All 52 Motion tests passed on Python 3.15.3. The parent suite ran 232
+tests with three skips. The selected macOS bridge preserved typed object
+histories through XML, SQLite and compressed XES. All 14 push and eight
+qualification workflows passed. Each hosted platform passed 14 native
+checks, nine browser workflows and eleven fictional dictation browser checks.
+The private signature covers two
+sources and five portable cores. The offline receipts matched on macOS
+ARM64, Linux ARM64 and Linux x86-64 under Rosetta. Verified Windows media
+and hosted checks leave the offline guest and managed-device gates open.
+SSH worked after the NAS reboot. The account still lacked KVM access on
+recheck, so the guest stayed stopped.
+The [beta ledger](beta-readiness.md#qualification-and-release-gates)
+retains the remaining device, accessibility, privacy and rights decisions.
+Publication, tags, drafts and Pages remain on hold.
+
+Two reviewers checked the separate [object relationships](../modules/aegis-motion/conductor/verification.md#object-relationships-on-19-december-2026)
+change. All 54 Motion tests passed. These relationships remain local and
+outside the signed selection. To roll back, revert that change separately
+and preserve the original documents and receipts.
+
 ## Paired task labels received on 19 December 2026
 
 [Policy #585](https://github.com/edithatogo/repository-standards/pull/585)
