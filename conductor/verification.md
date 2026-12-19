@@ -1,5 +1,42 @@
 # Local verification record
 
+## Motion Petri-net coverage received on 19 December 2026
+
+[Policy #610](https://github.com/edithatogo/repository-standards/pull/610) merged at
+`dde46bf7603c9167ad262a3506234af24c00a4ed`. All 290 modules passed locally and on GitHub.
+Both runs covered 3,641 tests with 61 local and 79 hosted skips. The
+[image check](https://github.com/edithatogo/repository-standards/actions/runs/50478133290) confirmed eight controls and six
+backports with zero ignored matches. All ten policy push workflows passed.
+
+[Workbench #167](https://github.com/edithatogo/aegisworkbench/pull/167) preserved the four commits at
+`231351b558cab6c55827ad16dca3e04b38695df7`. Two reviewers checked the changes. All 14 required checks passed.
+The merged tree matched the PR. The policy matched all 22 reviewed outputs
+across 136 targets. All 57 Motion tests passed on Python 3.15.3.
+The parent suite ran 232 tests with three skips.
+
+The macOS ARM64 Rust4PM bridge and Motion CLI agreed on six fictional
+cases. Three were held. The other three reached the reviewed final marking
+with alignment costs of 0, 1 and 2. The second transition matched one
+observed completion and occurred twice as a model move. These counts
+describe only the paths checked.
+
+All 14 push and eight qualification workflows passed. Each hosted platform
+passed 14 native checks, nine browser workflows and 11 fictional dictation
+browser checks. The private signature covers two source archives and five
+portable cores. Offline tests ran on macOS ARM64, Linux ARM64 and Linux
+x86-64 under Rosetta. A fresh Linux ARM64 run passed after interruption of the first container.
+The earlier CLI rate limit left the PR unchanged before readiness was confirmed.
+The Windows test media matched the selected ZIP.
+The NAS account still lacked KVM access on recheck. The offline Windows
+guest test remains open on this revision. The [beta ledger](beta-readiness.md#qualification-and-release-gates)
+retains the other acceptance decisions. Publication remains on hold.
+
+Two reviewers checked the separate [FIFO handoff](../modules/aegis-motion/conductor/verification.md#two-station-fifo-handoff-on-19-december-2026).
+All 61 Motion tests passed. Serial and parallel Kairos traces agreed for
+five fictional arrivals. This change remains local and outside the signed
+selection. Revert it separately if needed. To roll back coverage, revert
+its Workbench integration and corresponding policy and repeat qualification.
+
 ## Motion object relationships received on 19 December 2026
 
 [Policy #609](https://github.com/edithatogo/repository-standards/pull/609)

@@ -11,6 +11,7 @@
 - [x] T3e Preserve timestamped attributes on additional object links across reviewed corrections and late observations. [Object history roundtrips](../../../modules/aegis-motion/conductor/verification.md#typed-object-observations-on-19-december-2026) cover the selected bridge. (AC3)
 - [x] T3f Export explicit directed relationships between declared objects. [Local roundtrips](../../../modules/aegis-motion/conductor/verification.md#object-relationships-on-19-december-2026) cover corrections, late observations and two qualifiers for the same pair. (AC3)
 - [x] T3g Count observed and model-only moves, final marking matches and held cases on [verified alignment paths](../../../modules/aegis-motion/conductor/verification.md#petri-net-coverage-on-19-december-2026). Keep unused transitions visible. (AC3)
+- [x] T3h Map reviewed starts to a [two-station Kairos FIFO tape](../../../modules/aegis-motion/conductor/verification.md#two-station-fifo-handoff-on-19-december-2026) and compare fictional serial and parallel traces. Preserve censoring and keep real calibration open. (AC3)
 - [x] T4 Review and verify module suites, the cross-module journey and residual limits. (AC4)
 
 Undo each bounded change with a reviewed revert and repeat the affected checks. Reverting source does not undo any recorded effect.
