@@ -5,7 +5,7 @@ Owner authorization: incorporate the beta-delivery recommendations and implement
 Use the [current qualification record](#qualification-and-release-gates) for
 decisions. The initial requirement table and lane assignments below retain
 their historical snapshot. The [received implementation](./tracks/functional_followup_20261218/verification.md)
-extends B04 to B06, B09 and B12. The signed rehearsal at `42cc797` includes these changes, the paired verifier, passage comparisons, optional abstention control and Motion label evaluation.
+extends B04 to B06, B09 and B12. The signed rehearsal at `156ef9c` includes these changes, the paired verifier, passage comparisons, optional abstention control and paired Motion label evaluation.
 The [15 December integration record](./archive/workbench_integration_20261215/index.md)
 preserves the earlier receiving history.
 
@@ -73,7 +73,7 @@ The new test exercises real CLI paths using fictional inputs and temporary user-
 
 ### Current position on 19 December 2026
 
-The [received revision](./verification.md#motion-label-evaluation-received-on-19-december-2026) supersedes earlier integration and hosted readiness notes below. The private `v0.1.0-beta.1` inventory was rebuilt and signed at `42cc797`. The paired map comparison remains outside this selection. Publication, tags, drafts and Pages remain on hold.
+The [received revision](./verification.md#paired-task-labels-received-on-19-december-2026) supersedes earlier integration and hosted readiness notes below. The private `v0.1.0-beta.1` inventory was rebuilt and signed at `156ef9c`. The local object-history changes remain outside this selection. Publication, tags, drafts and Pages remain on hold.
 
 - [x] Verify hosted builds across five targets, signed seven-file inventory and offline guest runtime at `82e9a69`.
 - [x] Verify both source packages, all five hosted targets and the signed inventory at `d858f23`.
@@ -81,6 +81,7 @@ The [received revision](./verification.md#motion-label-evaluation-received-on-19
 - [x] Receive the passage comparison checks and verify the two sources and five portable packages at `284fbba`.
 - [x] Verify the private seven-package selection and repeat both abstention comparisons at `8db8801`. Keep the threshold off.
 - [x] Verify the private seven-package inventory at `42cc797` and repeat the two-actor label test and hosted checks.
+- [x] Verify the seven signed packages at `156ef9c` and repeat the paired comparison and hosted qualification.
 - [ ] Verify the new Windows package in the offline guest. Preserve the earlier result separately.
 - [x] Resolve Scorecard #32. Preserve visible #1 and #13 under the owner's beta-only solo-maintainer decision.
 - [ ] Continue [OpenSSF project 18261](https://www.bestpractices.dev/en/projects/18261) with verified criteria only. [Git transaction #24](https://github.com/edithatogo/repository-standards/issues/24) remains open. Keep that writer and its compensation disabled.

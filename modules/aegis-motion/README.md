@@ -439,6 +439,30 @@ number), `boolean` and `time` (the same UTC format as the event). XES uses
 type. Conflicting declarations, nulls and nested values are rejected.
 Select only authorised attributes. No new capture fields are collected.
 
+### Object history
+
+An additional object link can declare a value observed at the event's
+`at` timestamp. For example, a fictional request might appear in
+`objects` as
+
+```json
+{"type":"request","id":"r1","qualifier":"input","attributes":{"items":{"type":"integer","value":0}}}
+```
+
+A later event can record a different count for the same request. OCEL
+stores both observations with their timestamps on `request:r1`. XES
+keeps each original link in the event's `aegis:objects` JSON string.
+No value is inferred for intervening events. Use the same five scalar
+types and naming rules as event attributes, with a separate 32-name
+limit per object type.
+
+Matching values for the same object, name and instant produce one OCEL
+observation. Equivalent UTC spellings count as the same time. XES keeps
+the source spelling for each link. Conflicts at one instant or inconsistent
+types stop export.
+Motion checks both original and corrected declarations. Only effective
+events contribute to the history. Include only authorised attributes.
+
 ### Optional activity-code suggestions
 
 For selected observations, an operator can supply the string attribute

@@ -36,6 +36,96 @@ class MotionEndToEnd(unittest.TestCase):
             self.assertEqual(node.tag, {'time':'date','integer':'int'}.get(typ,typ))
             self.assertEqual(node.get('value'), 'false' if typ=='boolean' else str(value))
 
+    def object_fixture(self):
+        doc = json.loads((ROOT/'fixtures/synthetic.json').read_bytes())
+        for event, count in zip(doc['events'][:3], (0, 0, 99)):
+            event['objects'] = [{'type':'request', 'id':'r1', 'qualifier':'input',
+                'attributes':{'count':{'type':'integer', 'value':count}}}]
+        replacement = doc['corrections'][0]['replacement']
+        replacement['objects'] = copy.deepcopy(doc['events'][2]['objects'])
+        replacement['objects'][0]['attributes']['count']['value'] = 2
+        return doc
+
+    def test_object_history_keeps_links_and_exports_only_reviewed_values(self):
+        doc = self.object_fixture()
+        late = copy.deepcopy(doc['events'][1])
+        late.update(id='late', at='2026-11-28T09:03:00Z')
+        late['objects'][0]['attributes'] = {'flag':{'type':'boolean','value':False}}
+        doc['late_observations'] = [late]
+        events, audit = motion.prepare(doc)
+        self.assertEqual(audit[0]['before']['objects'][0]['attributes']['count']['value'],99)
+        log, xes = motion.exports(events)
+        schema = next(t for t in log['objectTypes'] if t['name']=='request')
+        self.assertEqual(schema['attributes'],[{'name':'detail_count','type':'integer'},
+                                               {'name':'detail_flag','type':'boolean'}])
+        obj, = [o for o in log['objects'] if o['id']=='request:r1']
+        self.assertEqual(obj['attributes'],[
+            {'name':'detail_count','time':'2026-11-28T09:00:00Z','value':0},
+            {'name':'detail_flag','time':late['at'],'value':False},
+            {'name':'detail_count','time':'2026-11-28T09:05:00Z','value':2}])
+        self.assertIs(obj['attributes'][1]['value'],False)
+        self.assertEqual(sum(r['objectId']=='request:r1' for e in log['events'] for r in e['relationships']),4)
+        projected = [json.loads(n.get('value')) for n in ET.fromstring(xes).iter('string')
+                     if n.get('key')=='aegis:objects']
+        self.assertEqual(projected,[e['objects'] for e in events if e.get('objects')])
+
+    def test_object_values_require_unambiguous_time_and_per_type_schema(self):
+        for typ,value in [('integer',1),('integer',False),('string','0'),('time','yesterday')]:
+            doc = self.object_fixture()
+            doc['events'][1]['at'] = '2026-11-28T09:00:00.000Z'
+            doc['events'][1]['objects'][0]['attributes']['count'] = {'type':typ,'value':value}
+            with self.subTest(typ=typ,value=value),self.assertRaises(ValueError):
+                motion.prepare(doc)
+        for bad in ({'count':{'type':'string','value':'hidden'}},None,
+                    {f'a{i}':{'type':'integer','value':i} for i in range(32)}):
+            doc = self.object_fixture()
+            doc['events'][2]['objects'][0].update(id='different',attributes=bad)
+            with self.subTest(attributes=bad),self.assertRaises(ValueError):
+                motion.prepare(doc)
+        doc = self.object_fixture()
+        doc['corrections'][0]['replacement']['objects'][0]['attributes']['count']={'type':'boolean','value':True}
+        with self.assertRaises(ValueError):
+            motion.prepare(doc)
+
+    def test_equivalent_object_times_coalesce_without_changing_source_literals(self):
+        doc = self.object_fixture()
+        times = ['2026-11-29T01:02:03Z','2026-11-29T01:02:03.000Z']
+        for event, value in zip(doc['events'],times):
+            event['objects'][0]['attributes']['due'] = {'type':'time','value':value}
+        events,_ = motion.prepare(doc)
+        log, xes = motion.exports(events)
+        obj, = [o for o in log['objects'] if o['id']=='request:r1']
+        self.assertEqual([a['value'] for a in obj['attributes'] if a['name']=='detail_due'],times[:1])
+        links = [json.loads(n.get('value'))[0] for n in ET.fromstring(xes).iter('string')
+                 if n.get('key')=='aegis:objects']
+        self.assertEqual([link['attributes']['due']['value'] for link in links[:2]],times)
+        doc['events'][1]['objects'][0]['attributes']['due']['value'] = '2026-11-29T01:02:03.000001Z'
+        with self.assertRaisesRegex(ValueError,'conflicting object values'):
+            motion.prepare(doc)
+
+    def test_object_history_cli_binds_event_metadata_and_refuses_conflicting_zero(self):
+        doc = self.object_fixture()
+        with tempfile.TemporaryDirectory() as temp:
+            src = Path(temp)/'objects.json'
+            cmd = [sys.executable,'-I','-B',str(ROOT/'motion.py'),'analyse',str(src),
+                   '--data-root',temp,'--run-id','history']
+            output = Path(temp)/'motion/history'
+            for event, weight in zip(doc['events'],(-0.0,0.0)):
+                event['objects'][0]['attributes']['weight'] = {'type':'float','value':weight}
+            src.write_text(json.dumps(doc))
+            failed = subprocess.run(cmd,capture_output=True)
+            self.assertEqual(failed.returncode,2)
+            self.assertIn(b'conflicting object values',failed.stderr)
+            self.assertFalse(output.exists())
+            doc['events'][0]['objects'][0]['attributes']['weight']['value'] = 0.0
+            src.write_text(json.dumps(doc))
+            receipt = json.loads(subprocess.check_output(cmd))
+            for name in ('events.ocel.json','events.xes'):
+                self.assertEqual(hashlib.sha256((output/name).read_bytes()).hexdigest(),receipt['sha256'][name])
+            log = json.loads((output/'events.ocel.json').read_bytes())
+            obj, = [o for o in log['objects'] if o['id']=='request:r1']
+            self.assertEqual([a['value'] for a in obj['attributes'] if a['name']=='detail_count'],[0,2])
+
     def test_unsupported_or_conflicting_attributes_stop_before_export(self):
         data = json.loads((ROOT/'fixtures/synthetic.json').read_text())
         for name,typ,value in [('bad:name','string','a'),('bad','string','\x00'),('bad','time','yesterday'),

@@ -20,6 +20,7 @@
 - [~] Native Mailweft/Rust4PM known-answer gate passed on one Mac with fictional input; authenticated release/build provenance and target-device qualification remain open. Earlier Cargo/DNS unavailability is historical.
 - [ ] Qualify the Mailweft build provenance and runtime on selected target devices. The earlier macOS fictional binary check is retained.
 - [x] Five bounded scalar event attributes roundtrip through the selected Rust4PM XES, XML and SQLite checks. See [verification](verification.md#typed-events-on-18-december-2026).
+- [x] Preserve timestamped object observations through the selected XES, XML and SQLite paths. See [typed object checks](verification.md#typed-object-observations-on-19-december-2026).
 - [ ] Full typed OCEL and XES consumer roundtrips, negative extensions and broader
   standards conformance. Never claim certification from a schema check.
 - [x] Explicit right-censored task snapshots; retain cutoff, exclude open-task cases from variants, no fabricated completion.

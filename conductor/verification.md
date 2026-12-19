@@ -1,5 +1,40 @@
 # Local verification record
 
+## Paired task labels received on 19 December 2026
+
+[Policy #585](https://github.com/edithatogo/repository-standards/pull/585)
+merged at `434deed3981d4250ef60c3962bb896bb771f74e1`. The refresh after
+#584 preserved the reviewed two-file change. Another session merged it
+after all three required checks passed. Both image checks passed before
+the Workbench push. The image evidence verified seven backports with zero
+ignored matches. Both policy suites ran 3,531 tests with 61 local and
+79 hosted skips. All ten policy push workflows passed.
+
+[Workbench #164](https://github.com/edithatogo/aegisworkbench/pull/164)
+preserved four commits at `156ef9ce20cd71f00dcfc09f8939123bbb6218ac`.
+Two reviewers checked the comparison and policy. All 14 required checks
+passed and the received tree matched the PR. The strict scan matched
+22 reviewed outputs across 136 files. All 48 Motion tests passed on
+Python 3.15.3. The parent suite ran 232 tests with three skips.
+The offline fictional comparison counted one regression on the second
+actor, rejected swapped reviews and left the recording unchanged.
+The result does not establish reviewer independence or real-world accuracy.
+
+All 14 push and eight qualification workflows passed. Each hosted platform
+passed 14 native checks and nine browser workflows. The private signature
+covers two sources and five portable cores. The selected offline receipts
+matched on macOS ARM64, Linux ARM64 and Linux x86-64 under Rosetta.
+Verified Windows media and hosted checks leave the offline guest and
+managed-device gates open. The [beta ledger](beta-readiness.md#qualification-and-release-gates)
+retains the remaining device, accessibility, privacy and rights decisions.
+Publication, tags, drafts and Pages remain on hold.
+
+The separate [object-history work](../modules/aegis-motion/conductor/verification.md#typed-object-observations-on-19-december-2026)
+is local and outside this selection. Two reviewers checked the change.
+All 52 Motion tests passed after correcting a false conflict for equivalent
+UTC values. Revert that implementation separately if necessary and retain
+the original inputs and verification records.
+
 ## Motion label evaluation received on 19 December 2026
 
 [Policy #580](https://github.com/edithatogo/repository-standards/pull/580)

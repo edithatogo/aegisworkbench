@@ -57,34 +57,66 @@ def seconds(intervals):
     return sum((end - start).total_seconds() for start, end in union(intervals))
 
 
+def declare_attributes(schema, fields):
+    """Check scalar values and one bounded declaration per kind or object type."""
+    if not isinstance(fields, dict) or len(fields) > 32:
+        raise ValueError("invalid scalar attributes")
+    for name, item in fields.items():
+        if (not isinstance(name, str) or not re.fullmatch("[a-z][a-z0-9_]{0,39}", name)
+                or not isinstance(item, dict) or set(item) != {"type", "value"}):
+            raise ValueError("invalid attribute name or structure")
+        typ, value = item["type"], item["value"]
+        if not isinstance(typ, str) or typ not in XES_TYPES:
+            raise ValueError("unknown scalar attribute type")
+        if typ == "time":
+            instant(value)
+        elif not (
+            (typ == "boolean" and type(value) is bool)
+            or (typ == "integer" and type(value) is int and -(2**63) <= value < 2**63)
+            or (typ == "float" and type(value) is float and math.isfinite(value))
+            or (typ == "string" and isinstance(value, str) and len(value) <= 256
+                and not re.search(r"[\x00-\x1f\ud800-\udfff\ufffe\uffff]", value))
+        ):
+            raise ValueError("invalid scalar attribute value")
+        if schema.setdefault("detail_"+name, typ) != typ or len(schema) > 32:
+            raise ValueError("conflicting or excessive scalar attributes")
+
+
 def attribute_types(events):
-    """Declare a bounded, consistent scalar schema per event kind."""
-    declarations = defaultdict(dict)
+    event_types, object_types = defaultdict(dict), defaultdict(dict)
+    history = defaultdict(dict)
     for event in events:
-        fields = event.get("attributes", {})
-        if not isinstance(fields, dict) or len(fields) > 32 or not isinstance(event.get("kind"), str):
-            raise ValueError("invalid event attributes")
-        for name, item in fields.items():
-            if (not isinstance(name, str) or not re.fullmatch("[a-z][a-z0-9_]{0,39}", name)
-                    or not isinstance(item, dict) or set(item) != {"type", "value"}):
-                raise ValueError("invalid attribute name or structure")
-            typ, value = item["type"], item["value"]
-            if not isinstance(typ, str) or typ not in XES_TYPES:
-                raise ValueError("unknown event attribute type")
-            if typ == "time":
-                instant(value)
-            elif not (
-                (typ == "boolean" and type(value) is bool)
-                or (typ == "integer" and type(value) is int and -(2**63) <= value < 2**63)
-                or (typ == "float" and type(value) is float and math.isfinite(value))
-                or (typ == "string" and isinstance(value, str) and len(value) <= 256
-                    and not re.search(r"[\x00-\x1f\ud800-\udfff\ufffe\uffff]", value))
-            ):
-                raise ValueError("invalid event attribute value")
-            schema = declarations[event["kind"]]
-            if schema.setdefault("detail_"+name, typ) != typ or len(schema) > 32:
-                raise ValueError("conflicting or excessive event attributes")
-    return declarations
+        if not isinstance(event.get("kind"), str):
+            raise ValueError("invalid event kind")
+        declare_attributes(event_types[event["kind"]], event.get("attributes", {}))
+        links = event.get("objects", [])
+        if not isinstance(links, list) or len(links) > 32:
+            raise ValueError("objects require a bounded list")
+        seen = set()
+        for link in links:
+            if not isinstance(link, dict) or set(link) - {"attributes"} != {"type", "id", "qualifier"}:
+                raise ValueError("object link requires type, id, qualifier")
+            typ = token(link["type"])
+            if ":" in typ or typ in {"case", "task", "actor"}:
+                raise ValueError("object type is reserved or contains a separator")
+            oid = typ + ":" + token(link["id"])
+            identity = (oid, token(link["qualifier"]))
+            if identity in seen:
+                raise ValueError("duplicate object relationship")
+            seen.add(identity)
+            fields = link.get("attributes", {})
+            declare_attributes(object_types[typ], fields)
+            if fields:
+                when = instant(event.get("at"))
+                for name, item in sorted(fields.items()):
+                    row = {"name": "detail_"+name, "time": event["at"], "value": item["value"]}
+                    # Coalesce identical facts across links at the same instant.
+                    prior = history[oid].setdefault((when, name), row)
+                    # Equivalent fractional UTC spellings agree. Preserve float signed zero.
+                    compare = instant if item["type"] == "time" else repr
+                    if prior is not row and compare(prior["value"]) != compare(row["value"]):
+                        raise ValueError("conflicting object values at one instant")
+    return event_types, object_types, history
 
 
 def prepare(document):
@@ -147,21 +179,6 @@ def prepare(document):
             raise ValueError("late arrivals must be observations, not inferred lifecycle events")
         if "task" in e:
             token(e["task"])
-        if "objects" in e:
-            links = e["objects"]
-            if not isinstance(links, list) or len(links) > 32:
-                raise ValueError("objects require a bounded list")
-            seen = set()
-            for link in links:
-                if not isinstance(link, dict) or set(link) != {"type", "id", "qualifier"}:
-                    raise ValueError("object link requires type, id, qualifier")
-                typ = token(link["type"])
-                if ":" in typ or typ in {"case", "task", "actor"}:
-                    raise ValueError("object type is reserved or contains a separator")
-                identity = (typ, token(link["id"]), token(link["qualifier"]))
-                if identity in seen:
-                    raise ValueError("duplicate object relationship")
-                seen.add(identity)
         if e["kind"] == "observation":
             if e.get("state") not in STATES or instant(e.get("until")) <= when or "to_actor" in e:
                 raise ValueError("observation requires a positive explicit interval and known state")
@@ -339,7 +356,7 @@ def exports(events):
     node(log, "classifier", name="Activity", keys="concept:name", scope="event")
     traces, objects, oevents = {}, {}, []
     attributes = {"activity": "string", "source": "string", "kind": "string", "state": "string", "until": "time"}
-    extra = attribute_types(events)
+    extra, object_types, history = attribute_types(events)
     for e in events:
         if e["case"] not in traces:
             traces[e["case"]] = node(log, "trace")
@@ -365,7 +382,9 @@ def exports(events):
             node(event, "string", key="aegis:objects", value=json.dumps(e["objects"], separators=(",", ":")))
             for link in e["objects"]:
                 oid = link["type"] + ":" + link["id"]
-                objects.setdefault(oid, {"id": oid, "type": link["type"], "attributes": [], "relationships": []})
+                if oid not in objects:
+                    objects[oid] = {"id": oid, "type": link["type"],
+                                    "attributes": list(history[oid].values()), "relationships": []}
                 links.append({"objectId": oid, "qualifier": link["qualifier"]})
         attrs = {"activity": e["label"], "source": e["source"], "kind": e["kind"]}
         attrs.update({k: e[k] for k in ("state", "until") if k in e})
@@ -379,7 +398,9 @@ def exports(events):
     for kind in sorted({e["kind"] for e in events}):
         schema = {**attributes, **dict(sorted(extra[kind].items()))}
         types.append({"name":kind, "attributes":[{"name":n, "type":t} for n,t in schema.items()]})
-    ocel = {"eventTypes":types, "objectTypes": [{"name": t, "attributes": []} for t in sorted({o["type"] for o in objects.values()})], "objects": list(objects.values()), "events": oevents}
+    declarations = [{"name": typ, "attributes": [{"name": k, "type": v} for k,v in sorted(object_types[typ].items())]}
+                    for typ in sorted({o["type"] for o in objects.values()})]
+    ocel = {"eventTypes": types, "objectTypes": declarations, "objects": list(objects.values()), "events": oevents}
     return ocel, ET.tostring(log, encoding="utf-8", xml_declaration=True)
 
 

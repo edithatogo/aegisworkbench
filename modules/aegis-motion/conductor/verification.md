@@ -518,3 +518,27 @@ This is a local check on reviewed episodes. Independent labelling across
 people, missed episodes and real task accuracy remain open. To roll back,
 revert the paired comparison change and retain both reviewed maps and
 the original reference outside Git.
+
+## Typed object observations on 19 December 2026
+
+Motion initially rejected a fictional request link carrying a count.
+It now reuses scalar validation for event and object values. Two events
+can refer to the same object at the same instant without duplicating an
+identical observation. Review exposed a false conflict between equivalent
+fractional UTC spellings. The regression test keeps both XES spellings,
+combines the OCEL observation and rejects a one-microsecond difference.
+
+All 52 Motion tests passed on Python 3.15.3. Checks cover late observations,
+correction history, missing and conflicting declarations, signed zero,
+receipt digests and refusal before export. Two read-only reviewers examined
+the change. The selected macOS ARM64 Rust4PM bridge, SHA-256
+`80797c491558d26263a54fc8c09479825f31d4d3b7479b148a0207e70b8f66db`,
+preserved five scalar types and two count observations on one object
+through OCEL JSON to XML and SQLite and back. XES retained the original
+links through gzip. The test harness now locates its own fixture module
+under isolated Python. The native check ran with networking denied.
+
+The fixture covers the selected provider only. No additional native
+capture or inference is enabled. For rollback, retain the original source
+and receipts before reverting the change. Older readers reject links that
+contain object attributes.
