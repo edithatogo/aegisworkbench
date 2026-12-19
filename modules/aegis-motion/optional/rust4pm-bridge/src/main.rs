@@ -10,6 +10,7 @@ use process_mining::{
     AcceptingPetriNet, EventLog, Exportable, Importable, OCEL,
 };
 use serde::{Deserialize, Serialize};
+use serde_json::{value::RawValue, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{self, Read, Write};
 
@@ -36,26 +37,63 @@ struct ResponseCase {
     error: Option<String>,
 }
 
-// Rust4PM can ignore extension fields on import. Compare only field presence
-// against the provider's own representation, allowing defaults and normalized dates.
-fn retains_json_fields(input: &serde_json::Value, imported: &serde_json::Value) -> bool {
-    use serde_json::Value::{Array, Object};
-    match (input, imported) {
-        (Object(fields), Object(output)) => fields.iter().all(|(key, value)| {
-            output
-                .get(key)
-                .is_some_and(|other| retains_json_fields(value, other))
-        }),
-        (Array(rows), Array(output)) => {
-            rows.len() == output.len()
-                && rows
-                    .iter()
-                    .zip(output)
-                    .all(|(a, b)| retains_json_fields(a, b))
-        }
-        (Object(_) | Array(_), _) => false,
-        _ => true,
+// If the imported float is a whole number, compare its exact decimal digits
+// with the input. Parsing both sides as f64 would mask rounding and underflow.
+fn exact_whole_number(text: &str, value: f64) -> bool {
+    let (mantissa, exponent) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let unsigned = whole.trim_start_matches(['-', '+']);
+    let digits = format!("{unsigned}{fraction}");
+    let digits = digits.trim_start_matches('0');
+    if value == 0.0 {
+        return digits.is_empty();
     }
+    let expected = format!("{:.0}", value.abs());
+    let power = expected.len() as i64 - digits.len() as i64 + fraction.len() as i64;
+    text.starts_with('-') == value.is_sign_negative()
+        && digits.trim_end_matches('0') == expected.trim_end_matches('0')
+        && exponent.parse::<i64>() == Ok(power)
+}
+
+// Keep the original tokens until compared with the provider's representation.
+// Missing optional collections may default and timestamp spelling may change.
+fn check_json_import(input: &RawValue, imported: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    let raw = input.get();
+    match imported {
+        Value::Object(output) => {
+            for (key, child) in serde_json::from_str::<BTreeMap<String, &RawValue>>(raw)? {
+                check_json_import(child, output.get(&key).ok_or("discarded OCEL field")?)?;
+            }
+        }
+        Value::Array(output) => {
+            let rows: Vec<&RawValue> = serde_json::from_str(raw)?;
+            if rows.len() != output.len() {
+                return Err("OCEL array length changed".into());
+            }
+            for (row, other) in rows.into_iter().zip(output) {
+                check_json_import(row, other)?;
+            }
+        }
+        Value::Null => return Err("null or nonfinite OCEL value".into()),
+        _ if raw.starts_with(['{', '[']) => return Err("discarded OCEL structure".into()),
+        Value::Number(number) if number.is_f64() => {
+            let value = number.as_f64().ok_or("invalid OCEL float")?;
+            if value.fract() == 0.0 {
+                let text: String;
+                let literal = if raw.starts_with('"') {
+                    text = serde_json::from_str(raw)?;
+                    text.as_str()
+                } else {
+                    raw
+                };
+                if !exact_whole_number(literal, value) {
+                    return Err("lossy OCEL numeric import".into());
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 fn validate_ocel(log: &OCEL) -> Result<(), Box<dyn std::error::Error>> {
@@ -323,13 +361,8 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
         {
             let log = OCEL::import_from_bytes(&raw, from)?;
             validate_ocel(&log)?;
-            if from == "json"
-                && !retains_json_fields(
-                    &serde_json::from_slice(&raw)?,
-                    &serde_json::to_value(&log)?,
-                )
-            {
-                return Err("OCEL JSON import discarded fields".into());
+            if from == "json" {
+                check_json_import(serde_json::from_slice(&raw)?, &serde_json::to_value(&log)?)?;
             }
             let output = log.export_to_bytes(to)?;
             let mut returned = OCEL::import_from_bytes(&output, to)?;

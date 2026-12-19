@@ -57,6 +57,34 @@ def xes_content(raw):
     return extensions, classifiers, traces
 
 
+def check_numeric_import(exe):
+    # Keep original number tokens, including precision that json.loads would round.
+    rejected = ('9007199254740993', '"-9007199254740993"', '9007199254740993.0',
+                '"90071992547409930e-1"', '9223372036854775807', '18446744073709551615',
+                '1e-400', '"-1e-400"', '0.99999999999999999')
+    accepted = [('5', 5), ('"5.0"', 5), ('1.25', 1.25), ('"-.125"', -0.125),
+                ('9007199254740991.0', 2**53-1), ('9007199254740992', 2**53), ('9007199254740994', 2**53+2),
+                ('"-90071992547409920e-1"', -(2**53)), ('0e-400', 0)]
+    for kind in ('events','objects'):
+        log = typed_ocel()
+        if kind == 'objects':
+            log['objectTypes'][0]['attributes'][0]['type'] = 'float'
+        index = 2 if kind == 'events' else 0
+        log[kind][0]['attributes'][index]['value'] = 'raw_number'
+        template = motion.encoded(log)
+        def encoded(token):
+            return template.replace(b'"raw_number"', token.encode('ascii'))
+        for token in rejected:
+            for dest in ('json','xml','sqlite'):
+                pipe(exe,['roundtrip-ocel','json',dest],encoded(token),accepted=False)
+        for token, expected in accepted:
+            result = pipe(exe,['roundtrip-ocel','json','json'],encoded(token))
+            field = json.loads(result)[kind][0]['attributes'][index]
+            require(type(field['value']) is float and field['value']==expected,
+                    'numeric_attribute_changed')
+    return {'refusals':6*len(rejected),'accepted':2*len(accepted)}
+
+
 def typed_ocel():
     definitions = [{'name':'text','type':'string'},{'name':'count','type':'integer'},
                    {'name':'rate','type':'float'},{'name':'ok','type':'boolean'},
@@ -264,6 +292,7 @@ def qualify(executable, expected_hash):
                 'ocel_sqlite':'selected string, integer, float, boolean and time attributes and qualified links',
                 'motion_object_history':True, 'motion_object_relationships':True,
                 'motion_typed_event_attributes':['boolean','integer','float','string','time'],
+                'numeric_import':check_numeric_import(exe),
                 'unknown_ocel_json_fields_refused':len(paths),'ocel_defaults_preserved':True,
                 'dangling_link_refused':True,'xml_empty_string_preserved':True,'null_refused':True,
                 'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True,

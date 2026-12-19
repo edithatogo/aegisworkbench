@@ -628,3 +628,30 @@ This checks field retention in the selected JSON profile. Value conversions,
 duplicate keys, initial imports of other formats and other platforms need
 separate evidence. To roll back, revert this bridge change and keep the
 original inputs and receipts. Earlier builds can silently drop extensions.
+
+## OCEL JSON numeric import on 19 December 2026
+
+The prior bridge silently rounded `9007199254740993` to `9007199254740992`
+in a declared float and turned `1e-400` into zero. Checking two parsed
+values missed the loss. The first fix also rejected the representable
+`9007199254740991` on JSON reimport. The bridge now uses the existing
+serde_json library's raw tokens and float roundtrip support. A whole-valued
+float must agree with the original decimal. The provider and lockfile
+stayed unchanged.
+
+On macOS ARM64, Cargo and Rust 1.100.1 built the locked bridge offline.
+The selected executable had SHA-256
+`f4057d372bb288d141a32b9821c617110636656e2284f5c822362349e63c39b6`.
+With networking denied, the native qualification script checked event and
+object attributes. Nine loss cases across both attribute kinds and all
+three destinations produced 54 refusals with exit 1 and empty stdout.
+Eighteen JSON controls retained their numeric values. The 33 earlier
+field refusal cases and all 62 Python 3.15.3 Motion tests also passed.
+
+A separate fictional check used Python Decimal on 114 JSON examples near
+powers of two and at exponent boundaries. All 46 accepted values matched
+exactly and 68 inexact cases were refused. This finite sample does not
+establish general decimal fidelity. Ordinary fractional float results retain
+binary64 precision. Duplicate keys and initial imports through other formats
+remain separate. To roll back, revert this change and retain the original
+inputs and receipts.

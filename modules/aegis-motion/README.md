@@ -344,10 +344,17 @@ type declarations, identities and links. On OCEL JSON input, the bridge
 also checks that every supplied field survives the first import. An
 unsupported field such as a custom event property stops conversion before
 any output is written. Use declared attributes for additional data. Omitted
-optional collections are allowed. This check covers field presence and
-array lengths. It cannot establish scalar fidelity or detect duplicate JSON
-keys collapsed by a parser. Losses on initial XML, SQLite and XES import
-remain outside this check.
+optional collections are allowed.
+
+When a JSON number or numeric string becomes a whole-valued float, the
+bridge checks its original decimal value. For example, it accepts
+`9007199254740992` and `9007199254740994` but refuses `9007199254740993`,
+which binary64 cannot represent exactly. It also rejects a nonzero value
+such as `1e-400` if conversion produces zero. Use the declared integer type
+for exact signed 64-bit counts. Fractional float results still have normal
+binary64 precision. These checks cannot detect duplicate keys collapsed by
+the parser or establish first-import fidelity for XML, SQLite or XES.
+
 The 0.7.1 bridge preserves the tested XML empty string and distinguishes SQLite
 true, false and absent attributes. Its fictional checks cover escaped Unicode,
 typed scalars, lifecycle, XES extensions and classifiers, qualified relationships
