@@ -542,3 +542,22 @@ The fixture covers the selected provider only. No additional native
 capture or inference is enabled. For rollback, retain the original source
 and receipts before reverting the change. Older readers reject links that
 contain object attributes.
+
+## Object relationships on 19 December 2026
+
+The original exporter rejected both new relationship fixtures. After the
+change all six object tests and all 54 Motion tests passed on Python
+3.15.3. A late observation supplies a target. Replacing an event removes
+its old relationship from the export but leaves the declaration in the
+audit trail. Withdrawing the sole target stops export. Tests also cover
+invalid original declarations, duplicates, self-links and the cumulative
+limit across events.
+
+With networking denied, the selected macOS ARM64 Rust4PM bridge
+(`80797c491558d26263a54fc8c09479825f31d4d3b7479b148a0207e70b8f66db`)
+preserved two qualifiers on one directed pair through separate OCEL JSON
+roundtrips via XML and SQLite. Compressed XES retained the declarations.
+These fictional cases do not establish general format support or a
+relationship's validity outside the log. To roll back, preserve source
+documents and receipts before reverting the change. Older readers reject
+links containing `relationships`.

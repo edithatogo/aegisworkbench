@@ -84,7 +84,7 @@ def declare_attributes(schema, fields):
 
 def attribute_types(events):
     event_types, object_types = defaultdict(dict), defaultdict(dict)
-    history = defaultdict(dict)
+    history, relationships = defaultdict(dict), defaultdict(dict)
     for event in events:
         if not isinstance(event.get("kind"), str):
             raise ValueError("invalid event kind")
@@ -94,7 +94,7 @@ def attribute_types(events):
             raise ValueError("objects require a bounded list")
         seen = set()
         for link in links:
-            if not isinstance(link, dict) or set(link) - {"attributes"} != {"type", "id", "qualifier"}:
+            if not isinstance(link, dict) or set(link) - {"attributes", "relationships"} != {"type", "id", "qualifier"}:
                 raise ValueError("object link requires type, id, qualifier")
             typ = token(link["type"])
             if ":" in typ or typ in {"case", "task", "actor"}:
@@ -104,6 +104,24 @@ def attribute_types(events):
             if identity in seen:
                 raise ValueError("duplicate object relationship")
             seen.add(identity)
+            outgoing = relationships[oid]
+            edges = link.get("relationships", [])
+            if not isinstance(edges, list) or len(edges) > 32:
+                raise ValueError("object relationships require a bounded list")
+            declared = set()
+            for edge in edges:
+                if not isinstance(edge, dict) or set(edge) != {"objectId", "qualifier"}:
+                    raise ValueError("object relationship requires objectId and qualifier")
+                target = edge["objectId"]
+                if not isinstance(target, str) or target == oid:
+                    raise ValueError("invalid object relationship target")
+                key = (target, token(edge["qualifier"]))
+                if key in declared:
+                    raise ValueError("duplicate object relationship")
+                declared.add(key)
+                outgoing[key] = edge
+            if len(outgoing) > 32:
+                raise ValueError("too many object relationships")
             fields = link.get("attributes", {})
             declare_attributes(object_types[typ], fields)
             if fields:
@@ -116,7 +134,11 @@ def attribute_types(events):
                     compare = instant if item["type"] == "time" else repr
                     if prior is not row and compare(prior["value"]) != compare(row["value"]):
                         raise ValueError("conflicting object values at one instant")
-    return event_types, object_types, history
+    # Forward references are allowed. Only explicit additional objects can be targets.
+    for outgoing in relationships.values():
+        if any(target not in relationships for target, _ in outgoing):
+            raise ValueError("unknown object relationship target")
+    return event_types, object_types, history, relationships
 
 
 def prepare(document):
@@ -356,7 +378,7 @@ def exports(events):
     node(log, "classifier", name="Activity", keys="concept:name", scope="event")
     traces, objects, oevents = {}, {}, []
     attributes = {"activity": "string", "source": "string", "kind": "string", "state": "string", "until": "time"}
-    extra, object_types, history = attribute_types(events)
+    extra, object_types, history, relationships = attribute_types(events)
     for e in events:
         if e["case"] not in traces:
             traces[e["case"]] = node(log, "trace")
@@ -384,7 +406,8 @@ def exports(events):
                 oid = link["type"] + ":" + link["id"]
                 if oid not in objects:
                     objects[oid] = {"id": oid, "type": link["type"],
-                                    "attributes": list(history[oid].values()), "relationships": []}
+                                    "attributes": list(history[oid].values()),
+                                    "relationships": list(relationships[oid].values())}
                 links.append({"objectId": oid, "qualifier": link["qualifier"]})
         attrs = {"activity": e["label"], "source": e["source"], "kind": e["kind"]}
         attrs.update({k: e[k] for k in ("state", "until") if k in e})

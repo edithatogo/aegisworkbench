@@ -46,6 +46,49 @@ class MotionEndToEnd(unittest.TestCase):
         replacement['objects'][0]['attributes']['count']['value'] = 2
         return doc
 
+    def test_object_relationships_preserve_direction_and_effective_declarations(self):
+        doc = self.object_fixture()
+        edge = {'objectId':'batch:b1','qualifier':'part-of'}
+        other = dict(edge, qualifier='billed-to')
+        for event in doc['events'][:2]:
+            event['objects'][0]['relationships'] = [edge]
+        doc['events'][2]['objects'][0]['relationships'] = [dict(edge, qualifier='superseded')]
+        doc['corrections'][0]['replacement']['objects'][0]['relationships'] = [other]
+        late = dict(doc['events'][1], id='late', at='2026-11-28T09:03:00Z',
+                    objects=[{'type':'batch','id':'b1','qualifier':'input'}])
+        doc['late_observations'] = [late]
+        events, audit = motion.prepare(doc)
+        self.assertEqual(audit[0]['before']['objects'][0]['relationships'][0]['qualifier'],'superseded')
+        log, xes = motion.exports(events)
+        links = {o['id']:o['relationships'] for o in log['objects']}
+        self.assertEqual(links['request:r1'], [edge, other])
+        self.assertEqual(links['batch:b1'], [])
+        self.assertEqual([e['id'] for e in log['events']
+                          if any(r['objectId']=='batch:b1' for r in e['relationships'])], ['late'])
+        original = [json.loads(n.get('value')) for n in ET.fromstring(xes).iter('string')
+                    if n.get('key')=='aegis:objects']
+        self.assertEqual(original, [e['objects'] for e in events if e.get('objects')])
+        doc['corrections'].append({'event_id':'late','replacement':None,'reviewer':'r','reason':'withdrawn'})
+        with self.assertRaisesRegex(ValueError, 'unknown object'):
+            motion.prepare(doc)
+
+    def test_object_relationships_reject_malformed_or_hidden_declarations(self):
+        doc = self.object_fixture()
+        doc['events'][0]['objects'].append({'type':'batch','id':'b1','qualifier':'input'})
+        edge = {'objectId':'batch:b1','qualifier':'part-of'}
+        for bad in (None, {}, [None], [edge,edge], [dict(edge, extra=True)], [{'objectId':'batch:b1'}],
+                    [dict(edge, qualifier='')], [dict(edge, objectId=[])], [dict(edge, objectId='request:r1')],
+                    [dict(edge, objectId='batch:missing')], [dict(edge, objectId='case:'+doc['events'][0]['case'])]):
+            doc['events'][2]['objects'][0]['relationships'] = bad
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                motion.prepare(doc)
+        doc['events'][2]['objects'][0].pop('relationships')
+        doc['events'][0]['objects'][0]['relationships'] = [dict(edge, qualifier=f'q{i}') for i in range(32)]
+        motion.prepare(doc)
+        doc['corrections'][0]['replacement']['objects'][0]['relationships'] = [edge]
+        with self.assertRaisesRegex(ValueError, 'too many object relationships'):
+            motion.prepare(doc)
+
     def test_object_history_keeps_links_and_exports_only_reviewed_values(self):
         doc = self.object_fixture()
         late = copy.deepcopy(doc['events'][1])
