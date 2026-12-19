@@ -618,9 +618,11 @@ selected binary had SHA-256
 `665740a76232d5bdbf1788cdadacfb9776d4f9c6edf54a5adedbfe40bfd5b06e`.
 With networking denied, the native qualification script checked 11 positions
 across the log, declarations, events, objects, attributes and links. All 33
-conversions to JSON, XML and SQLite refused the extra field and wrote no
+conversions to JSON, XML and SQLite refused the extra field with exit code 1 and no
 stdout. The sparse log with omitted collections passed. Earlier alignment,
-XES and OCEL checks stayed green. All 61 Motion tests passed on Python 3.15.3.
+XES and OCEL checks stayed green. A regression test distinguishes clean refusal
+from partial output, a panic or termination by signal. All 62 Motion tests
+passed on Python 3.15.3.
 
 This checks field retention in the selected JSON profile. Value conversions,
 duplicate keys, initial imports of other formats and other platforms need

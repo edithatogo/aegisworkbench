@@ -49,6 +49,16 @@ def response():
 
 
 class Conformance(unittest.TestCase):
+    def test_bridge_refusal_requires_a_controlled_exit_and_no_output(self):
+        from qualify_rust4pm_bridge import pipe
+        for code, output in ((0,b''), (101,b''), (-9,b''), (1,b'partial')):
+            with self.subTest(code=code, output=output), patch.object(
+                    subprocess, 'run', return_value=subprocess.CompletedProcess([], code, output)):
+                with self.assertRaises(ValueError):
+                    pipe('bridge', ['roundtrip-ocel','json','xml'], b'{}', accepted=False)
+        with patch.object(subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, b'')):
+            self.assertEqual(pipe('bridge', ['roundtrip-ocel','json','xml'], b'{}', accepted=False), b'')
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

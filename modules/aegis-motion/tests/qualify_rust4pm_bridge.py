@@ -23,7 +23,7 @@ def require(condition, reason):
 
 def pipe(exe, args, data, accepted=True):
     result = subprocess.run([str(exe),*args],input=data,capture_output=True,timeout=30,check=False)
-    require((result.returncode == 0) == accepted, 'unexpected_bridge_result')
+    require(result.returncode == (0 if accepted else 1), 'unexpected_bridge_result')
     if not accepted: require(not result.stdout, 'rejected_bridge_output_not_empty')
     return result.stdout
 
