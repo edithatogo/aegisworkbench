@@ -1,5 +1,45 @@
 # Local verification record
 
+## Motion Kairos FIFO handoff received on 19 December 2026
+
+[Policy #612](https://github.com/edithatogo/repository-standards/pull/612) merged at
+`00fdc19e6aad5fa5dfd3fe082b4557a8065cd87c`. The local and hosted gates passed all 291 modules.
+Each ran 3,650 tests with 62 local skips and 81 hosted skips. The
+[image check](https://github.com/edithatogo/repository-standards/actions/runs/50487636035) confirmed eight controls and six
+backports with zero ignored matches. All ten policy push workflows passed.
+
+[Workbench #168](https://github.com/edithatogo/aegisworkbench/pull/168) preserved the four commits at
+`322665f980e45c867852d021b9a2f25c5126ed6f`. Two reviewers checked the change. All 14 required checks passed.
+The merged tree matched the PR. The strict scan matched all 22 reviewed
+outputs across 136 targets. All 61 Motion tests passed on Python 3.15.3.
+The parent suite ran 232 tests with three skips.
+
+The selected Motion source and numeric file matched the reviewed
+[macOS ARM64 result](../modules/aegis-motion/conductor/verification.md#two-station-fifo-handoff-on-19-december-2026).
+Kairos serial and parallel runs agreed on all five fictional arrivals.
+Four completed service. One left the queue. The source revision stayed
+unchanged. The relocated signed macOS ARM64 and both Linux cores
+reproduced the tape and handoff JSON byte for byte with networking denied.
+The portable core prepares inputs only. Real calibration and
+workflow suitability remain open.
+
+All 14 push and eight qualification workflows passed. Each hosted platform
+passed 14 native checks, nine browser workflows and 11 fictional dictation
+browser checks. The private signature covers two source archives and five
+portable cores. Offline tests ran on macOS ARM64, Linux ARM64 and Linux
+x86-64 under Rosetta. Windows test media matched the selected ZIP.
+The NAS account still lacked KVM access on recheck. The offline Windows
+guest test remains open. The [beta ledger](beta-readiness.md#qualification-and-release-gates)
+retains the remaining acceptance decisions. Publication stays on hold.
+
+The separate [OCEL JSON field check](../modules/aegis-motion/conductor/verification.md#ocel-json-field-preservation-on-19-december-2026)
+remains local and outside this selection. Two reviewers checked the change.
+A reviewer caught a test that could accept a crash. The corrected test
+requires a controlled refusal with no output. All 62 Motion tests and 33
+native refusal cases passed. To roll back, revert the field check and its
+test separately. Revert the FIFO integration with its policy binding and
+repeat qualification.
+
 ## Motion Petri-net coverage received on 19 December 2026
 
 [Policy #610](https://github.com/edithatogo/repository-standards/pull/610) merged at

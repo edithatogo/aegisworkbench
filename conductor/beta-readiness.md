@@ -5,7 +5,7 @@ Owner authorization: incorporate the beta-delivery recommendations and implement
 Use the [current qualification record](#qualification-and-release-gates) for
 decisions. The initial requirement table and lane assignments below retain
 their historical snapshot. The [received implementation](./tracks/functional_followup_20261218/verification.md)
-extends B04 to B06, B09 and B12. The signed rehearsal at `231351b` includes these changes, the paired verifier, passage comparisons, optional abstention control, paired Motion label evaluation, typed object histories, explicit directed relationships and Petri-net coverage.
+extends B04 to B06, B09 and B12. The signed rehearsal at `322665f` includes these changes, the paired verifier, passage comparisons and optional abstention control. Motion adds paired label evaluation, typed object histories, explicit directed relationships, Petri-net coverage and the Kairos FIFO handoff.
 The [15 December integration record](./archive/workbench_integration_20261215/index.md)
 preserves the earlier receiving history.
 
@@ -73,7 +73,7 @@ The new test exercises real CLI paths using fictional inputs and temporary user-
 
 ### Current position on 19 December 2026
 
-The [received revision](./verification.md#motion-petri-net-coverage-received-on-19-december-2026) supersedes earlier integration and hosted readiness notes below. The private `v0.1.0-beta.1` inventory was rebuilt and signed at `231351b`. The FIFO adapter remains outside this selection. Publication, tags, drafts and Pages remain on hold.
+The [received revision](./verification.md#motion-kairos-fifo-handoff-received-on-19-december-2026) supersedes earlier integration and hosted readiness notes below. The private `v0.1.0-beta.1` inventory was rebuilt and signed at `322665f`. The OCEL JSON field check remains outside this selection. Publication, tags, drafts and Pages remain on hold.
 
 - [x] Verify hosted builds across five targets, signed seven-file inventory and offline guest runtime at `82e9a69`.
 - [x] Verify both source packages, all five hosted targets and the signed inventory at `d858f23`.
@@ -85,6 +85,7 @@ The [received revision](./verification.md#motion-petri-net-coverage-received-on-
 - [x] Verify all seven signed packages at `c55afeb`, repeat the object-history bridge checks and confirm hosted qualification.
 - [x] Verify the seven signed packages at `2b1dc50`, including directed relationship roundtrips and hosted qualification.
 - [x] Verify the seven signed packages at `231351b`, including Petri-net coverage and hosted qualification.
+- [x] Verify the seven signed packages at `322665f`, including the Kairos FIFO handoff and hosted qualification.
 - [ ] Verify the new Windows package in the offline guest. Preserve the earlier result separately.
 - [x] Resolve Scorecard #32. Preserve visible #1 and #13 under the owner's beta-only solo-maintainer decision.
 - [ ] Continue [OpenSSF project 18261](https://www.bestpractices.dev/en/projects/18261) with verified criteria only. [Git transaction #24](https://github.com/edithatogo/repository-standards/issues/24) remains open. Keep that writer and its compensation disabled.
