@@ -252,7 +252,7 @@ No native execution is claimed from synthetic fake-executable tests.
 
 ### Rust4PM
 
-Reuse [the pinned public Rust4PM candidate](https://github.com/edithatogo/rust4pm/tree/85179f2aa80ba0be2bc0855c6c21d771c58264c9)
+Reuse [the pinned public Rust4PM candidate](https://github.com/aarkue/rust4pm/tree/85179f2aa80ba0be2bc0855c6c21d771c58264c9)
 for further DFG, variant discovery and conformance. Useful actual APIs include
 `SlimLinkedOCEL::import_from_path`, `get_dfg_of_object_type`,
 `get_variants_of_object_type`, `import_xes_path` and `discover_dfg`.
