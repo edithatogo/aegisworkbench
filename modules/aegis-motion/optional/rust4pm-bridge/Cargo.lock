@@ -15,6 +15,7 @@ dependencies = [
  "flate2",
  "process_mining",
  "quick-xml",
+ "rusqlite",
  "serde",
  "serde_json",
 ]

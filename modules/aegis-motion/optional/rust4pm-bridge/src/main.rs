@@ -15,6 +15,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{self, Read, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod sqlite;
 mod xml;
 
 const LIMIT: u64 = 8 * 1024 * 1024;
@@ -135,6 +136,7 @@ fn import_ocel(raw: &[u8], format: &str) -> Result<OCEL, Box<dyn std::error::Err
     match format {
         "json" => check_json_import(serde_json::from_slice(raw)?, &serde_json::to_value(&log)?)?,
         "xml" => xml::check_xml(raw, Some(&log))?,
+        "sqlite" => sqlite::check(raw, &log.export_to_bytes("sqlite")?)?,
         _ => {}
     }
     Ok(log)

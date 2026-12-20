@@ -236,6 +236,45 @@ def check_xml_structure(exe, xes):
     return {'xes':len(cases)*2+2,'ocel':len(invalid)*3,'empty_string':True}
 
 
+def check_sqlite_import(exe):
+    source=typed_ocel()
+    data=pipe(exe,['roundtrip-ocel','json','sqlite'],motion.encoded(source))
+    # Freeze complete SQLite files. Serializing an uncommitted transaction can
+    # accidentally test the original bytes.
+    def changed(sql):
+        with sqlite3.connect(':memory:') as db:
+            db.deserialize(data)
+            db.execute(sql)
+            db.commit()
+            result=db.serialize()
+        db.close()
+        require(result!=data,'sqlite_fixture_unchanged')
+        return result
+
+    mutations = [
+        "CREATE TABLE notes AS SELECT 'unrepresented' AS note",
+        "ALTER TABLE event ADD COLUMN extra TEXT DEFAULT 'unrepresented'",
+        "UPDATE event_step SET ocel_time='2026-12-01T09:30:00.9876543219Z' WHERE ocel_id='e1'",
+        "UPDATE event_step SET ok=3 WHERE ok=1",
+        "UPDATE event_step SET count=3.14 WHERE count=7",
+        "DELETE FROM event_step WHERE ocel_id='e1'",
+    ]
+    for sql in mutations:
+        raw=changed(sql)
+        for dst in ('json','xml','sqlite'):
+            pipe(exe,['roundtrip-ocel','sqlite',dst],raw,accepted=False)
+    # Physical row order and indexing do not define OCEL event order.
+    raw=changed("CREATE INDEX review_order ON event_step(ocel_time DESC)")
+    back=pipe(exe,['roundtrip-ocel','sqlite','json'],raw)
+    require(ocel_content(json.loads(back))==ocel_content(source),'sqlite_indexed_control')
+    raw=changed("ALTER TABLE event_step ADD COLUMN extra TEXT DEFAULT 'new'")
+    log=json.loads(pipe(exe,['roundtrip-ocel','sqlite','json'],raw))
+    require({'name':'extra','type':'string'} in log['eventTypes'][0]['attributes']
+            and all({'name':'extra','value':'new'} in e['attributes'] for e in log['events']),
+            'sqlite_typed_column')
+    return {'refused':3*len(mutations),'indexed':True,'typed_column':True}
+
+
 def typed_ocel():
     definitions = [{'name':'text','type':'string'},{'name':'count','type':'integer'},
                    {'name':'rate','type':'float'},{'name':'ok','type':'boolean'},
@@ -447,6 +486,7 @@ def qualify(executable, expected_hash):
                 'import_refusals':check_import_refusals(exe,xes),
                 'lexical_refusals':check_lexical_values(exe,xes),
                 'structure_refusals':check_xml_structure(exe,xes),
+                'sqlite_import':check_sqlite_import(exe),
                 'unknown_ocel_json_fields_refused':len(paths),'ocel_defaults_preserved':True,
                 'dangling_link_refused':True,'xml_empty_string_preserved':True,'null_refused':True,
                 'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True,
