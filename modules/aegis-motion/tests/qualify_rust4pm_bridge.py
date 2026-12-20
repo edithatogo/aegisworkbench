@@ -3,6 +3,7 @@ import argparse
 import copy
 from datetime import datetime
 from decimal import Decimal
+import gzip
 import json
 from pathlib import Path
 import sqlite3
@@ -87,6 +88,33 @@ def check_numeric_import(exe):
                 value = json.loads(output,parse_float=Decimal)[kind][0]['attributes'][index]['value']
                 require(type(value) is Decimal and value == expected, 'numeric_attribute_changed')
     return {'refusals':6*len(rejected),'accepted':2*len(accepted)}
+
+
+def check_import_refusals(exe, xes):
+    # A successful second import cannot recover data lost on the first.
+    invalid = [('int','missing'), ('boolean','damaged'), ('float','unknown'),
+               ('date','later'), ('id','invalid'), ('custom','unsupported')]
+    for tag, value in invalid:
+        root = ET.fromstring(xes)
+        ET.SubElement(root.find('.//event'),tag,{'key':'fixture:invalid','value':value})
+        raw = ET.tostring(root,encoding='utf-8',xml_declaration=True)
+        for src, data in (('xes',raw),('xes.gz',gzip.compress(raw))):
+            for dst in ('xes','xes.gz'):
+                pipe(exe,['roundtrip-xes',src,dst],data,accepted=False)
+
+    source = motion.encoded(typed_ocel())
+    xml = ET.fromstring(pipe(exe,['roundtrip-ocel','json','xml'],source))
+    xml.find('./objects/object/attributes/attribute').set('time','invalid')
+    # Use equivalent escaped keys as well as repeated literal ones.
+    duplicate = [(b'"eventTypes":',b'"eventTypes":[],'), (b'"objects":',b'"objects":[],'),
+                 (b'"id":',br'"\u0069d":"c1",'), (b'"value":',b'"value":123,'),
+                 (b'"objectId":',br'"object\u0049d":"other",')]
+    for dst in ('json','xml','sqlite'):
+        pipe(exe,['roundtrip-ocel','xml',dst],ET.tostring(xml),accepted=False)
+        for key, repeated in duplicate:
+            require(key in source, 'duplicate_case_missing_field')
+            pipe(exe,['roundtrip-ocel','json',dst],source.replace(key,repeated+key,1),accepted=False)
+    return {'xes':4*len(invalid),'ocel_xml':3,'ocel_duplicate_keys':3*len(duplicate)}
 
 
 def typed_ocel():
@@ -297,6 +325,7 @@ def qualify(executable, expected_hash):
                 'motion_object_history':True, 'motion_object_relationships':True,
                 'motion_typed_event_attributes':['boolean','integer','float','string','time'],
                 'numeric_import':check_numeric_import(exe),
+                'import_refusals':check_import_refusals(exe,xes),
                 'unknown_ocel_json_fields_refused':len(paths),'ocel_defaults_preserved':True,
                 'dangling_link_refused':True,'xml_empty_string_preserved':True,'null_refused':True,
                 'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True,

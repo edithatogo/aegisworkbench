@@ -7,12 +7,13 @@ use process_mining::{
     },
     core::process_models::petri_net::Marking,
     utils::dijkstra_search::SearchError,
-    AcceptingPetriNet, EventLog, Exportable, Importable, OCEL,
+    AcceptingPetriNet, Control, EventLog, Exportable, Importable, OCEL,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{value::RawValue, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{self, Read, Write};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const LIMIT: u64 = 8 * 1024 * 1024;
 
@@ -35,6 +36,16 @@ struct ResponseCase {
     case: String,
     result: Option<serde_json::Value>,
     error: Option<String>,
+}
+
+// A warning can mean that the provider skipped a record or replaced a value.
+// Cancel the import without exposing the input in diagnostic messages.
+fn checked_import<T: Importable>(raw: &[u8], format: &str) -> Result<T, T::Error> {
+    let warned = AtomicBool::new(false);
+    let control = Control::new()
+        .on_warning(|_| warned.store(true, Ordering::Relaxed))
+        .cancel_flag(&warned);
+    T::import_from_bytes_with(raw, format, Default::default(), &control)
 }
 
 // A shortest round-tripping f64 token can name a different decimal integer.
@@ -361,9 +372,9 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
                 && ["xes", "xes.gz"].contains(&from.as_str())
                 && ["xes", "xes.gz"].contains(&to.as_str()) =>
         {
-            let log = EventLog::import_from_bytes(&raw, from)?;
+            let log = checked_import::<EventLog>(&raw, from)?;
             let output = log.export_to_bytes(to)?;
-            if log != EventLog::import_from_bytes(&output, to)? {
+            if log != checked_import::<EventLog>(&output, to)? {
                 return Err("XES roundtrip changed the imported log".into());
             }
             Ok(output)
@@ -373,7 +384,7 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
                 && ["json", "xml", "sqlite"].contains(&from.as_str())
                 && ["json", "xml", "sqlite"].contains(&to.as_str()) =>
         {
-            let log = OCEL::import_from_bytes(&raw, from)?;
+            let log = checked_import::<OCEL>(&raw, from)?;
             validate_ocel(&log)?;
             if from == "json" {
                 check_json_import(serde_json::from_slice(&raw)?, &serde_json::to_value(&log)?)?;
@@ -387,7 +398,7 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
             } else {
                 log.export_to_bytes(to)?
             };
-            let mut returned = OCEL::import_from_bytes(&output, to)?;
+            let mut returned = checked_import::<OCEL>(&output, to)?;
             validate_ocel(&returned)?;
             let mut original = log;
             normalize_ocel(&mut original);
