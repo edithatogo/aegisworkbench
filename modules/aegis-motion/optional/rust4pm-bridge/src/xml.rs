@@ -11,7 +11,8 @@ type Error = Box<dyn std::error::Error>;
 
 pub fn check_timestamp(text: &str) -> Result<(), Error> {
     // The provider retains nanoseconds. Additional trailing zeroes are harmless.
-    if let Some((_, fraction)) = text.split_once('.') {
+    // XES also accepts a colon before the fractional seconds.
+    for fraction in text.split(['.', ':']).skip(1) {
         if fraction
             .bytes()
             .take_while(u8::is_ascii_digit)
@@ -98,6 +99,7 @@ pub fn check_xml(raw: &[u8], ocel: Option<&OCEL>) -> Result<(), Error> {
     let mut path = Vec::<String>::new();
     let mut declared = 0;
     let mut seen_log = false;
+    let mut seen_trace = false;
     loop {
         let tag = match reader.read_event()? {
             Event::Start(tag) => tag,
@@ -123,18 +125,37 @@ pub fn check_xml(raw: &[u8], ocel: Option<&OCEL>) -> Result<(), Error> {
         let mut parents = path.iter().rev().map(String::as_str);
         let parent = parents.next().unwrap_or_default();
         let owner = parents.next().unwrap_or_default();
+        // Rust4PM has already returned the log header at the first trace.
+        if parent == "log" && ocel.is_none() {
+            if seen_trace && name != "trace" {
+                return Err("late XES metadata".into());
+            }
+            seen_trace = name == "trace";
+        }
         let allowed = fields(ocel.is_some(), parent, owner, name)?;
         if matches!(name, "event-type" | "object-type") {
             declared += 1;
         }
-        let mut supplied = 0;
+        let optional = |key: &str| {
+            matches!(
+                (name, key),
+                ("log", _)
+                    | ("classifier", "scope")
+                    | ("attribute", "type" | "time")
+                    | ("relationship", "qualifier")
+            )
+        };
+        let mut missing = allowed.iter().filter(|k| !optional(k)).count();
         for item in tag.attributes() {
             let attr = item?;
             let key = attr.key.into_inner();
             if !allowed.contains(&key) {
                 return Err("unsupported XML field".into());
             }
-            supplied += 1;
+            // Duplicate keys are rejected by quick-xml during iteration.
+            if !optional(key) {
+                missing -= 1;
+            }
             let value = attr.normalized_value(XmlVersion::Implicit1_0)?;
             match (name, key) {
                 ("float", "value") => check_float(value.trim(), value.trim().parse()?)?,
@@ -145,14 +166,10 @@ pub fn check_xml(raw: &[u8], ocel: Option<&OCEL>) -> Result<(), Error> {
                 ("global", "scope") if !matches!(value.as_ref(), "trace" | "event") => {
                     return Err("unknown global scope".into())
                 }
-                ("classifier", "scope") => supplied -= 1, // optional
-
                 _ => {}
             }
         }
-        // quick-xml checks for duplicate attributes during iteration.
-        let required = allowed.len() - usize::from(name == "classifier");
-        if name != "log" && supplied != required {
+        if missing > 0 {
             return Err("missing XML field".into());
         }
         if name == "attribute" && matches!(owner, "event" | "object") {

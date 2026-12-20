@@ -386,9 +386,12 @@ binary64 precision.
 The selected bridge refuses warnings during import. The XML checks cover
 supported element positions and fields, whole-valued floats and nonzero
 timestamp digits beyond nanoseconds. They reject trace-scoped classifiers
-and unsupported fields before conversion. XES nesting
-is limited to 64 elements. OCEL JSON checks include repeated keys in the
-tested typed records. Use a declared string for text that resembles a date.
+and unsupported fields before conversion. Put XES log metadata before the
+first trace. XES nesting is limited to 64 elements. An omitted OCEL XML
+relationship qualifier defaults to an empty string, an omitted attribute
+type to string, and an undated object attribute to the Unix epoch.
+OCEL JSON checks include repeated keys in the tested typed records.
+Use a declared string for text that resembles a date.
 
 SQLite input must match the provider's table names, column names, declared
 types and cell values after re-export, including repeated rows. An extra

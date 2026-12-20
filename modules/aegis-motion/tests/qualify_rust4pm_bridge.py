@@ -56,7 +56,8 @@ def xes_content(raw):
         traces.append((attrs(trace),[attrs(n) for n in trace if name(n) == 'event']))
     extensions = sorted((n.attrib['name'],n.attrib['prefix'],n.attrib['uri']) for n in root if name(n) == 'extension')
     classifiers = sorted((n.attrib['name'],n.attrib['keys'],n.get('scope','event')) for n in root if name(n) == 'classifier')
-    return extensions, classifiers, traces
+    defaults = sorted((n.attrib['scope'],attrs(n)) for n in root if name(n)=='global')
+    return extensions, classifiers, attrs(root), defaults, traces
 
 
 def check_numeric_import(exe):
@@ -167,7 +168,7 @@ def check_lexical_values(exe, xes):
     require(event['time']==valid_time and event['attributes'][0]['value']==wrong_time
             and event['attributes'][2]['value']==9007199254740994, 'xml_precision_control')
 
-    cases = [('float',v) for v in bad_floats]+[('date',wrong_time)]
+    cases = [('float',v) for v in bad_floats]+[('date',wrong_time),('date',wrong_time.replace('.',':'))]
     for tag, value in cases:
         root = ET.fromstring(xes)
         ET.SubElement(root.find('.//event'),tag,{'key':'fixture:test','value':value})
@@ -208,7 +209,7 @@ def check_xml_structure(exe, xes):
     xml = ET.fromstring(pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(typed_ocel())))
     invalid = []
     for path, key, value in [
-            ('.//relationship','qualifier',None),
+            ('.//relationship','object-id',None),
             ('./events/event/attributes/attribute','time','2026-12-01T09:30:00Z'),
             ('./object-types/object-type/attributes/attribute','time','2026-12-01T09:00:00Z'),
             ('./objects/object/attributes/attribute','type','string')]:
@@ -234,6 +235,35 @@ def check_xml_structure(exe, xes):
         for dst in ('json','xml','sqlite'):
             pipe(exe,['roundtrip-ocel','xml',dst],data,accepted=False)
     return {'xes':len(cases)*2+2,'ocel':len(invalid)*3,'empty_string':True}
+
+
+def check_xml_headers_and_defaults(exe):
+    # Rust4PM emits the metadata when it reads the first trace.
+    header = [b'<string key="study" value="pilot"/>',
+              b'<extension name="Study" prefix="study" uri="https://example.org/study"/>',
+              b'<classifier name="Phase" keys="study:phase"/>',
+              b'<global scope="trace"><string key="study:phase" value="trial"/></global>']
+    for field in header:
+        early = b'<log>'+field+b'<trace/></log>'
+        actual = pipe(exe,['roundtrip-xes','xes','xes'],early)
+        require(xes_content(actual)==xes_content(early),'early_xes_header')
+        late = b'<log><trace/>'+field+b'<trace/></log>'
+        for fmt, body in [('xes',late),('xes.gz',gzip.compress(late))]:
+            for dst in ('xes','xes.gz'):
+                pipe(exe,['roundtrip-xes',fmt,dst],body,accepted=False)
+
+    source = typed_ocel()
+    xml = ET.fromstring(pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(source)))
+    del xml.find('./objects/object/objects/relationship').attrib['qualifier']
+    del xml.find('./object-types/object-type/attributes/attribute').attrib['type']
+    del xml.find('./objects/object/attributes/attribute').attrib['time']
+    source['objects'][0]['relationships'][0]['qualifier'] = ''
+    source['objects'][0]['attributes'][0]['time'] = '1970-01-01T00:00:00Z'
+    for dst in ('json','xml','sqlite'):
+        result = pipe(exe,['roundtrip-ocel','xml',dst],ET.tostring(xml))
+        returned = pipe(exe,['roundtrip-ocel',dst,'json'],result)
+        require(ocel_content(json.loads(returned))==ocel_content(source),'ocel_xml_defaults')
+    return {'late_refused':4*len(header),'early_preserved':len(header),'defaults':3}
 
 
 def check_sqlite_import(exe):
@@ -528,6 +558,7 @@ def qualify(executable, expected_hash):
                 'structure_refusals':check_xml_structure(exe,xes),
                 'sqlite_import':check_sqlite_import(exe),
                 'cli_conversions':check_roundtrip_cli(root,exe,expected_hash,xes),
+                'xml_headers':check_xml_headers_and_defaults(exe),
                 'unknown_ocel_json_fields_refused':len(paths),'ocel_defaults_preserved':True,
                 'dangling_link_refused':True,'xml_empty_string_preserved':True,'null_refused':True,
                 'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True,
