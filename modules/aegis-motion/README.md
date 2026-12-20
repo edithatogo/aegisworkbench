@@ -337,8 +337,35 @@ counts once for each matching entry, including equivalent declarations.
 These counts describe the verified paths. An unused transition may be
 reachable on a different path or in another case.
 
-The bridge also accepts `roundtrip-xes xes xes.gz` (and the reverse) or
-`roundtrip-ocel` between JSON, XML and SQLite, reading stdin and writing stdout.
+### Converting a selected event log
+
+Use the Motion command with the SHA-256 of the selected input and the
+separately verified bridge. From the Workbench root, for example, run
+
+```sh
+python -I -B workbench.py --data-root /private/aegis-data run motion -- \
+  rust4pm-roundtrip /private/study/events.ocel.json --input-sha256 INPUT_SHA256 \
+  --from-format ocel.json --to-format ocel.sqlite \
+  --executable /absolute/path/to/aegis-motion-rust4pm-bridge --sha256 BINARY_SHA256 \
+  --run-id event-exchange
+```
+
+For standalone use, start with `python -I -B motion.py rust4pm-roundtrip`
+and pass `--data-root` to Motion. Use `xes` or `xes.gz` for both XES options.
+For OCEL, choose `ocel.json`, `ocel.xml` or `ocel.sqlite` at either end. The
+families have different semantics and cannot be mixed. Use a complete,
+closed SQLite file with all transactions checkpointed. The source stays
+unchanged. The new `motion/event-exchange/` directory contains the converted
+`events.ocel.sqlite` and a `roundtrip.json` receipt recording both formats
+and the SHA-256 of the input, executable and result. Choose a new run ID for
+each conversion. The receipt records the selected bytes and confers no rights
+or independent assurance about their origin.
+
+Motion checks the output container. The bridge reads the selected bytes from
+stdin and writes the result to stdout. Its underlying commands are
+`roundtrip-xes xes xes.gz` and `roundtrip-ocel json sqlite`, with the
+corresponding source and destination formats substituted. Each input,
+expanded XES and result is limited to 8 MiB. The provider timeout is 30 seconds.
 It verifies the imported provider object against a second import and checks OCEL
 type declarations, identities and links. On OCEL JSON input, the bridge
 also checks that every supplied field survives the first import. An
@@ -354,8 +381,21 @@ such as `1e-400` if conversion produces zero. JSON output writes a whole
 float with all digits and a decimal point so another import sees the same
 value and type, even at `9223372036854775808`. Use the declared integer type
 for exact signed 64-bit counts. Fractional float results still have normal
-binary64 precision. These checks cannot detect duplicate keys collapsed by
-the parser or establish first-import fidelity for XML, SQLite or XES.
+binary64 precision.
+
+The selected bridge refuses warnings during import. The XML checks cover
+supported element positions and fields, whole-valued floats and nonzero
+timestamp digits beyond nanoseconds. They reject trace-scoped classifiers
+and unsupported fields before conversion. XES nesting
+is limited to 64 elements. OCEL JSON checks include repeated keys in the
+tested typed records. Use a declared string for text that resembles a date.
+
+SQLite input must match the provider's table names, column names, declared
+types and cell values after re-export, including repeated rows. An extra
+data table or a different spelling of a timestamp can therefore stop a
+conversion. Indexes and physical row order are outside this comparison.
+This is a strict event data profile. Archive the original if you need database
+metadata, physical layout, comments or the original XML formatting.
 
 The 0.7.1 bridge preserves the tested XML empty string and distinguishes SQLite
 true, false and absent attributes. Its fictional checks cover escaped Unicode,

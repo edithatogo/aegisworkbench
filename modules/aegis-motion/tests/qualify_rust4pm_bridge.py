@@ -307,6 +307,46 @@ def ocel_content(doc):
     return event_types,object_types,events,objects
 
 
+def check_roundtrip_cli(root, exe, expected_hash, xes):
+    source = typed_ocel()
+    raw = motion.encoded(source)
+    xes_files = {'xes':xes, 'xes.gz':gzip.compress(xes)}
+    ocel_files = {'ocel.json':raw}
+    for dst in ('xml','sqlite'):
+        ocel_files['ocel.'+dst] = pipe(exe,['roundtrip-ocel','json',dst],raw)
+    selected = root/'selected log'
+    count = 0
+    for family in (xes_files, ocel_files):
+        for src, body in family.items():
+            selected.write_bytes(body)
+            for dst in family:
+                run = f'convert-{count}'
+                command = [sys.executable,'-I','-B',str(ROOT/'motion.py'),'rust4pm-roundtrip',
+                           str(selected),'--input-sha256',motion.digest(body),'--from-format',src,
+                           '--to-format',dst,'--executable',str(exe),'--sha256',expected_hash,
+                           '--data-root',str(root),'--run-id',run]
+                result = subprocess.run(command,capture_output=True,timeout=45,check=False)
+                require(result.returncode==0 and selected.read_bytes()==body,'conversion_cli_failed')
+                receipt = json.loads(result.stdout)
+                directory = root/'motion'/run
+                name = 'events.'+dst
+                output = (directory/name).read_bytes()
+                record = (directory/'roundtrip.json').read_bytes()
+                require(receipt['sha256']=={name:motion.digest(output),'roundtrip.json':motion.digest(record)}
+                        and json.loads(record)=={'schema_version':'aegis-motion-roundtrip/1',
+                        'provider':'rust4pm','executable_sha256':expected_hash,
+                        'input_format':src,'output_format':dst,'input_sha256':motion.digest(body),
+                        'output_sha256':motion.digest(output),'output_file':name},'conversion_receipt')
+                if dst in xes_files:
+                    plain = output if dst=='xes' else gzip.decompress(output)
+                    require(xes_content(plain)==xes_content(xes),'conversion_xes_mismatch')
+                else:
+                    decoded = pipe(exe,['roundtrip-ocel',dst.removeprefix('ocel.'),'json'],output)
+                    require(ocel_content(json.loads(decoded))==ocel_content(source),'conversion_ocel_mismatch')
+                count += 1
+    return count
+
+
 def qualify(executable, expected_hash):
     exe = motion.trusted_executable(executable,expected_hash)
     with tempfile.TemporaryDirectory(prefix='motion-rust4pm-native-') as directory:
@@ -487,6 +527,7 @@ def qualify(executable, expected_hash):
                 'lexical_refusals':check_lexical_values(exe,xes),
                 'structure_refusals':check_xml_structure(exe,xes),
                 'sqlite_import':check_sqlite_import(exe),
+                'cli_conversions':check_roundtrip_cli(root,exe,expected_hash,xes),
                 'unknown_ocel_json_fields_refused':len(paths),'ocel_defaults_preserved':True,
                 'dangling_link_refused':True,'xml_empty_string_preserved':True,'null_refused':True,
                 'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True,
