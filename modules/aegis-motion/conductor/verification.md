@@ -663,3 +663,58 @@ establish general decimal fidelity. Ordinary fractional float results retain
 binary64 precision. Duplicate keys and initial imports through other formats
 remain separate. To roll back, revert both numeric commits and retain the original
 inputs and receipts.
+
+## Event log conversion on 20 December 2026
+
+At `65163b8`, the Motion CLI converted each of the four XES and nine OCEL
+format pairs on fictional data. Each Workbench invocation preserved the
+selected bytes and wrote the expected result and hash receipt. Changed
+input, mixed formats, a lossy value and a reused run ID left no new output
+and preserved existing files.
+
+The previous bridge could accept an import warning, discard a field or
+round the source value before it began comparing logs. The new checks
+compare XML fields with the provider's accepted profile and SQLite cells
+with the provider's own export. They use the existing locked versions of
+quick-xml, flate2 and rusqlite. Both reviewers found that Rust4PM freezes
+XES metadata at the first trace. Review also identified a colon separator
+that could hide timestamp precision loss and overstrict treatment of
+OCEL XML defaults. Both reviewers accepted the corrected behaviour.
+
+| Check with the selected native bridge | Rejections |
+| --- | ---: |
+| Malformed XES and XML imports and repeated OCEL JSON keys | 42 |
+| Whole-valued floats, timestamp precision and unrepresented XML fields | 69 |
+| Missing or misplaced fields, duplicate declarations and gzip limits | 41 |
+| Late XES log metadata | 16 |
+| Changed or missing SQLite data | 18 |
+
+Each of these 186 checks required exit 1 and empty stdout. The earlier
+33 field and 54 numeric checks still passed. Controls included four early
+XES headers, empty strings, all three OCEL XML defaults, indexed SQLite
+data and an extra column that became a declared attribute. The 114-case
+decimal comparison again accepted 46 exact examples and refused 68.
+All 66 Motion unit tests passed on Python 3.15.3.
+
+The locked builds ran on macOS ARM64. The native tests ran with networking
+denied. Rust 1.99.1 used a fresh crate cache with the workflow's preparation
+steps. Rust 1.100.1 used the existing verified archives. Their receipts
+agreed except for the executable SHA-256.
+
+| Rust | Executable SHA-256 |
+| --- | --- |
+| 1.99.1 | `f149cae157cf7335c5dc37b86934d808b66043c40ded6bdec9a1fe65312b9073` |
+| 1.100.1 | `e5a79b11ad0960513a18a62979993b1f0a57b9a4a28b16938ccedb57f3185fc1` |
+
+The old statistics checkout returned HTTP 404. The original public project
+served the identical commit `85179f2aa80ba0be2bc0855c6c21d771c58264c9`
+and tree `17c1ae9cf4e3c704a641256544789c960704458a`. Five upstream
+interoperability tests and Motion's separate Mailweft and statistics checks
+passed with Rust 1.99.1. Existing deployment limits still apply.
+
+These examples cover a selected profile. Keep the original data. Floating
+fractions still use binary64 and different SQLite layouts may be refused.
+This evidence does not establish standards certification, executable origin,
+managed-device acceptance or performance on personal data. To roll back,
+revert the reviewed changes and matching workflow pin together. Preserve
+existing receipts and source files.

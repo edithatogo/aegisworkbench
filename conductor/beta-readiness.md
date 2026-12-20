@@ -71,7 +71,15 @@ The new test exercises real CLI paths using fictional inputs and temporary user-
 
 ## Qualification and release gates
 
-### Current position on 19 December 2026
+### Functional checks on 20 December 2026
+
+The [reviewed implementation](./tracks/functional_followup_20261218/verification.md#functional-closeout-on-20-december-2026)
+adds the Motion numeric repairs, typed conversions and provider qualification.
+A changed main needs new hosted results and a fresh signed inventory.
+The following evidence applies only to the listed revisions. Publication
+remains on hold.
+
+### Received position on 19 December 2026
 
 The [received revision](./verification.md#motion-ocel-json-fields-received-on-19-december-2026) supersedes earlier integration and hosted readiness notes below. The private `v0.1.0-beta.1` inventory was rebuilt and signed at `f76f42a`. The OCEL numeric check remains outside this selection. Publication, tags, drafts and Pages remain on hold.
 

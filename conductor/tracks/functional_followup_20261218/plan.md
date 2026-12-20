@@ -14,7 +14,7 @@
 - [x] T3h Map reviewed starts to a [two-station Kairos FIFO tape](../../../modules/aegis-motion/conductor/verification.md#two-station-fifo-handoff-on-19-december-2026) and compare fictional serial and parallel traces. Preserve censoring and keep real calibration open. (AC3)
 - [x] T3i Reject OCEL JSON fields lost on initial import before converting to JSON, XML or SQLite. Check [controlled refusals and valid defaults](../../../modules/aegis-motion/conductor/verification.md#ocel-json-field-preservation-on-19-december-2026). (AC3)
 - [x] T3j Check OCEL whole-valued floats against the original JSON and reimport the returned decimal values. See [numeric cases](../../../modules/aegis-motion/conductor/verification.md#ocel-json-numeric-import-on-19-december-2026). (AC3)
-- [~] T3k Test the pinned upstream statistics provider and the optional bridge. Refuse provider warnings and reproduce first-import losses with fictional data. Preserve valid XES, gzip and OCEL examples. (AC3)
+- [x] T3k Restore the pinned statistics checkout and check all 13 CLI conversions. Refuse provider warnings, late XES metadata and unsupported XML and SQLite changes. Preserve valid defaults. See the [functional closeout](verification.md#functional-closeout-on-20-december-2026). (AC3)
 - [x] T4 Review and verify module suites, the cross-module journey and residual limits. (AC4)
 
 Undo each bounded change with a reviewed revert and repeat the affected checks. Reverting source does not undo any recorded effect.

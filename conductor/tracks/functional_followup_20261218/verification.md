@@ -200,3 +200,24 @@ score. With networking disabled, the CLI kept the same revision and
 quote when it withheld a fictional summary and included the summary at
 the exact threshold. To undo the trial, revert the implementation with the
 matching workflow pin and preserve the comparison record.
+
+## Functional closeout on 20 December 2026
+
+The [Motion checks](../../../modules/aegis-motion/conductor/verification.md#event-log-conversion-on-20-december-2026)
+cover the typed import and conversion work at `65163b8`. Two independent
+read-only reviewers approved the corrected implementation. The native
+workflow now selects the same statistics revision at its original upstream
+and includes three hosted bridge jobs. Hosted results must be checked at
+the received revision.
+
+Python 3.15.3 verified the four committed module trees. The root suite
+ran 232 tests on macOS ARM64 with 229 passes and three platform skips.
+The Windows launcher and two Linux browser checks require their native
+runners. The synthetic journey included Knowledge, Motion and exactly-once
+Forge execution. Reusing the Motion run ID left the previous result intact.
+
+This closes AC1 to AC4 in the fictional scope. The earlier abstention trial
+does not justify a default change. Live destination recovery, independent
+labels, real provider calibration, device testing and release acceptance
+remain separate. Revert the receiving change with its matching policy
+binding to undo this implementation. Retain historical records and receipts.

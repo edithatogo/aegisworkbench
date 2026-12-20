@@ -1,5 +1,12 @@
 # Modular workbench delivery
 
+## Functional implementation on 20 December 2026
+
+The [current track](./tracks/functional_followup_20261218/verification.md#functional-closeout-on-20-december-2026)
+covers the numeric changes and all 13 selected CLI conversions. Use the
+[beta ledger](./beta-readiness.md#qualification-and-release-gates) for
+receipt of changed revisions and the remaining device and release decisions.
+
 ## Reconciliation on 19 December 2026
 
 Use the [current track](./tracks/functional_followup_20261218/index.md) for implementation and the [beta ledger](./beta-readiness.md#qualification-and-release-gates) for release decisions. Earlier dated checklists describe their original revisions. The [receiving record](./verification.md#motion-ocel-json-fields-received-on-19-december-2026) supersedes older pending integration, CI, offline caller and guest entries for the exact received tree.
