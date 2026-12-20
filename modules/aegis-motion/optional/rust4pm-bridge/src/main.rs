@@ -7,11 +7,16 @@ use process_mining::{
     },
     core::process_models::petri_net::Marking,
     utils::dijkstra_search::SearchError,
-    AcceptingPetriNet, EventLog, Exportable, Importable, OCEL,
+    AcceptingPetriNet, Control, EventLog, Exportable, Importable, OCEL,
 };
 use serde::{Deserialize, Serialize};
+use serde_json::{value::RawValue, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{self, Read, Write};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+mod sqlite;
+mod xml;
 
 const LIMIT: u64 = 8 * 1024 * 1024;
 
@@ -36,26 +41,105 @@ struct ResponseCase {
     error: Option<String>,
 }
 
-// Rust4PM can ignore extension fields on import. Compare only field presence
-// against the provider's own representation, allowing defaults and normalized dates.
-fn retains_json_fields(input: &serde_json::Value, imported: &serde_json::Value) -> bool {
-    use serde_json::Value::{Array, Object};
-    match (input, imported) {
-        (Object(fields), Object(output)) => fields.iter().all(|(key, value)| {
-            output
-                .get(key)
-                .is_some_and(|other| retains_json_fields(value, other))
-        }),
-        (Array(rows), Array(output)) => {
-            rows.len() == output.len()
-                && rows
-                    .iter()
-                    .zip(output)
-                    .all(|(a, b)| retains_json_fields(a, b))
+// A warning can mean that the provider skipped a record or replaced a value.
+// Cancel the import without exposing the input in diagnostic messages.
+fn checked_import<T: Importable>(raw: &[u8], format: &str) -> Result<T, T::Error> {
+    let warned = AtomicBool::new(false);
+    let control = Control::new()
+        .on_warning(|_| warned.store(true, Ordering::Relaxed))
+        .cancel_flag(&warned);
+    T::import_from_bytes_with(raw, format, Default::default(), &control)
+}
+
+// A shortest round-tripping f64 token can name a different decimal integer.
+// Keep the float marker and the exact digits for the bridge's next import.
+struct OcelJson;
+
+impl serde_json::ser::Formatter for OcelJson {
+    fn write_f64<W: ?Sized + Write>(&mut self, writer: &mut W, value: f64) -> io::Result<()> {
+        if value.fract() == 0.0 {
+            write!(writer, "{value:.1}")
+        } else {
+            serde_json::ser::CompactFormatter.write_f64(writer, value)
         }
-        (Object(_) | Array(_), _) => false,
-        _ => true,
     }
+}
+
+// If the imported float is a whole number, compare its exact decimal digits
+// with the input. Parsing both sides as f64 would mask rounding and underflow.
+fn exact_whole_number(text: &str, value: f64) -> bool {
+    let (mantissa, exponent) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let unsigned = whole.trim_start_matches(['-', '+']);
+    let digits = format!("{unsigned}{fraction}");
+    let digits = digits.trim_start_matches('0');
+    if value == 0.0 {
+        return digits.is_empty();
+    }
+    let expected = format!("{:.0}", value.abs());
+    let power = expected.len() as i64 - digits.len() as i64 + fraction.len() as i64;
+    text.starts_with('-') == value.is_sign_negative()
+        && digits.trim_end_matches('0') == expected.trim_end_matches('0')
+        && exponent.parse::<i64>() == Ok(power)
+}
+
+// Keep the original tokens until compared with the provider's representation.
+// Missing optional collections may default and timestamp spelling may change.
+fn check_json_import(input: &RawValue, imported: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    let raw = input.get();
+    match imported {
+        Value::Object(output) => {
+            for (key, child) in serde_json::from_str::<BTreeMap<String, &RawValue>>(raw)? {
+                check_json_import(child, output.get(&key).ok_or("discarded OCEL field")?)?;
+            }
+        }
+        Value::Array(output) => {
+            let rows: Vec<&RawValue> = serde_json::from_str(raw)?;
+            if rows.len() != output.len() {
+                return Err("OCEL array length changed".into());
+            }
+            for (row, other) in rows.into_iter().zip(output) {
+                check_json_import(row, other)?;
+            }
+        }
+        Value::String(output) if raw.starts_with('"') => {
+            let original: String = serde_json::from_str(raw)?;
+            if original != *output {
+                xml::check_timestamp(&original)?;
+            }
+        }
+        Value::Null => return Err("null or nonfinite OCEL value".into()),
+        _ if raw.starts_with(['{', '[']) => return Err("discarded OCEL structure".into()),
+        Value::Number(number) if number.is_f64() => {
+            let value = number.as_f64().ok_or("invalid OCEL float")?;
+            if value.fract() == 0.0 {
+                let text: String;
+                let literal = if raw.starts_with('"') {
+                    text = serde_json::from_str(raw)?;
+                    text.as_str()
+                } else {
+                    raw
+                };
+                if !exact_whole_number(literal, value) {
+                    return Err("lossy OCEL numeric import".into());
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+fn import_ocel(raw: &[u8], format: &str) -> Result<OCEL, Box<dyn std::error::Error>> {
+    let log = checked_import::<OCEL>(raw, format)?;
+    validate_ocel(&log)?;
+    match format {
+        "json" => check_json_import(serde_json::from_slice(raw)?, &serde_json::to_value(&log)?)?,
+        "xml" => xml::check_xml(raw, Some(&log))?,
+        "sqlite" => sqlite::check(raw, &log.export_to_bytes("sqlite")?)?,
+        _ => {}
+    }
+    Ok(log)
 }
 
 fn validate_ocel(log: &OCEL) -> Result<(), Box<dyn std::error::Error>> {
@@ -309,9 +393,9 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
                 && ["xes", "xes.gz"].contains(&from.as_str())
                 && ["xes", "xes.gz"].contains(&to.as_str()) =>
         {
-            let log = EventLog::import_from_bytes(&raw, from)?;
+            let log = xml::import_xes(&raw, from)?;
             let output = log.export_to_bytes(to)?;
-            if log != EventLog::import_from_bytes(&output, to)? {
+            if log != xml::import_xes(&output, to)? {
                 return Err("XES roundtrip changed the imported log".into());
             }
             Ok(output)
@@ -321,19 +405,17 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
                 && ["json", "xml", "sqlite"].contains(&from.as_str())
                 && ["json", "xml", "sqlite"].contains(&to.as_str()) =>
         {
-            let log = OCEL::import_from_bytes(&raw, from)?;
-            validate_ocel(&log)?;
-            if from == "json"
-                && !retains_json_fields(
-                    &serde_json::from_slice(&raw)?,
-                    &serde_json::to_value(&log)?,
-                )
-            {
-                return Err("OCEL JSON import discarded fields".into());
-            }
-            let output = log.export_to_bytes(to)?;
-            let mut returned = OCEL::import_from_bytes(&output, to)?;
-            validate_ocel(&returned)?;
+            let log = import_ocel(&raw, from)?;
+            let output = if to == "json" {
+                let mut bytes = Vec::new();
+                log.serialize(&mut serde_json::Serializer::with_formatter(
+                    &mut bytes, OcelJson,
+                ))?;
+                bytes
+            } else {
+                log.export_to_bytes(to)?
+            };
+            let mut returned = import_ocel(&output, to)?;
             let mut original = log;
             normalize_ocel(&mut original);
             normalize_ocel(&mut returned);

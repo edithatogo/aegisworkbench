@@ -584,10 +584,10 @@ def provider_json(raw):
     return value
 
 
-def provider_run(arguments):
+def provider_run(arguments, raw=None):
     # ponytail: explicitly trusted local executable; post-completion stdout bound,
     # no OS sandbox, child-tree/resource confinement or race-resistant binary pin.
-    result = subprocess.run(arguments, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+    result = subprocess.run(arguments, input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             timeout=30, check=False)
     if result.returncode or len(result.stdout) > LIMIT:
         raise ValueError('provider_failed_or_exceeded_output_bound')
@@ -687,6 +687,64 @@ def mailweft(executable, expected_hash, raw, envelope):
     return {'provider':'mailweft','executable_sha256':expected_hash,'input_sha256':digest(source),
             'envelope_sha256':digest(metadata),'result':output,
             'qualification':'byte_and_receipt_link_consistency_only; no source_or_platform_attestation'}
+
+
+LOG_FORMATS = ("xes", "xes.gz", "ocel.json", "ocel.xml", "ocel.sqlite")
+
+
+def check_log_container(raw, fmt):
+    """Check the output container here. Rust4PM owns the semantic comparison."""
+    import gzip
+    import io
+    from xml.etree import ElementTree
+    import zlib
+
+    try:
+        if fmt == 'ocel.json':
+            ocel_counts(provider_json(raw))
+            return
+        if fmt == 'ocel.sqlite':
+            if raw.startswith(b'SQLite format 3\x00'):
+                with closing(sqlite3.connect(':memory:')) as db:
+                    db.deserialize(raw)
+                    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+                    if {'event', 'object', 'event_object', 'object_object'} <= tables:
+                        return
+        else:
+            if fmt == 'xes.gz':
+                with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+                    raw = stream.read(LIMIT+1)
+            if len(raw) <= LIMIT:
+                root = ElementTree.fromstring(raw)
+                sections = {child.tag.rsplit('}', 1)[-1] for child in root}
+                ocel = {'object-types', 'event-types', 'events', 'objects'}
+                xes = {'trace', 'global', 'extension', 'classifier', 'string', 'date', 'int',
+                       'float', 'boolean', 'id', 'container', 'list'}
+                matches = sections == ocel if fmt == 'ocel.xml' else sections <= xes
+                if root.tag.rsplit('}', 1)[-1] == 'log' and matches:
+                    return
+    except (ValueError, ElementTree.ParseError, LookupError, sqlite3.Error, EOFError, OSError, zlib.error):
+        pass
+    raise ValueError('unexpected Rust4PM output container')
+
+
+def rust4pm_roundtrip(source, source_hash, src, dst, executable, executable_hash):
+    if src not in LOG_FORMATS or dst not in LOG_FORMATS or not executable or not executable_hash or not source_hash:
+        raise ValueError('roundtrip requires both formats, --input-sha256, --executable and --sha256')
+    if src.startswith('ocel.') != dst.startswith('ocel.'):
+        raise ValueError('convert within either XES or OCEL')
+    raw = provider_bytes(source, LIMIT)
+    if digest(raw) != source_hash:
+        raise ValueError('input SHA256 mismatch')
+    binary = trusted_executable(executable, executable_hash)
+    operation = 'roundtrip-ocel' if src.startswith('ocel.') else 'roundtrip-xes'
+    output = provider_run([str(binary), operation, src.removeprefix('ocel.'), dst.removeprefix('ocel.')], raw)
+    check_log_container(output, dst)
+    name = 'events.' + dst
+    receipt = {'schema_version': 'aegis-motion-roundtrip/1', 'provider': 'rust4pm',
+               'executable_sha256': executable_hash, 'input_format': src, 'output_format': dst,
+               'input_sha256': source_hash, 'output_sha256': digest(output), 'output_file': name}
+    return {name: output, 'roundtrip.json': encoded(receipt)}
 
 
 def rust4pm_stats(executable, expected_hash, source):
@@ -847,11 +905,7 @@ def rust4pm_conformance(root, session, revision, reference_path, reference_hash,
     if selected:
         request = encoded({'model':reference['model'],'traces':selected})
         if len(request) > LIMIT: raise ValueError('alignment request exceeds bound')
-        result = subprocess.run([str(binary),'align'],input=request,stdout=subprocess.PIPE,
-                                stderr=subprocess.DEVNULL,timeout=30,check=False)
-        if result.returncode or len(result.stdout) > LIMIT:
-            raise ValueError('provider_failed_or_exceeded_output_bound')
-        response = provider_json(result.stdout)
+        response = provider_json(provider_run([str(binary),'align'], request))
         if set(response) != {'cases','max_states'} or response['max_states'] != 100000 or not isinstance(response['cases'],list):
             raise ValueError('invalid_alignment_response')
         received = {}
@@ -1123,7 +1177,7 @@ def kairos_handoff(root, session, revision, selection_path, selection_hash):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "observe-activitywatch", "propose-tasks", "review-tasks", "evaluate-task-labels", "mailweft", "rust4pm-stats", "rust4pm-conformance", "dapane-evaluate", "kairos-handoff"])
+    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "observe-activitywatch", "propose-tasks", "review-tasks", "evaluate-task-labels", "mailweft", "rust4pm-stats", "rust4pm-conformance", "rust4pm-roundtrip", "dapane-evaluate", "kairos-handoff"])
     parser.add_argument("input")
     parser.add_argument("--data-root", default=os.environ.get("AEGIS_DATA_ROOT", str(Path.home() / ".aegis-workbench")))
     parser.add_argument("--run-id", default=uuid.uuid4().hex)
@@ -1131,6 +1185,9 @@ def main(argv=None):
     parser.add_argument("--provider-version")
     parser.add_argument("--executable")
     parser.add_argument("--sha256")
+    parser.add_argument("--input-sha256", help="SHA256 of the selected event log for rust4pm-roundtrip")
+    parser.add_argument("--from-format", choices=LOG_FORMATS)
+    parser.add_argument("--to-format", choices=LOG_FORMATS)
     parser.add_argument("--envelope")
     parser.add_argument("--session")
     parser.add_argument("--expect-revision")
@@ -1147,6 +1204,8 @@ def main(argv=None):
     parser.add_argument("--baseline-map-sha256")
     args = parser.parse_args(argv)
     try:
+        if args.command != "rust4pm-roundtrip" and any(arg is not None for arg in (args.input_sha256, args.from_format, args.to_format)):
+            raise ValueError("log formats and input hash only apply to rust4pm-roundtrip")
         if (args.baseline_map is not None or args.baseline_map_sha256 is not None) and args.command!="evaluate-task-labels":
             raise ValueError("baseline maps only apply to task label evaluation")
         if (args.task_map is not None or args.task_map_sha256 is not None) and args.command not in ("propose-tasks","review-tasks","evaluate-task-labels"):
@@ -1206,6 +1265,9 @@ def main(argv=None):
                 raise ValueError("conformance requires revision, reviewed reference and both SHA256s")
             files = {"conformance.json": encoded(rust4pm_conformance(args.data_root,args.input,args.expect_revision,
                 args.reference,args.reference_sha256,args.executable,args.sha256))}
+        elif args.command == "rust4pm-roundtrip":
+            files = rust4pm_roundtrip(args.input, args.input_sha256, args.from_format, args.to_format,
+                                      args.executable, args.sha256)
         elif args.command == "rust4pm-stats":
             if not all((args.executable, args.sha256)):
                 raise ValueError("Rust4PM requires --executable --sha256")

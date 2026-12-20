@@ -2,6 +2,8 @@
 import argparse
 import copy
 from datetime import datetime
+from decimal import Decimal
+import gzip
 import json
 from pathlib import Path
 import sqlite3
@@ -54,7 +56,253 @@ def xes_content(raw):
         traces.append((attrs(trace),[attrs(n) for n in trace if name(n) == 'event']))
     extensions = sorted((n.attrib['name'],n.attrib['prefix'],n.attrib['uri']) for n in root if name(n) == 'extension')
     classifiers = sorted((n.attrib['name'],n.attrib['keys'],n.get('scope','event')) for n in root if name(n) == 'classifier')
-    return extensions, classifiers, traces
+    defaults = sorted((n.attrib['scope'],attrs(n)) for n in root if name(n)=='global')
+    return extensions, classifiers, attrs(root), defaults, traces
+
+
+def check_numeric_import(exe):
+    # Keep original number tokens, including precision that json.loads would round.
+    rejected = ('9007199254740993', '"-9007199254740993"', '9007199254740993.0',
+                '"90071992547409930e-1"', '9223372036854775807', '18446744073709551615',
+                '1e-400', '"-1e-400"', '0.99999999999999999')
+    accepted = [('5', 5), ('"5.0"', 5), ('1.25', 1.25), ('"-.125"', -0.125),
+                ('9007199254740991.0', 2**53-1), ('9007199254740992', 2**53), ('9007199254740994', 2**53+2),
+                ('"-90071992547409920e-1"', -(2**53)), ('0e-400', 0),
+                ('4611686018427387904', 2**62), ('9223372036854775808', 2**63),
+                ('\"-18446744073709551616\"', -(2**64))]
+    for kind in ('events','objects'):
+        log = typed_ocel()
+        if kind == 'objects':
+            log['objectTypes'][0]['attributes'][0]['type'] = 'float'
+        index = 2 if kind == 'events' else 0
+        log[kind][0]['attributes'][index]['value'] = 'raw_number'
+        template = motion.encoded(log)
+        def encoded(token):
+            return template.replace(b'"raw_number"', token.encode('ascii'))
+        for token in rejected:
+            for dest in ('json','xml','sqlite'):
+                pipe(exe,['roundtrip-ocel','json',dest],encoded(token),accepted=False)
+        for token, expected in accepted:
+            result = pipe(exe,['roundtrip-ocel','json','json'],encoded(token))
+            # Parsing as binary64 can conceal an export rounded to a different integer.
+            for output in (result, pipe(exe,['roundtrip-ocel','json','json'],result)):
+                value = json.loads(output,parse_float=Decimal)[kind][0]['attributes'][index]['value']
+                require(type(value) is Decimal and value == expected, 'numeric_attribute_changed')
+    return {'refusals':6*len(rejected),'accepted':2*len(accepted)}
+
+
+def check_import_refusals(exe, xes):
+    # A successful second import cannot recover data lost on the first.
+    invalid = [('int','missing'), ('boolean','damaged'), ('float','unknown'),
+               ('date','later'), ('id','invalid'), ('custom','unsupported')]
+    for tag, value in invalid:
+        root = ET.fromstring(xes)
+        ET.SubElement(root.find('.//event'),tag,{'key':'fixture:invalid','value':value})
+        raw = ET.tostring(root,encoding='utf-8',xml_declaration=True)
+        for src, data in (('xes',raw),('xes.gz',gzip.compress(raw))):
+            for dst in ('xes','xes.gz'):
+                pipe(exe,['roundtrip-xes',src,dst],data,accepted=False)
+
+    source = motion.encoded(typed_ocel())
+    xml = ET.fromstring(pipe(exe,['roundtrip-ocel','json','xml'],source))
+    xml.find('./objects/object/attributes/attribute').set('time','invalid')
+    # Use equivalent escaped keys as well as repeated literal ones.
+    duplicate = [(b'"eventTypes":',b'"eventTypes":[],'), (b'"objects":',b'"objects":[],'),
+                 (b'"id":',br'"\u0069d":"c1",'), (b'"value":',b'"value":123,'),
+                 (b'"objectId":',br'"object\u0049d":"other",')]
+    for dst in ('json','xml','sqlite'):
+        pipe(exe,['roundtrip-ocel','xml',dst],ET.tostring(xml),accepted=False)
+        for key, repeated in duplicate:
+            require(key in source, 'duplicate_case_missing_field')
+            pipe(exe,['roundtrip-ocel','json',dst],source.replace(key,repeated+key,1),accepted=False)
+    return {'xes':4*len(invalid),'ocel_xml':3,'ocel_duplicate_keys':3*len(duplicate)}
+
+
+def check_lexical_values(exe, xes):
+    # The provider may already have rounded the value when we see its typed log.
+    wrong_time = '2026-12-01T09:30:00.9876543219Z'
+    valid_time = '2026-12-01T09:30:00.987654321Z'
+    bad_floats = ['9007199254740993', '1e-400', 'INF', '-inf']
+    source = typed_ocel()
+    raw = motion.encoded(source)
+    def convert(src, dst, data):
+        return pipe(exe,['roundtrip-ocel',src,dst],data)
+    xml = ET.fromstring(convert('json','xml',raw))
+    rejected = []
+    for key in ('events','objects'):
+        row = source[key][0]
+        for target in ([row, row['attributes'][4]] if key == 'events' else [row['attributes'][0]]):
+            field = 'time' if 'time' in target else 'value'
+            original = target[field]
+            target[field] = wrong_time
+            rejected.append(('json',motion.encoded(source)))
+            target[field] = original
+    for xpath in ('./events/event','./objects/object/attributes/attribute'):
+        damaged = copy.deepcopy(xml)
+        damaged.find(xpath).set('time',wrong_time)
+        rejected.append(('xml',ET.tostring(damaged)))
+    for name, values in [('rate',bad_floats),('when',[wrong_time])]:
+        for value in values:
+            damaged = copy.deepcopy(xml)
+            damaged.find(f'./events/event/attributes/attribute[@name="{name}"]').text = value
+            rejected.append(('xml',ET.tostring(damaged)))
+    for path in ('.','./events/event','./objects/object/attributes'):
+        damaged = copy.deepcopy(xml)
+        ET.SubElement(damaged.find(path),'unsupported')
+        rejected.append(('xml',ET.tostring(damaged)))
+    damaged = copy.deepcopy(xml)
+    damaged.find('./events/event').set('review_note','lost')
+    rejected.append(('xml',ET.tostring(damaged)))
+    for fmt, data in rejected:
+        for dst in ('json','xml','sqlite'):
+            pipe(exe,['roundtrip-ocel',fmt,dst],data,accepted=False)
+    # Shortest-float XML output can itself be lossy even with an exact input.
+    pipe(exe,['roundtrip-ocel','json','xml'],raw.replace(b'1.25',b'9223372036854775808'),accepted=False)
+
+    source['events'][0]['time'] = valid_time
+    source['events'][0]['attributes'][0]['value'] = wrong_time  # Plain text
+    source['events'][0]['attributes'][2]['value'] = 9007199254740994.0
+    typed = convert('json','xml',motion.encoded(source))
+    again = json.loads(convert('xml','json',typed),parse_float=Decimal)
+    event = again['events'][0]
+    require(event['time']==valid_time and event['attributes'][0]['value']==wrong_time
+            and event['attributes'][2]['value']==9007199254740994, 'xml_precision_control')
+
+    cases = [('float',v) for v in bad_floats]+[('date',wrong_time),('date',wrong_time.replace('.',':'))]
+    for tag, value in cases:
+        root = ET.fromstring(xes)
+        ET.SubElement(root.find('.//event'),tag,{'key':'fixture:test','value':value})
+        data = ET.tostring(root)
+        for src, body in [('xes',data),('xes.gz',gzip.compress(data))]:
+            for dst in ('xes','xes.gz'):
+                pipe(exe,['roundtrip-xes',src,dst],body,accepted=False)
+    for edit in ('scope','extra'):
+        root = ET.fromstring(xes)
+        if edit=='scope':
+            root.find('classifier').set('scope','trace')
+        else:
+            root.find('extension').set('extra','unrepresented')
+        pipe(exe,['roundtrip-xes','xes','xes'],ET.tostring(root),accepted=False)
+    return {'ocel':len(rejected)*3+1,'xes':4*len(cases)+2,'xml_control':True}
+
+
+def check_xml_structure(exe, xes):
+    # A missing value is not the same as an explicitly empty string.
+    source = ET.fromstring(xes)
+    cases = []
+    for tag, field in [('string','key'),('string','value'),('date','value'),
+                       ('extension','uri'),('classifier','keys')]:
+        root = copy.deepcopy(source)
+        del root.find('.//'+tag).attrib[field]
+        cases.append(ET.tostring(root))
+    root = copy.deepcopy(source)
+    root.append(copy.deepcopy(root.find('.//event')))
+    cases.append(ET.tostring(root))
+    for data in cases:
+        for fmt, body in [('xes',data),('xes.gz',gzip.compress(data))]:
+            pipe(exe,['roundtrip-xes',fmt,'xes'],body,accepted=False)
+    first = source.find('.//event')
+    ET.SubElement(first,'string',{'key':'empty','value':''})
+    encoded=pipe(exe,['roundtrip-xes','xes','xes.gz'],ET.tostring(source))
+    require(xes_content(gzip.decompress(encoded))==xes_content(ET.tostring(source)),'empty_xes_value')
+
+    xml = ET.fromstring(pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(typed_ocel())))
+    invalid = []
+    for path, key, value in [
+            ('.//relationship','object-id',None),
+            ('./events/event/attributes/attribute','time','2026-12-01T09:30:00Z'),
+            ('./object-types/object-type/attributes/attribute','time','2026-12-01T09:00:00Z'),
+            ('./objects/object/attributes/attribute','type','string')]:
+        root = copy.deepcopy(xml)
+        if value is None:
+            del root.find(path).attrib[key]
+        else:
+            root.find(path).set(key,value)
+        invalid.append(ET.tostring(root))
+    for tag in ('relationship','attribute','event-type'):
+        root = copy.deepcopy(xml)
+        root.append(copy.deepcopy(root.find('.//'+tag)))
+        invalid.append(ET.tostring(root))
+    for tag in ('event-type','object-type'):
+        root = copy.deepcopy(xml)
+        root.find(tag+'s').append(copy.deepcopy(root.find('.//'+tag)))
+        invalid.append(ET.tostring(root))
+    # Enforce the same limit for expanded gzip logs, including concatenated members.
+    expanded = gzip.compress(b'<log>') + gzip.compress(b' ' * motion.LIMIT + b'</log>')
+    pipe(exe,['roundtrip-xes','xes.gz','xes'],expanded,accepted=False)
+    pipe(exe,['roundtrip-xes','xes.gz','xes'],encoded[:-2],accepted=False)
+    for data in invalid:
+        for dst in ('json','xml','sqlite'):
+            pipe(exe,['roundtrip-ocel','xml',dst],data,accepted=False)
+    return {'xes':len(cases)*2+2,'ocel':len(invalid)*3,'empty_string':True}
+
+
+def check_xml_headers_and_defaults(exe):
+    # Rust4PM emits the metadata when it reads the first trace.
+    header = [b'<string key="study" value="pilot"/>',
+              b'<extension name="Study" prefix="study" uri="https://example.org/study"/>',
+              b'<classifier name="Phase" keys="study:phase"/>',
+              b'<global scope="trace"><string key="study:phase" value="trial"/></global>']
+    for field in header:
+        early = b'<log>'+field+b'<trace/></log>'
+        actual = pipe(exe,['roundtrip-xes','xes','xes'],early)
+        require(xes_content(actual)==xes_content(early),'early_xes_header')
+        late = b'<log><trace/>'+field+b'<trace/></log>'
+        for fmt, body in [('xes',late),('xes.gz',gzip.compress(late))]:
+            for dst in ('xes','xes.gz'):
+                pipe(exe,['roundtrip-xes',fmt,dst],body,accepted=False)
+
+    source = typed_ocel()
+    xml = ET.fromstring(pipe(exe,['roundtrip-ocel','json','xml'],motion.encoded(source)))
+    del xml.find('./objects/object/objects/relationship').attrib['qualifier']
+    del xml.find('./object-types/object-type/attributes/attribute').attrib['type']
+    del xml.find('./objects/object/attributes/attribute').attrib['time']
+    source['objects'][0]['relationships'][0]['qualifier'] = ''
+    source['objects'][0]['attributes'][0]['time'] = '1970-01-01T00:00:00Z'
+    for dst in ('json','xml','sqlite'):
+        result = pipe(exe,['roundtrip-ocel','xml',dst],ET.tostring(xml))
+        returned = pipe(exe,['roundtrip-ocel',dst,'json'],result)
+        require(ocel_content(json.loads(returned))==ocel_content(source),'ocel_xml_defaults')
+    return {'late_refused':4*len(header),'early_preserved':len(header),'defaults':3}
+
+
+def check_sqlite_import(exe):
+    source=typed_ocel()
+    data=pipe(exe,['roundtrip-ocel','json','sqlite'],motion.encoded(source))
+    # Freeze complete SQLite files. Serializing an uncommitted transaction can
+    # accidentally test the original bytes.
+    def changed(sql):
+        with sqlite3.connect(':memory:') as db:
+            db.deserialize(data)
+            db.execute(sql)
+            db.commit()
+            result=db.serialize()
+        db.close()
+        require(result!=data,'sqlite_fixture_unchanged')
+        return result
+
+    mutations = [
+        "CREATE TABLE notes AS SELECT 'unrepresented' AS note",
+        "ALTER TABLE event ADD COLUMN extra TEXT DEFAULT 'unrepresented'",
+        "UPDATE event_step SET ocel_time='2026-12-01T09:30:00.9876543219Z' WHERE ocel_id='e1'",
+        "UPDATE event_step SET ok=3 WHERE ok=1",
+        "UPDATE event_step SET count=3.14 WHERE count=7",
+        "DELETE FROM event_step WHERE ocel_id='e1'",
+    ]
+    for sql in mutations:
+        raw=changed(sql)
+        for dst in ('json','xml','sqlite'):
+            pipe(exe,['roundtrip-ocel','sqlite',dst],raw,accepted=False)
+    # Physical row order and indexing do not define OCEL event order.
+    raw=changed("CREATE INDEX review_order ON event_step(ocel_time DESC)")
+    back=pipe(exe,['roundtrip-ocel','sqlite','json'],raw)
+    require(ocel_content(json.loads(back))==ocel_content(source),'sqlite_indexed_control')
+    raw=changed("ALTER TABLE event_step ADD COLUMN extra TEXT DEFAULT 'new'")
+    log=json.loads(pipe(exe,['roundtrip-ocel','sqlite','json'],raw))
+    require({'name':'extra','type':'string'} in log['eventTypes'][0]['attributes']
+            and all({'name':'extra','value':'new'} in e['attributes'] for e in log['events']),
+            'sqlite_typed_column')
+    return {'refused':3*len(mutations),'indexed':True,'typed_column':True}
 
 
 def typed_ocel():
@@ -87,6 +335,46 @@ def ocel_content(doc):
                      sorted((a['name'],value(a['value'],event_types[e['type']][a['name']])) for a in e['attributes']),links(e)) for e in doc['events'])
     objects = sorted((o['id'],o['type'],sorted((a['name'],instant(a['time']),value(a['value'],object_types[o['type']][a['name']])) for a in o['attributes']),links(o)) for o in doc['objects'])
     return event_types,object_types,events,objects
+
+
+def check_roundtrip_cli(root, exe, expected_hash, xes):
+    source = typed_ocel()
+    raw = motion.encoded(source)
+    xes_files = {'xes':xes, 'xes.gz':gzip.compress(xes)}
+    ocel_files = {'ocel.json':raw}
+    for dst in ('xml','sqlite'):
+        ocel_files['ocel.'+dst] = pipe(exe,['roundtrip-ocel','json',dst],raw)
+    selected = root/'selected log'
+    count = 0
+    for family in (xes_files, ocel_files):
+        for src, body in family.items():
+            selected.write_bytes(body)
+            for dst in family:
+                run = f'convert-{count}'
+                command = [sys.executable,'-I','-B',str(ROOT/'motion.py'),'rust4pm-roundtrip',
+                           str(selected),'--input-sha256',motion.digest(body),'--from-format',src,
+                           '--to-format',dst,'--executable',str(exe),'--sha256',expected_hash,
+                           '--data-root',str(root),'--run-id',run]
+                result = subprocess.run(command,capture_output=True,timeout=45,check=False)
+                require(result.returncode==0 and selected.read_bytes()==body,'conversion_cli_failed')
+                receipt = json.loads(result.stdout)
+                directory = root/'motion'/run
+                name = 'events.'+dst
+                output = (directory/name).read_bytes()
+                record = (directory/'roundtrip.json').read_bytes()
+                require(receipt['sha256']=={name:motion.digest(output),'roundtrip.json':motion.digest(record)}
+                        and json.loads(record)=={'schema_version':'aegis-motion-roundtrip/1',
+                        'provider':'rust4pm','executable_sha256':expected_hash,
+                        'input_format':src,'output_format':dst,'input_sha256':motion.digest(body),
+                        'output_sha256':motion.digest(output),'output_file':name},'conversion_receipt')
+                if dst in xes_files:
+                    plain = output if dst=='xes' else gzip.decompress(output)
+                    require(xes_content(plain)==xes_content(xes),'conversion_xes_mismatch')
+                else:
+                    decoded = pipe(exe,['roundtrip-ocel',dst.removeprefix('ocel.'),'json'],output)
+                    require(ocel_content(json.loads(decoded))==ocel_content(source),'conversion_ocel_mismatch')
+                count += 1
+    return count
 
 
 def qualify(executable, expected_hash):
@@ -264,6 +552,13 @@ def qualify(executable, expected_hash):
                 'ocel_sqlite':'selected string, integer, float, boolean and time attributes and qualified links',
                 'motion_object_history':True, 'motion_object_relationships':True,
                 'motion_typed_event_attributes':['boolean','integer','float','string','time'],
+                'numeric_import':check_numeric_import(exe),
+                'import_refusals':check_import_refusals(exe,xes),
+                'lexical_refusals':check_lexical_values(exe,xes),
+                'structure_refusals':check_xml_structure(exe,xes),
+                'sqlite_import':check_sqlite_import(exe),
+                'cli_conversions':check_roundtrip_cli(root,exe,expected_hash,xes),
+                'xml_headers':check_xml_headers_and_defaults(exe),
                 'unknown_ocel_json_fields_refused':len(paths),'ocel_defaults_preserved':True,
                 'dangling_link_refused':True,'xml_empty_string_preserved':True,'null_refused':True,
                 'sqlite_boolean_and_absence_preserved':True,'alternate_final_marking':True,

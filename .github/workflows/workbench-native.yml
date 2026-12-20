@@ -35,7 +35,7 @@ jobs:
       - name: Checkout pinned Rust4PM
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: edithatogo/rust4pm
+          repository: aarkue/rust4pm
           ref: 85179f2aa80ba0be2bc0855c6c21d771c58264c9
           path: .ci-providers/rust4pm
           persist-credentials: false
@@ -73,5 +73,56 @@ jobs:
         with:
           name: native-receiving
           path: ${{ runner.temp }}/native-receiving.json
+          if-no-files-found: error
+          retention-days: 14
+
+  motion-bridge:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      RUST_VERSION: '1.99.1'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.3'
+      - name: Prepare the four verified crate copies and build the locked bridge
+        shell: bash
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo
+          CARGO_REGISTRIES_CRATES_IO_PROTOCOL: sparse
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          cd "$RUNNER_TEMP"
+          for crate in process_mining@0.7.1 rusqlite@0.41.1 schemars@1.2.3 serde_with@3.25.0; do
+            cargo +"$RUST_VERSION" info --registry crates-io "$crate"
+          done
+          python -I -B "$GITHUB_WORKSPACE/modules/aegis-motion/optional/rust4pm-bridge/prepare.py" \
+            --crate-cache cargo/registry/cache/index.crates.io-1949cf8c6b5b557f --output bridge
+          cd bridge
+          cargo +"$RUST_VERSION" fetch --locked
+          cargo +"$RUST_VERSION" build --locked --offline
+      - name: Check fictional alignments, input refusals and event conversions
+        shell: bash
+        run: |
+          set -euo pipefail
+          binary="$RUNNER_TEMP/bridge/target/debug/aegis-motion-rust4pm-bridge"
+          if [[ "$RUNNER_OS" == Windows ]]; then binary="$binary.exe"; fi
+          hash="$(python -I -B -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$binary")"
+          python -I -B modules/aegis-motion/tests/qualify_rust4pm_bridge.py \
+            --executable "$binary" --sha256 "$hash" | tee "$RUNNER_TEMP/motion-bridge.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: motion-bridge-${{ matrix.os }}
+          path: ${{ runner.temp }}/motion-bridge.json
           if-no-files-found: error
           retention-days: 14

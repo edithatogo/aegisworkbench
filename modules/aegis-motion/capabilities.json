@@ -109,7 +109,7 @@
     {
       "id": "rust4pm-exchange-roundtrips",
       "status": "native_macos_fictional_known_answer_only",
-      "scope": "fictional multi-case XES/XES.GZ including classifiers and extensions, selected OCEL JSON/XML/SQLite paths with qualified links; XML empty string and SQLite booleans preserved, null strings, dangling links and discarded OCEL JSON fields refused; five scalar Motion event and object types and repeated object observations plus directed object relationships checked on macOS; broader formats unqualified"
+      "scope": "rust4pm-roundtrip binds input and executable SHA-256 and returns a receipt. Four XES and gzip paths and nine OCEL JSON, XML and SQLite paths tested on fictional data. Checks cover scalar values, extensions, classifiers, directed links, object histories, provider warnings, XML structure and precision, JSON field and whole-float loss, SQLite table and cell retention. Binary64 fractions, other encodings and target devices remain outside these guarantees."
     },
     {
       "id": "dapane-explicit-usage-costing",
@@ -142,7 +142,7 @@
     },
     {
       "name": "Rust4PM",
-      "source": "https://github.com/edithatogo/rust4pm",
+      "source": "https://github.com/aarkue/rust4pm",
       "source_commit": "85179f2aa80ba0be2bc0855c6c21d771c58264c9",
       "version": "0.6.0",
       "license": "MIT OR Apache-2.0",

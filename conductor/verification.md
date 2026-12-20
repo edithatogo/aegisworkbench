@@ -1,5 +1,68 @@
 # Local verification record
 
+## Restoring the required security workflow on 20 December 2026
+
+The functional review closed at `65163b8`. Workbench main at `5063a79`
+had a disabled Security gates workflow and only a checkout in its Gitleaks
+job. After re-enabling the workflow, the live main rules still listed the
+same 14 required checks and default CodeQL remained configured.
+
+The proposed workflow uses the existing checksum-verified Gitleaks 8.30.1
+installer from the pinned repository standards revision. It scans history
+reachable from the tested commit, including merges, with redacted output
+and the repository configuration. The local run found no leaks. A regression
+test checks that both the history scan and the two CodeQL threshold checks
+still run. GitHub default setup owns CodeQL alerts. Its
+[duplicate upload restriction](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/troubleshoot-sarif-uploads/default-setup-enabled)
+allows the local SARIF checks to stay independent of alert publication.
+The malformed and failed scan tests still require refusal. The rules and
+the medium severity threshold are unchanged. Require hosted results for
+the exact candidate before integration.
+
+## Motion OCEL JSON fields received on 19 December 2026
+
+Dates in this entry use UTC. [Policy #613](https://github.com/edithatogo/repository-standards/pull/613) merged at
+`fbaba1cfa805bdb6c22875b2809c163aa4e3b70d`. The shared base advanced during review. The two-file change
+matched the reviewed patch byte for byte after receiving #606. On the
+updated base, the local and hosted gates passed all 292
+modules on Python 3.15.1. Each ran 3,664 tests with
+62 local skips and 81 hosted skips. The
+[image check](https://github.com/edithatogo/repository-standards/actions/runs/50494915588) confirmed eight controls and six
+backports with zero ignored matches. All ten policy push workflows passed.
+
+[Workbench #169](https://github.com/edithatogo/aegisworkbench/pull/169) preserved the five commits at
+`f76f42a259c24b4595efe720f37e515a18753be5`. Two reviewers checked the change. All 14 required checks passed.
+The merged tree matched the PR. The strict scan matched all 22 reviewed
+outputs across 136 targets. All 62 Motion tests passed on Python 3.15.3.
+The parent suite ran 232 tests with three skips.
+
+The [macOS ARM64 bridge check](../modules/aegis-motion/conductor/verification.md#ocel-json-field-preservation-on-19-december-2026)
+reproduced 33 controlled refusals with exit 1 and empty output across
+11 unexpected field locations and three export formats. Sparse valid
+inputs still passed. The bridge source, manifests, preparation script and
+native test matched the received tree in the Workbench source archive
+and all five portable cores after accounting for Windows line endings.
+The optional executable requires separate selection and verification.
+
+All 14 push and eight qualification workflows passed. GitHub cancelled
+the read-only conflict check before any job ran. It passed on a single
+rerun at the same revision. Each hosted platform
+passed 14 native checks, nine browser workflows and 11 fictional dictation
+browser checks. The private signature covers two source archives and five
+portable cores. Offline tests ran on macOS ARM64, Linux ARM64 and Linux
+x86-64 under Rosetta. Windows test media matched the selected ZIP.
+The NAS account still lacked KVM access on recheck. The offline Windows
+guest test remains open. The [beta ledger](beta-readiness.md#qualification-and-release-gates)
+retains the remaining acceptance decisions. Publication stays on hold.
+
+The separate [numeric check](../modules/aegis-motion/conductor/verification.md#ocel-json-numeric-import-on-19-december-2026)
+remains local and outside the signed selection. Both reviewers caught
+loss of exact digits on JSON export. The corrected bridge passed 24
+controls across two imports and refused 54 lossy conversions. Ordinary
+fractional floats retain binary64 precision. Roll back the two numeric
+commits together. Revert the field integration with its policy binding
+and repeat qualification if the received change needs rollback.
+
 ## Motion Kairos FIFO handoff received on 19 December 2026
 
 [Policy #612](https://github.com/edithatogo/repository-standards/pull/612) merged at
