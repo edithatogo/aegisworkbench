@@ -13,6 +13,22 @@ w = importlib.util.module_from_spec(spec); spec.loader.exec_module(w)
 
 
 class MonorepoTests(unittest.TestCase):
+    def test_required_security_jobs_execute_scans(self):
+        workflow = (ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8')
+        secrets, rest = workflow.split('\n  gitleaks:\n', 1)[1].split('\n  codeql:\n', 1)
+        self.assertIn('fetch-depth: 0', secrets)
+        self.assertIn('scripts/install_gitleaks.py --destination', secrets)
+        self.assertIn('gitleaks" git --log-opts=\'--full-history -m HEAD\'', secrets)
+        self.assertIn('--redact=100', secrets)
+        self.assertIn('--config=.gitleaks.toml', secrets)
+        codeql = rest.split('\n  opengrep:\n', 1)[0]
+        self.assertIn('language: [python, javascript-typescript]', codeql)
+        self.assertIn('github/codeql-action/analyze@', codeql)
+        self.assertIn('upload: never', codeql)
+        self.assertIn('scripts/sarif_gate.py sarif-results/*.sarif', codeql)
+        self.assertNotIn('github/codeql-action/upload-sarif@', codeql)
+        self.assertNotIn('continue-on-error', secrets + codeql)
+
     def test_tree_identity_and_dirty_checkout_refusal(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp).resolve()

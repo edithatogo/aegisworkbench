@@ -1,5 +1,24 @@
 # Local verification record
 
+## Restoring the required security workflow on 20 December 2026
+
+The functional review closed at `65163b8`. Workbench main at `5063a79`
+had a disabled Security gates workflow and only a checkout in its Gitleaks
+job. After re-enabling the workflow, the live main rules still listed the
+same 14 required checks and default CodeQL remained configured.
+
+The proposed workflow uses the existing checksum-verified Gitleaks 8.30.1
+installer from the pinned repository standards revision. It scans history
+reachable from the tested commit, including merges, with redacted output
+and the repository configuration. The local run found no leaks. A regression
+test checks that both the history scan and the two CodeQL threshold checks
+still run. GitHub default setup owns CodeQL alerts. Its
+[duplicate upload restriction](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/troubleshoot-sarif-uploads/default-setup-enabled)
+allows the local SARIF checks to stay independent of alert publication.
+The malformed and failed scan tests still require refusal. The rules and
+the medium severity threshold are unchanged. Require hosted results for
+the exact candidate before integration.
+
 ## Motion OCEL JSON fields received on 19 December 2026
 
 Dates in this entry use UTC. [Policy #613](https://github.com/edithatogo/repository-standards/pull/613) merged at
