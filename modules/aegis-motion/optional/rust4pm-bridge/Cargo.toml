@@ -6,6 +6,8 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
+flate2 = "=1.1.11"
+quick-xml = "=0.42.0"
 process_mining = { version = "=0.7.1", features = ["ocel-sqlite"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }

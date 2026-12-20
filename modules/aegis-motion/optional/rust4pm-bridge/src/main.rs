@@ -15,6 +15,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{self, Read, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod xml;
+
 const LIMIT: u64 = 8 * 1024 * 1024;
 
 #[derive(Deserialize)]
@@ -99,6 +101,12 @@ fn check_json_import(input: &RawValue, imported: &Value) -> Result<(), Box<dyn s
                 check_json_import(row, other)?;
             }
         }
+        Value::String(output) if raw.starts_with('"') => {
+            let original: String = serde_json::from_str(raw)?;
+            if original != *output {
+                xml::check_timestamp(&original)?;
+            }
+        }
         Value::Null => return Err("null or nonfinite OCEL value".into()),
         _ if raw.starts_with(['{', '[']) => return Err("discarded OCEL structure".into()),
         Value::Number(number) if number.is_f64() => {
@@ -119,6 +127,17 @@ fn check_json_import(input: &RawValue, imported: &Value) -> Result<(), Box<dyn s
         _ => {}
     }
     Ok(())
+}
+
+fn import_ocel(raw: &[u8], format: &str) -> Result<OCEL, Box<dyn std::error::Error>> {
+    let log = checked_import::<OCEL>(raw, format)?;
+    validate_ocel(&log)?;
+    match format {
+        "json" => check_json_import(serde_json::from_slice(raw)?, &serde_json::to_value(&log)?)?,
+        "xml" => xml::check_xml(raw, Some(&log))?,
+        _ => {}
+    }
+    Ok(log)
 }
 
 fn validate_ocel(log: &OCEL) -> Result<(), Box<dyn std::error::Error>> {
@@ -372,9 +391,9 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
                 && ["xes", "xes.gz"].contains(&from.as_str())
                 && ["xes", "xes.gz"].contains(&to.as_str()) =>
         {
-            let log = checked_import::<EventLog>(&raw, from)?;
+            let log = xml::import_xes(&raw, from)?;
             let output = log.export_to_bytes(to)?;
-            if log != checked_import::<EventLog>(&output, to)? {
+            if log != xml::import_xes(&output, to)? {
                 return Err("XES roundtrip changed the imported log".into());
             }
             Ok(output)
@@ -384,11 +403,7 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
                 && ["json", "xml", "sqlite"].contains(&from.as_str())
                 && ["json", "xml", "sqlite"].contains(&to.as_str()) =>
         {
-            let log = checked_import::<OCEL>(&raw, from)?;
-            validate_ocel(&log)?;
-            if from == "json" {
-                check_json_import(serde_json::from_slice(&raw)?, &serde_json::to_value(&log)?)?;
-            }
+            let log = import_ocel(&raw, from)?;
             let output = if to == "json" {
                 let mut bytes = Vec::new();
                 log.serialize(&mut serde_json::Serializer::with_formatter(
@@ -398,8 +413,7 @@ fn run() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
             } else {
                 log.export_to_bytes(to)?
             };
-            let mut returned = checked_import::<OCEL>(&output, to)?;
-            validate_ocel(&returned)?;
+            let mut returned = import_ocel(&output, to)?;
             let mut original = log;
             normalize_ocel(&mut original);
             normalize_ocel(&mut returned);
