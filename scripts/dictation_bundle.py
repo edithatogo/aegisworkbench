@@ -71,7 +71,9 @@ def speech_manifest(path, expected, target):
             or not isinstance(model.get('revision'), str) or not re.fullmatch(r'[0-9a-f]{40}', model['revision'])):
         raise ValueError('dictation_asset_provenance_missing')
     assets, files = manifest.get('assets'), manifest.get('files')
-    if (not isinstance(assets, dict) or set(assets) != {'transcribe', 'transcription_model'}
+    allowed_roles = ({'transcribe', 'transcription_model'},
+                     {'transcribe', 'transcription_model', 'diarization_model'})
+    if (not isinstance(assets, dict) or set(assets) not in allowed_roles
             or not isinstance(files, dict) or not files):
         raise ValueError('dictation_requires_only_asr_assets')
     executable = 'transcribe/bin/transcribe-cli' + ('.exe' if target == 'windows-amd64' else '')
@@ -80,6 +82,12 @@ def speech_manifest(path, expected, target):
             or not isinstance(model_path, str) or not model_path.startswith('transcribe/models/')
             or not model_path.endswith('.gguf')):
         raise ValueError('dictation_asset_path_mismatch')
+    diar_path = None
+    if 'diarization_model' in assets:
+        diar_path = assets['diarization_model'].get('path', '') if isinstance(assets['diarization_model'], dict) else ''
+        if (not isinstance(diar_path, str) or not diar_path.startswith('transcribe/models/')
+                or not diar_path.endswith('.gguf')):
+            raise ValueError('dictation_asset_path_mismatch')
     provenance = manifest.get('provenance', {})
     if not isinstance(provenance, dict):
         raise ValueError('dictation_asset_provenance_missing')
@@ -89,7 +97,7 @@ def speech_manifest(path, expected, target):
         raise ValueError('dictation_native_source_patch_mismatch')
     if not native.issubset(files):
         raise ValueError('dictation_native_inventory_missing')
-    allowed = {*native, model_path}
+    allowed = {*native, model_path} | ({diar_path} if diar_path else set())
     for name, asset in assets.items():
         record = files.get(asset.get('path'))
         if not isinstance(record, dict) or record.get('sha256') != asset.get('sha256'):

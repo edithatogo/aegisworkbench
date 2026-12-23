@@ -136,8 +136,10 @@ class AssetBundle:
 
 
 def run_tool(executable, arguments, *, text=None, timeout=300, cwd=None,
-             max_output=None):
+             max_output=None, backends="cpu"):
     """Explicit local process; bounded mode discards stderr and never echoes it."""
+    if backends not in ("cpu", "metal"):
+        raise ValueError("unsupported_backend_mask")
     executable = _file(executable)
     command = [str(executable), *map(str, arguments)]
     if max_output is None:
@@ -152,7 +154,7 @@ def run_tool(executable, arguments, *, text=None, timeout=300, cwd=None,
            if key in os.environ}
     # CPU variants remain local to the verified provider directory. The fixed
     # mask also excludes ggml's external-module and GPU registration paths.
-    env["TRANSCRIBE_BACKENDS"] = "cpu"
+    env["TRANSCRIBE_BACKENDS"] = backends
     if cwd is not None:
         env.update({key: str(cwd) for key in ("TMP", "TEMP", "TMPDIR")})
     with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,

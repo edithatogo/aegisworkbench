@@ -83,7 +83,13 @@ python3.15 -I -B dictate.py \
 ```
 
 CLI output is explicitly unreviewed. `--format txt` saves plain transcription;
-the default JSON retains its source details. Existing output files are refused.
+the default JSON retains its source details. `--format md` and `--format srt`
+export speaker-attributed Markdown and subtitles when a diarization model is
+bundled. Optional `--speakers "SPEAKER_00=Patient,SPEAKER_01=Clinician"`,
+`--glossary <file>` (`wrong => right` lines), and `--from-json <existing.json>`
+let operators rename speakers, apply explicit glossary fixes, or re-export
+without re-running ASR/diarization. Raw text is always preserved separately.
+Existing output files are refused.
 The optional global `--threads` and `--timeout` are bounded to 1–16 and 1–3600
 seconds respectively. The default inference timeout is 300 seconds. Long audio
 or larger models can need a longer explicit timeout.

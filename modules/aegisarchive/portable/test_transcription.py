@@ -11,7 +11,11 @@ from unittest.mock import patch
 import wave
 
 from portable.local_assets import digest, run_tool, verify_inventory
-from portable.transcription import Transcriber, TranscriptionError, format_dictation, parse_result
+from portable.transcription import (
+    Transcriber, TranscriptionError, apply_glossary, format_dictation,
+    merge_turns, parse_result, parse_speaker_map, smooth_boundary_flips,
+    turns_to_markdown, turns_to_srt,
+)
 
 
 class TranscriptionTests(unittest.TestCase):
@@ -194,6 +198,71 @@ class TranscriptionTests(unittest.TestCase):
                 self.assertEqual(result["raw_text"], raw)
                 self.assertEqual(result["provider_raw_text"], raw)
                 self.assertEqual(result["segments"][0]["text"], raw)
+
+    def test_diarization_smoothing_glossary_and_exports(self):
+        flipped = smooth_boundary_flips([
+            {"start": 0.0, "end": 1.0, "speaker": "A", "text": "And then"},
+            {"start": 1.0, "end": 1.2, "speaker": "B", "text": "the"},
+            {"start": 1.2, "end": 2.0, "speaker": "A", "text": "pain moved."},
+        ])
+        self.assertEqual(len(flipped), 1)
+        self.assertEqual(flipped[0]["text"], "And then the pain moved.")
+        kept = smooth_boundary_flips([
+            {"start": 0.0, "end": 1.0, "speaker": "A", "text": "Does it hurt?"},
+            {"start": 1.0, "end": 1.2, "speaker": "B", "text": "Yeah."},
+            {"start": 1.2, "end": 2.0, "speaker": "A", "text": "Okay."},
+        ])
+        self.assertEqual(len(kept), 3)
+        self.assertEqual(parse_speaker_map("SPEAKER_00=Patient,SPEAKER_01=Dylan"),
+                         {"SPEAKER_00": "Patient", "SPEAKER_01": "Dylan"})
+        glossary = self.root / "glossary.txt"
+        glossary.write_text("# comment\neustacean => Eustachian\n", encoding="utf-8")
+        self.assertEqual(apply_glossary("eustacean tube", glossary), "Eustachian tube")
+        self.assertIn("**A**: Does it hurt?", turns_to_markdown(kept))
+        self.assertIn("00:00:00,000 --> 00:00:01,000\nA: Does it hurt?", turns_to_srt(kept))
+
+    def test_bundled_diarizer_runs_and_populates_turns(self):
+        (self.bundle / "diar.gguf").write_bytes(b"GGUFsynthetic diarizer")
+        self.config["assets"]["diarization_model"] = {
+            "path": "diar.gguf", "sha256": digest(self.bundle / "diar.gguf"),
+        }
+        self.config["files"]["diar.gguf"] = {
+            "sha256": digest(self.bundle / "diar.gguf"),
+            "bytes": (self.bundle / "diar.gguf").stat().st_size,
+        }
+        self.save_manifest()
+
+        def provider(executable, arguments, **options):
+            model_arg = Path(arguments[arguments.index("-m") + 1])
+            if model_arg.name == "diar.gguf":
+                return (
+                    "speaker segments: 2\n"
+                    "  [   0.00 ->    0.50] S1\n"
+                    "  [   0.50 ->    1.00] S2\n"
+                )
+            paths = [p.strip() for p in Path(arguments[arguments.index("--batch") + 1]).read_text().splitlines() if p.strip()]
+            header = json.dumps({"type": "batch_header", "load_ms": 1}) + "\n"
+            if len(paths) == 2:
+                return header + "\n".join([
+                    json.dumps({"file": paths[0], "text": "Hello."}),
+                    json.dumps({"file": paths[1], "text": "Hi."}),
+                ])
+            return header + json.dumps({
+                "file": paths[0], "text": "Hello. Hi.",
+                "segments": [
+                    {"t0_ms": 0, "t1_ms": 450, "text": "Hello."},
+                    {"t0_ms": 550, "t1_ms": 950, "text": "Hi."},
+                ],
+            })
+
+        with patch("portable.transcription.run_tool", side_effect=provider) as run:
+            result = Transcriber(self.manifest, expected_sha256=self.sha).transcribe(self.audio)
+        self.assertEqual(run.call_count, 3)
+        self.assertTrue(result["options"]["diarize"])
+        self.assertEqual(len(result["turns"]), 2)
+        self.assertEqual(result["turns"][0]["speaker"], "SPEAKER_00")
+        self.assertEqual(result["turns"][1]["speaker"], "SPEAKER_01")
+        self.assertIn("diarization_model_sha256", result["engine"])
 
 
 if __name__ == "__main__":
