@@ -2,6 +2,7 @@
 import json
 import math
 from collections import defaultdict
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -111,6 +112,27 @@ def parse_result(output, audio_path, duration):
     if "raw_text" in row:
         value["provider_raw_text"] = _text(row["raw_text"])
     return value
+
+
+def _run_transcribe_tool(executable, arguments, *, cwd=None, timeout=300, max_output=8 * 1024 * 1024, backends="cpu"):
+    """Use untouched local_assets.run_tool for CPU; isolate TRANSCRIBE_BACKENDS=metal in this module."""
+    if backends == "cpu":
+        return run_tool(executable, arguments, cwd=cwd, timeout=timeout, max_output=max_output)
+    if backends != "metal":
+        raise ValueError("unsupported_backend_mask")
+    exe = _file(executable)
+    env = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR", "LANG", "LC_ALL") if key in os.environ}
+    env["TRANSCRIBE_BACKENDS"] = "metal"
+    if cwd is not None:
+        env.update({key: str(cwd) for key in ("TMP", "TEMP", "TMPDIR")})
+    proc = subprocess.run(
+        [str(exe), *map(str, arguments)],
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        cwd=cwd, env=env, timeout=timeout, check=True,
+    )
+    if len(proc.stdout) > max_output:
+        raise ValueError("provider_output_limit")
+    return proc.stdout.decode("utf-8")
 
 
 def _parse_diarization(output):
@@ -268,14 +290,13 @@ class Transcriber(AssetBundle):
                          "--task", "transcribe", "-l", language,
                          "--timestamps", timestamps, "--threads", threads]
             try:
-                tool_opts = {"cwd": directory, "timeout": timeout, "max_output": 8 * 1024 * 1024}
-                if backend_mask != "cpu":
-                    tool_opts["backends"] = backend_mask
-                output = run_tool(executable, arguments, **tool_opts)
+                output = _run_transcribe_tool(executable, arguments, cwd=directory,
+                                              timeout=timeout, max_output=8 * 1024 * 1024, backends=backend_mask)
                 result = parse_result(output, selected, info["duration_seconds"])
                 if diar_model is not None:
                     diar_args = ["-m", diar_model, selected, "--quiet", "--threads", threads]
-                    diar_out = run_tool(executable, diar_args, **tool_opts)
+                    diar_out = _run_transcribe_tool(executable, diar_args, cwd=directory,
+                                                    timeout=timeout, max_output=8 * 1024 * 1024, backends=backend_mask)
                     diar_segments = _parse_diarization(diar_out)
                     result["diarization_segments"] = [
                         {"start": ds, "end": de, "speaker": spk}
@@ -289,7 +310,8 @@ class Transcriber(AssetBundle):
                         turn_args = ["-m", model, "--batch", turn_batch, "--batch-jsonl", "--quiet",
                                      "--task", "transcribe", "-l", language, "--timestamps", "none",
                                      "--threads", threads]
-                        turn_out = run_tool(executable, turn_args, **tool_opts)
+                        turn_out = _run_transcribe_tool(executable, turn_args, cwd=directory,
+                                                        timeout=timeout, max_output=8 * 1024 * 1024, backends=backend_mask)
                         by_file = _parse_batch_rows(turn_out)
                         raw_turns = [
                             {"start": s, "end": e, "speaker": spk, "text": by_file.get(str(tf), "")}
