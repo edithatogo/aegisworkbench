@@ -156,8 +156,8 @@ def main(argv=None):
                             help="Run bundled speaker diarizer (default: on when bundled)")
     transcribe.add_argument("--no-diarize", dest="diarize", action="store_false",
                             help="Skip speaker diarization even when bundled")
-    transcribe.add_argument("--speakers", help='Rename speakers, e.g. "SPEAKER_00=Patient,SPEAKER_01=Dylan"')
-    transcribe.add_argument("--glossary", type=Path, help="Optional 'wrong => right' clinical glossary file")
+    transcribe.add_argument("--speakers", help='Rename speakers, e.g. "SPEAKER_00=Speaker A,SPEAKER_01=Speaker B"')
+    transcribe.add_argument("--glossary", type=Path, help="Optional 'wrong => right' glossary file")
     transcribe.add_argument("--format-commands", action="store_true", help="Apply only explicit spoken punctuation commands")
     args = parser.parse_args(argv)
     _options(args.threads, args.timeout)
@@ -172,11 +172,21 @@ def main(argv=None):
                 pass
         return 0
     target = _output_path(args.output)
+    if target.resolve().is_relative_to(args.manifest.resolve().parent):
+        raise ValueError("output_must_be_outside_assets")
     speaker_map = parse_speaker_map(args.speakers)
     if args.from_json is not None:
         loaded = json.loads(args.from_json.read_text(encoding="utf-8"))
         result = loaded.get("transcription", loaded)
-        formatting = {"text": result.get("text", ""), "edits": []}
+        saved_doc = loaded.get("document") if isinstance(loaded, dict) else None
+        if isinstance(saved_doc, dict) and isinstance(saved_doc.get("text"), str):
+            base_text = saved_doc["text"]
+            edits = saved_doc.get("formatting_edits", [])
+        else:
+            base_text = result.get("text", "")
+            edits = []
+        formatting = (format_dictation(base_text) if args.format_commands
+                      else {"text": base_text, "edits": edits})
     else:
         if args.audio is None:
             raise ValueError("audio_path_required")
@@ -193,23 +203,42 @@ def main(argv=None):
         formatting = format_dictation(result["text"]) if args.format_commands else {"text": result["text"], "edits": []}
     raw_turns = result.get("turns")
     if raw_turns is not None:
-        turns = smooth_boundary_flips([
+        turns = [
             {**t, "speaker": speaker_map.get(t["speaker"], t["speaker"]),
              "text": apply_glossary(t["text"], args.glossary) if args.glossary else t["text"]}
             for t in raw_turns
-        ])
+        ]
         result = {**result, "turns": turns}
+        exported_turns = (
+            [{**t, "text": format_dictation(t["text"])["text"]} for t in turns]
+            if args.format_commands else turns
+        )
     else:
         turns = None
+        exported_turns = None
     doc_text = apply_glossary(formatting["text"], args.glossary) if args.glossary else formatting["text"]
     document = {"schema_version": 1, "transcription": result,
                 "document": {"text": doc_text, "reviewed": False, "formatting_edits": formatting["edits"]}}
     if args.format == "json":
         content = json.dumps(document, ensure_ascii=False, allow_nan=False, indent=2)
-    elif args.format == "md" and turns is not None:
-        content = turns_to_markdown(turns)
-    elif args.format == "srt" and turns is not None:
-        content = turns_to_srt(turns)
+    elif args.format == "md" and exported_turns is not None:
+        content = turns_to_markdown(exported_turns)
+    elif args.format == "srt":
+        if exported_turns is not None:
+            content = turns_to_srt(exported_turns)
+        else:
+            segments = result.get("segments") or []
+            if not segments or any(seg.get("start") is None or seg.get("end") is None for seg in segments):
+                raise ValueError("srt_requires_timestamps")
+            seg_turns = [
+                {"start": seg["start"], "end": seg["end"],
+                 "speaker": speaker_map.get(seg.get("speaker") or "", seg.get("speaker") or "Speaker"),
+                 "text": (format_dictation(apply_glossary(seg.get("text", ""), args.glossary) if args.glossary else seg.get("text", ""))["text"]
+                          if args.format_commands
+                          else (apply_glossary(seg.get("text", ""), args.glossary) if args.glossary else seg.get("text", "")))}
+                for seg in segments
+            ]
+            content = turns_to_srt(seg_turns)
     else:
         content = doc_text
     descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

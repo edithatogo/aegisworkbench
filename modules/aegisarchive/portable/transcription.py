@@ -1,12 +1,12 @@
 """Fixed local transcription with transcribe.cpp; no interpretation or tools."""
 import json
 import math
-from collections import defaultdict
 import os
 from pathlib import Path
 import re
 import subprocess
 import tempfile
+import threading
 import wave
 
 from portable.local_assets import AssetBundle, _file, digest, immutable_root, run_tool
@@ -121,18 +121,45 @@ def _run_transcribe_tool(executable, arguments, *, cwd=None, timeout=300, max_ou
     if backends != "metal":
         raise ValueError("unsupported_backend_mask")
     exe = _file(executable)
+    command = [str(exe), *map(str, arguments)]
     env = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR", "LANG", "LC_ALL") if key in os.environ}
     env["TRANSCRIBE_BACKENDS"] = "metal"
     if cwd is not None:
         env.update({key: str(cwd) for key in ("TMP", "TEMP", "TMPDIR")})
-    proc = subprocess.run(
-        [str(exe), *map(str, arguments)],
-        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-        cwd=cwd, env=env, timeout=timeout, check=True,
-    )
-    if len(proc.stdout) > max_output:
-        raise ValueError("provider_output_limit")
-    return proc.stdout.decode("utf-8")
+    with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, cwd=cwd, env=env) as process:
+        chunks, failures = [], []
+
+        def read_output():
+            count = 0
+            try:
+                while block := process.stdout.read1(min(65536, max_output + 1)):
+                    count += len(block)
+                    if count > max_output:
+                        failures.append("provider_output_limit")
+                        process.kill()
+                        break
+                    chunks.append(block)
+            except OSError:
+                failures.append("provider_output_read_failed")
+
+        reader = threading.Thread(target=read_output, daemon=True)
+        reader.start()
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+            raise
+        finally:
+            reader.join(timeout=5)
+        if reader.is_alive():
+            raise ValueError("provider_output_did_not_close")
+        if failures:
+            raise ValueError(failures[0])
+        if process.returncode:
+            raise subprocess.CalledProcessError(process.returncode, command)
+        return b"".join(chunks).decode("utf-8", errors="strict").replace("\r\n", "\n").replace("\r", "\n")
 
 
 def _parse_diarization(output):
@@ -150,24 +177,22 @@ def _parse_diarization(output):
 
 
 def _merge_diar_turns(diar_segments, max_gap=0.8, min_duration=0.25):
-    """Merge same-speaker Sortformer segments separated by small gaps and sort chronologically."""
-    by_speaker = defaultdict(list)
-    for start, end, spk in diar_segments:
-        by_speaker[spk].append((start, end))
+    """Merge only chronologically adjacent same-speaker spans within max_gap."""
+    ordered = sorted(diar_segments, key=lambda item: (item[0], item[1], item[2]))
+    if not ordered:
+        return []
     merged = []
-    for spk, intervals in by_speaker.items():
-        intervals.sort()
-        cur_s, cur_e = intervals[0]
-        for s, e in intervals[1:]:
-            if s - cur_e <= max_gap:
-                cur_e = max(cur_e, e)
-            else:
-                if cur_e - cur_s >= min_duration:
-                    merged.append((cur_s, cur_e, spk))
-                cur_s, cur_e = s, e
-        if cur_e - cur_s >= min_duration:
-            merged.append((cur_s, cur_e, spk))
-    return sorted(merged, key=lambda item: (item[0], item[1], item[2]))
+    cur_s, cur_e, cur_spk = ordered[0]
+    for s, e, spk in ordered[1:]:
+        if spk == cur_spk and s - cur_e <= max_gap:
+            cur_e = max(cur_e, e)
+        else:
+            if cur_e - cur_s >= min_duration:
+                merged.append((cur_s, cur_e, cur_spk))
+            cur_s, cur_e, cur_spk = s, e, spk
+    if cur_e - cur_s >= min_duration:
+        merged.append((cur_s, cur_e, cur_spk))
+    return merged
 
 
 def _slice_turn_wavs(wav_path, turn_spans, out_dir, pad=0.1):
@@ -203,7 +228,10 @@ def _parse_batch_rows(output):
     for row in rows[1:]:
         if not isinstance(row, dict) or row.get("error") not in (None, ""):
             raise TranscriptionError("provider_reported_incomplete_transcript")
-        by_file[row.get("file")] = _text(row.get("text", "")).strip()
+        key = row.get("file")
+        if key in by_file:
+            raise TranscriptionError("provider_reported_incomplete_transcript")
+        by_file[key] = _text(row.get("text", "")).strip()
     return by_file
 
 
@@ -313,10 +341,13 @@ class Transcriber(AssetBundle):
                         turn_out = _run_transcribe_tool(executable, turn_args, cwd=directory,
                                                         timeout=timeout, max_output=8 * 1024 * 1024, backends=backend_mask)
                         by_file = _parse_batch_rows(turn_out)
+                        expected_files = {str(tf) for tf, _, _, _ in turn_files}
+                        if set(by_file) != expected_files:
+                            raise TranscriptionError("provider_reported_incomplete_transcript")
                         raw_turns = [
-                            {"start": s, "end": e, "speaker": spk, "text": by_file.get(str(tf), "")}
+                            {"start": s, "end": e, "speaker": spk, "text": by_file[str(tf)]}
                             for tf, s, e, spk in turn_files
-                            if by_file.get(str(tf), "")
+                            if by_file[str(tf)]
                         ]
                         result["turns"] = smooth_boundary_flips(merge_turns(raw_turns))
                     else:
@@ -434,7 +465,7 @@ def apply_glossary(text, glossary_path):
             continue
         wrong, right = (p.strip() for p in line.split("=>", 1))
         if wrong:
-            text = re.sub(rf"\b{re.escape(wrong)}\b", right, text, flags=re.IGNORECASE)
+            text = re.sub(rf"\b{re.escape(wrong)}\b", lambda _, repl=right: repl, text, flags=re.IGNORECASE)
     return text
 
 
