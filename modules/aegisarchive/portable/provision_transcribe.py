@@ -138,6 +138,20 @@ def native_target():
         raise ValueError("Unsupported native transcription build target") from None
 
 
+def load_lock(source_file=None):
+    base = Path(source_file or __file__).resolve()
+    lock = json.loads(base.with_name("transcribe-lock.json").read_text(encoding="utf-8"))
+    ext_path = base.with_name("transcribe-diarization-lock.json")
+    if ext_path.is_file():
+        ext = json.loads(ext_path.read_text(encoding="utf-8"))
+        lock = {
+            **lock,
+            "models": {**lock.get("models", {}), **ext.get("models", {})},
+            "diarizers": {**lock.get("diarizers", {}), **ext.get("diarizers", {})},
+        }
+    return lock
+
+
 def model_presets(lock):
     return {"reference-tiny-en": lock["model"], **lock.get("models", {})}
 
@@ -198,7 +212,7 @@ def provision(destination, cmake="cmake", jobs=2, cache=None, model_id="referenc
         cache = Path(cache).resolve(strict=True)
         if not cache.is_dir():
             raise ValueError("Cache must be a directory of pinned preparation inputs")
-    lock = json.loads(source_file.with_name("transcribe-lock.json").read_text(encoding="utf-8"))
+    lock = load_lock(source_file)
     presets = model_presets(lock)
     if not isinstance(model_id, str) or model_id not in presets:
         raise ValueError("Unknown pinned transcription model")
@@ -320,7 +334,7 @@ def main():
     parser.add_argument("--cmake", default="cmake")
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--cache", type=Path, help="Reuse exact pinned filenames from this preparation directory")
-    lock = json.loads(Path(__file__).with_name("transcribe-lock.json").read_text(encoding="utf-8"))
+    lock = load_lock(__file__)
     parser.add_argument("--model", choices=sorted(model_presets(lock)), default="reference-tiny-en",
                         help="Pinned model recipe; default is a software smoke reference only")
     parser.add_argument("--cpu-profile", choices=CPU_PROFILES, default="conservative",
