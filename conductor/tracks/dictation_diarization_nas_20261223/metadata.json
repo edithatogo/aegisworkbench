@@ -1,0 +1,31 @@
+{
+  "track_id": "dictation_diarization_nas_20261223",
+  "type": "feature",
+  "status": "in_progress",
+  "created_at": "2026-12-23T10:01:00Z",
+  "updated_at": "2026-12-23T10:01:00Z",
+  "description": "Unify local multi-speaker transcription/diarization onto pinned transcribe.cpp v0.6.0 (Parakeet TDT v2/v3 + Sortformer v2.1 + optional macOS Metal) and document minimal Docker/Tailscale NAS deployment",
+  "repositories": [
+    "."
+  ],
+  "dependencies": [
+    "dictation_transcribe_20261215"
+  ],
+  "owners": [
+    "Workbench",
+    "Archive"
+  ],
+  "decisions": [
+    "Standardise both local Mac wrapper and Aegis Dictate on the already-pinned transcribe.cpp v0.6.0 runtime with zero new Python ML dependencies.",
+    "Default English-only clinical transcription to parakeet-tdt-0.6b-v2-Q8_0.gguf paired with diar_streaming_sortformer_4spk-v2.1-F16.gguf.",
+    "Keep local_assets.py byte-identical to its pinned SHA-256 by isolating TRANSCRIBE_BACKENDS=metal in portable/transcription.py.",
+    "Keep LLM summarisation and regex PHI redaction strictly outside Aegis Dictate's portable profile.",
+    "Reuse existing NAS services (llama-server, llama-embed, llama-rerank, paperless-ngx, syncthing, tailscale) instead of adding duplicate containers."
+  ],
+  "verification": {
+    "status": "partial",
+    "commands": [
+      "TMPDIR=/private/tmp PYTHONPATH=. python3 -m unittest tests/test_dictation_engine.py tests/test_dictation_bundle.py tests/test_dictation_integration.py tests/test_dictation_ui.py -q"
+    ]
+  }
+}

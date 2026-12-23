@@ -22,3 +22,7 @@ for outstanding release checks.
 - [x] **Track: Dictation acceptance preparation**
   *Link: [Bounded evidence and candidate preparation](./tracks/dictation_acceptance_preparation_20261215/index.md)*
   *Status: PR #152 merged. The corrected pair and one ordered Windows comparison are verified for `27e659f`. [PR #160 received](./tracks/dictation_acceptance_preparation_20261215/review.md#receiving-review-for-pr-160) at `9b45531`. Preparation is complete. G2 remains open.*
+
+- [ ] **Track: Unified diarization & personal NAS offload**
+  *Link: [Requirements, design and plan](./tracks/dictation_diarization_nas_20261223/index.md)*
+  *Status: In progress in [PR #173](https://github.com/edithatogo/aegisworkbench/pull/173). Unifies local Mac and `aegisworkbench` onto pinned `transcribe.cpp` v0.6.0 (`parakeet-tdt-0.6b-v2/v3` + `sortformer-v2.1` F16 + optional macOS Metal), preserves `local_assets.py` SHA-256 and `Aegis Dictate` non-agentic boundaries, and records the minimal Docker/Tailscale NAS setup. G2 remains open.*
