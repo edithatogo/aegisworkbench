@@ -178,6 +178,7 @@ def main(argv=None):
     if args.from_json is not None:
         loaded = json.loads(args.from_json.read_text(encoding="utf-8"))
         result = loaded.get("transcription", loaded)
+        browser_audio = loaded.get("browser_audio") if isinstance(loaded, dict) else None
         saved_doc = loaded.get("document") if isinstance(loaded, dict) else None
         if isinstance(saved_doc, dict) and isinstance(saved_doc.get("text"), str):
             base_text = saved_doc["text"]
@@ -188,6 +189,7 @@ def main(argv=None):
         formatting = (format_dictation(base_text) if args.format_commands
                       else {"text": base_text, "edits": edits})
     else:
+        browser_audio = None
         if args.audio is None:
             raise ValueError("audio_path_required")
         scratch = private_temp_root(args.temp_root)
@@ -219,6 +221,8 @@ def main(argv=None):
     doc_text = apply_glossary(formatting["text"], args.glossary) if args.glossary else formatting["text"]
     document = {"schema_version": 1, "transcription": result,
                 "document": {"text": doc_text, "reviewed": False, "formatting_edits": formatting["edits"]}}
+    if browser_audio is not None:
+        document["browser_audio"] = browser_audio
     if args.format == "json":
         content = json.dumps(document, ensure_ascii=False, allow_nan=False, indent=2)
     elif args.format == "md" and exported_turns is not None:

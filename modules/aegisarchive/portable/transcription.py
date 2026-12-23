@@ -371,10 +371,12 @@ class Transcriber(AssetBundle):
         }
         if diar_model is not None:
             engine_info["diarization_model_sha256"] = self.config["assets"]["diarization_model"]["sha256"]
+        options = {"language": language, "timestamps": timestamps, "threads": threads}
+        if run_diarize:
+            options["diarize"] = True
         return {"schema_version": 1, "purpose": "documentation-transcription",
                 "agentic": False, "engine": engine_info,
-                "source": info, "options": {"language": language, "timestamps": timestamps,
-                                               "threads": threads, "diarize": run_diarize}, **result}
+                "source": info, "options": options, **result}
 
 
 _COMMANDS = {
