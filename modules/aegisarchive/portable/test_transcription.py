@@ -11,7 +11,11 @@ from unittest.mock import patch
 import wave
 
 from portable.local_assets import digest, run_tool, verify_inventory
-from portable.transcription import Transcriber, TranscriptionError, format_dictation, parse_result
+from portable.transcription import (
+    Transcriber, TranscriptionError, apply_glossary, format_dictation,
+    merge_turns, parse_result, parse_speaker_map, smooth_boundary_flips,
+    turns_to_markdown, turns_to_srt,
+)
 
 
 class TranscriptionTests(unittest.TestCase):
@@ -194,6 +198,116 @@ class TranscriptionTests(unittest.TestCase):
                 self.assertEqual(result["raw_text"], raw)
                 self.assertEqual(result["provider_raw_text"], raw)
                 self.assertEqual(result["segments"][0]["text"], raw)
+
+    def test_diarization_smoothing_glossary_and_exports(self):
+        flipped = smooth_boundary_flips([
+            {"start": 0.0, "end": 1.0, "speaker": "A", "text": "And then"},
+            {"start": 1.0, "end": 1.2, "speaker": "B", "text": "the"},
+            {"start": 1.2, "end": 2.0, "speaker": "A", "text": "topic moved."},
+        ])
+        self.assertEqual(len(flipped), 1)
+        self.assertEqual(flipped[0]["text"], "And then the topic moved.")
+        kept = smooth_boundary_flips([
+            {"start": 0.0, "end": 1.0, "speaker": "A", "text": "Is it ready?"},
+            {"start": 1.0, "end": 1.2, "speaker": "B", "text": "Yeah."},
+            {"start": 1.2, "end": 2.0, "speaker": "A", "text": "Okay."},
+        ])
+        self.assertEqual(len(kept), 3)
+        self.assertEqual(parse_speaker_map("SPEAKER_00=Alice,SPEAKER_01=Bob"),
+                         {"SPEAKER_00": "Alice", "SPEAKER_01": "Bob"})
+        glossary = self.root / "glossary.txt"
+        glossary.write_text("# comment\nacoustical => Acoustical\noutput dir => C:\\new\\reports\n", encoding="utf-8")
+        self.assertEqual(apply_glossary("acoustical check", glossary), "Acoustical check")
+        self.assertEqual(apply_glossary("see output dir", glossary), r"see C:\new\reports")
+        self.assertIn("**A**: Is it ready?", turns_to_markdown(kept))
+        self.assertIn("00:00:00,000 --> 00:00:01,000\nA: Is it ready?", turns_to_srt(kept))
+
+    def test_merge_diar_turns_preserves_intervening_speakers(self):
+        from portable.transcription import _merge_diar_turns, merge_turns
+        merged = _merge_diar_turns([(0.0, 1.0, "A"), (1.0, 1.5, "B"), (1.5, 3.0, "A")])
+        self.assertEqual(merged, [(0.0, 1.0, "A"), (1.0, 1.5, "B"), (1.5, 3.0, "A")])
+        spaced = merge_turns([
+            {"start": 0.0, "end": 1.0, "speaker": "A", "text": "First."},
+            {"start": 60.0, "end": 61.0, "speaker": "A", "text": "Later."},
+        ])
+        self.assertEqual(len(spaced), 2)
+        self.assertEqual((spaced[0]["end"], spaced[1]["start"]), (1.0, 60.0))
+
+    def test_metal_runner_enforces_output_limit(self):
+        from portable.transcription import _run_transcribe_tool
+        script = self.root / "noisy.py"
+        script.write_text("#!/usr/bin/env python3\nimport sys, time\nsys.stdout.write('x' * 2048)\nsys.stdout.flush()\ntime.sleep(5)\n")
+        script.chmod(0o755)
+        with self.assertRaisesRegex(ValueError, "provider_output_limit"):
+            _run_transcribe_tool(sys.executable, [script], timeout=5, max_output=512, backends="metal")
+
+    def test_missing_batch_turn_row_rejected(self):
+        (self.bundle / "diar.gguf").write_bytes(b"GGUFsynthetic diarizer")
+        self.config["assets"]["diarization_model"] = {
+            "path": "diar.gguf", "sha256": digest(self.bundle / "diar.gguf"),
+        }
+        self.config["files"]["diar.gguf"] = {
+            "sha256": digest(self.bundle / "diar.gguf"),
+            "bytes": (self.bundle / "diar.gguf").stat().st_size,
+        }
+        self.save_manifest()
+
+        def incomplete_provider(executable, arguments, **options):
+            model_arg = Path(arguments[arguments.index("-m") + 1])
+            if model_arg.name == "diar.gguf":
+                return "  [   0.00 ->    0.50] S1\n  [   0.50 ->    1.00] S2\n"
+            paths = [p.strip() for p in Path(arguments[arguments.index("--batch") + 1]).read_text().splitlines() if p.strip()]
+            header = json.dumps({"type": "batch_header", "load_ms": 1}) + "\n"
+            if len(paths) == 2:
+                return header + json.dumps({"file": paths[0], "text": "Hello."})
+            return header + json.dumps({"file": paths[0], "text": "Hello."})
+
+        with patch("portable.transcription.run_tool", side_effect=incomplete_provider):
+            with self.assertRaisesRegex(TranscriptionError, "provider_reported_incomplete_transcript"):
+                Transcriber(self.manifest, expected_sha256=self.sha).transcribe(self.audio)
+
+    def test_bundled_diarizer_runs_and_populates_turns(self):
+        (self.bundle / "diar.gguf").write_bytes(b"GGUFsynthetic diarizer")
+        self.config["assets"]["diarization_model"] = {
+            "path": "diar.gguf", "sha256": digest(self.bundle / "diar.gguf"),
+        }
+        self.config["files"]["diar.gguf"] = {
+            "sha256": digest(self.bundle / "diar.gguf"),
+            "bytes": (self.bundle / "diar.gguf").stat().st_size,
+        }
+        self.save_manifest()
+
+        def provider(executable, arguments, **options):
+            model_arg = Path(arguments[arguments.index("-m") + 1])
+            if model_arg.name == "diar.gguf":
+                return (
+                    "speaker segments: 2\n"
+                    "  [   0.00 ->    0.50] S1\n"
+                    "  [   0.50 ->    1.00] S2\n"
+                )
+            paths = [p.strip() for p in Path(arguments[arguments.index("--batch") + 1]).read_text().splitlines() if p.strip()]
+            header = json.dumps({"type": "batch_header", "load_ms": 1}) + "\n"
+            if len(paths) == 2:
+                return header + "\n".join([
+                    json.dumps({"file": paths[0], "text": "Hello."}),
+                    json.dumps({"file": paths[1], "text": "Hi."}),
+                ])
+            return header + json.dumps({
+                "file": paths[0], "text": "Hello. Hi.",
+                "segments": [
+                    {"t0_ms": 0, "t1_ms": 450, "text": "Hello."},
+                    {"t0_ms": 550, "t1_ms": 950, "text": "Hi."},
+                ],
+            })
+
+        with patch("portable.transcription.run_tool", side_effect=provider) as run:
+            result = Transcriber(self.manifest, expected_sha256=self.sha).transcribe(self.audio)
+        self.assertEqual(run.call_count, 3)
+        self.assertTrue(result["options"]["diarize"])
+        self.assertEqual(len(result["turns"]), 2)
+        self.assertEqual(result["turns"][0]["speaker"], "SPEAKER_00")
+        self.assertEqual(result["turns"][1]["speaker"], "SPEAKER_01")
+        self.assertIn("diarization_model_sha256", result["engine"])
 
 
 if __name__ == "__main__":

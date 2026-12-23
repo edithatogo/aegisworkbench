@@ -138,8 +138,26 @@ def native_target():
         raise ValueError("Unsupported native transcription build target") from None
 
 
+def load_lock(source_file=None):
+    base = Path(source_file or __file__).resolve()
+    lock = json.loads(base.with_name("transcribe-lock.json").read_text(encoding="utf-8"))
+    ext_path = base.with_name("transcribe-diarization-lock.json")
+    if ext_path.is_file():
+        ext = json.loads(ext_path.read_text(encoding="utf-8"))
+        lock = {
+            **lock,
+            "models": {**lock.get("models", {}), **ext.get("models", {})},
+            "diarizers": {**lock.get("diarizers", {}), **ext.get("diarizers", {})},
+        }
+    return lock
+
+
 def model_presets(lock):
     return {"reference-tiny-en": lock["model"], **lock.get("models", {})}
+
+
+def diarizer_presets(lock):
+    return dict(lock.get("diarizers", {}))
 
 
 def materialize(pin, directory, cache=None):
@@ -174,11 +192,13 @@ def extract_source(archive, destination):
 
 
 def provision(destination, cmake="cmake", jobs=2, cache=None, model_id="reference-tiny-en",
-              cpu_profile="conservative"):
+              cpu_profile="conservative", diarizer_id=None, metal=False):
     if isinstance(jobs, bool) or not isinstance(jobs, int) or not 1 <= jobs <= 64:
         raise ValueError("jobs must be between 1 and 64")
     target = native_target()
     native_filenames(target, cpu_profile)  # Reject unsupported profiles before creating artifacts.
+    if metal and target != "macos-arm64":
+        raise ValueError("Metal acceleration requires macos-arm64")
     destination = Path(destination).absolute()
     source_file = Path(__file__).resolve()
     application = next((p for p in source_file.parents if (p / "suite.json").is_file()), source_file.parents[1])
@@ -192,11 +212,17 @@ def provision(destination, cmake="cmake", jobs=2, cache=None, model_id="referenc
         cache = Path(cache).resolve(strict=True)
         if not cache.is_dir():
             raise ValueError("Cache must be a directory of pinned preparation inputs")
-    lock = json.loads(source_file.with_name("transcribe-lock.json").read_text(encoding="utf-8"))
+    lock = load_lock(source_file)
     presets = model_presets(lock)
     if not isinstance(model_id, str) or model_id not in presets:
         raise ValueError("Unknown pinned transcription model")
     selected_model = presets[model_id]
+    selected_diarizer = None
+    if diarizer_id is not None:
+        d_presets = diarizer_presets(lock)
+        if not isinstance(diarizer_id, str) or diarizer_id not in d_presets:
+            raise ValueError("Unknown pinned diarization model")
+        selected_diarizer = d_presets[diarizer_id]
     destination.mkdir(mode=0o700, parents=False)
     log.touch(exist_ok=False)
     payload = destination / "transcribe"
@@ -212,6 +238,8 @@ def provision(destination, cmake="cmake", jobs=2, cache=None, model_id="referenc
              "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"]
     if target.startswith("linux-"):
         flags.append("-DCMAKE_EXE_LINKER_FLAGS=-static-libgcc -static-libstdc++")
+    if metal:
+        flags[flags.index("-DTRANSCRIBE_METAL=OFF")] = "-DTRANSCRIBE_METAL=ON"
     if cpu_profile == "windows-dispatch":
         flags[flags.index("-DTRANSCRIBE_BUILD_SHARED=OFF")] = "-DTRANSCRIBE_BUILD_SHARED=ON"
         flags[flags.index("-DTRANSCRIBE_GGML_BACKEND_DL=OFF")] = "-DTRANSCRIBE_GGML_BACKEND_DL=ON"
@@ -262,19 +290,36 @@ def provision(destination, cmake="cmake", jobs=2, cache=None, model_id="referenc
                        "upstream_license": payload / "licenses/MODEL-UPSTREAM-LICENSE"}
         for role, pin in selected_model["artifacts"].items():
             shutil.copyfile(materialize(pin, work, cache), model_paths[role])
+        diarizer_model_path = None
+        if selected_diarizer is not None:
+            d_paths = {"model": payload / "models" / selected_diarizer["artifacts"]["model"]["filename"],
+                       "license": payload / "licenses/DIARIZER-LICENSE", "card": payload / "licenses/DIARIZER-CARD.md",
+                       "upstream_license": payload / "licenses/DIARIZER-UPSTREAM-LICENSE"}
+            for role, pin in selected_diarizer["artifacts"].items():
+                shutil.copyfile(materialize(pin, work, cache), d_paths[role])
+            diarizer_model_path = d_paths["model"]
     files = {path.relative_to(destination).as_posix(): {"sha256": digest(path), "bytes": path.stat().st_size}
              for path in sorted(payload.rglob("*")) if path.is_file()}
+    asset_map = {"transcribe": executable, "transcription_model": model_paths["model"]}
+    if diarizer_model_path is not None:
+        asset_map["diarization_model"] = diarizer_model_path
     assets = {name: {"path": path.relative_to(destination).as_posix(), "sha256": digest(path)}
-              for name, path in {"transcribe": executable, "transcription_model": model_paths["model"]}.items()}
+              for name, path in asset_map.items()}
+    downloads = [lock["engine"]["source"], *selected_model["artifacts"].values()]
+    if selected_diarizer is not None:
+        downloads.extend(selected_diarizer["artifacts"].values())
     manifest = {"schema_version": 1, "profile": "transcribe-only", "target": target,
                 "engine": lock["engine"], "model": {k: v for k, v in selected_model.items() if k != "artifacts"},
                 "assets": assets, "files": files,
                 "qualification": {"status": "provisioned-unqualified", "domain_accuracy": "not-evaluated"},
                 "provenance": {"build_flags": flags, "build_log_sha256": digest(log),
                                "build_platform": platform.platform(),
-                               "model_preset": model_id, "cpu_profile": cpu_profile,
+                               "model_preset": model_id, "diarizer_preset": diarizer_id,
+                               "metal": metal, "cpu_profile": cpu_profile,
                                "source_patches": source_patches,
-                               "downloads": [lock["engine"]["source"], *selected_model["artifacts"].values()]}}
+                               "downloads": downloads}}
+    if selected_diarizer is not None:
+        manifest["diarizer"] = {k: v for k, v in selected_diarizer.items() if k != "artifacts"}
     if backend_probe is not None:
         manifest["provenance"]["backend_probe"] = backend_probe
     manifest_path = destination / "transcribe-assets.json"
@@ -289,14 +334,20 @@ def main():
     parser.add_argument("--cmake", default="cmake")
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--cache", type=Path, help="Reuse exact pinned filenames from this preparation directory")
-    lock = json.loads(Path(__file__).with_name("transcribe-lock.json").read_text(encoding="utf-8"))
+    lock = load_lock(__file__)
     parser.add_argument("--model", choices=sorted(model_presets(lock)), default="reference-tiny-en",
                         help="Pinned model recipe; default is a software smoke reference only")
     parser.add_argument("--cpu-profile", choices=CPU_PROFILES, default="conservative",
                         help="Optional Windows CPU variants selected by the pinned native backend")
+    diar_choices = sorted(diarizer_presets(lock))
+    if diar_choices:
+        parser.add_argument("--diarizer", choices=diar_choices, default=None,
+                            help="Optional pinned speaker diarization model (e.g. sortformer-v2.1)")
+    parser.add_argument("--metal", action="store_true",
+                        help="Enable Apple Silicon Metal backend (macos-arm64 only)")
     args = parser.parse_args()
     print(json.dumps(provision(args.destination, args.cmake, args.jobs, args.cache, args.model,
-                               args.cpu_profile), indent=2))
+                               args.cpu_profile, getattr(args, "diarizer", None), args.metal), indent=2))
 
 
 if __name__ == "__main__":

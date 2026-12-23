@@ -26,8 +26,9 @@ staging and is not part of the finished profile.
 The provider manifest comes from Archive's `portable/provision_transcribe.py`.
 It must describe the selected target, `transcribe.cpp` revision, model identity,
 complete file hashes and required third-party notices. This initial distribution
-accepts only the `transcribe` and `transcription_model` asset roles, the exact
-native files selected by the provider's CPU recipe, and its notice directory.
+accepts only the `transcribe`, `transcription_model` and optional
+`diarization_model` asset roles, the exact
+native files selected by the provider's CPU (or macOS `--metal`) recipe, and its notice directory.
 The optional Windows dispatch recipe includes hash-bound CPU backend DLLs in
 that file inventory; it does not add another model or asset role. Arbitrary extra executables,
 scripts and model files are refused. A future codec extension requires its own

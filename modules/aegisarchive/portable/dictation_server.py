@@ -10,7 +10,9 @@ import tempfile
 from .local_http import LocalHandler, new_server
 from .local_assets import immutable_root
 from .transcription import (MAX_AUDIO_BYTES, MAX_AUDIO_SECONDS, Transcriber,
-                            TranscriptionError, format_dictation, wav_info)
+                            TranscriptionError, apply_glossary, format_dictation,
+                            parse_speaker_map, smooth_boundary_flips,
+                            turns_to_markdown, turns_to_srt, wav_info)
 
 APP_ROOT = Path(__file__).resolve().parents[3]
 WEB_ROOT = Path(__file__).with_name("dictation_web")
@@ -146,15 +148,22 @@ def main(argv=None):
     serve = commands.add_parser("serve", help="Open the attended local dictation interface", allow_abbrev=False)
     serve.add_argument("--port", type=int, default=0)
     transcribe = commands.add_parser("transcribe", help="Transcribe a selected recording for review", allow_abbrev=False)
-    transcribe.add_argument("audio", type=Path)
+    transcribe.add_argument("audio", nargs="?", type=Path)
+    transcribe.add_argument("--from-json", type=Path, help="Re-export an existing transcript JSON without re-running ASR")
     transcribe.add_argument("--output", required=True, type=Path)
-    transcribe.add_argument("--format", choices=("json", "txt"), default="json")
+    transcribe.add_argument("--format", choices=("json", "txt", "md", "srt"), default="json")
+    transcribe.add_argument("--diarize", dest="diarize", action="store_true", default=None,
+                            help="Run bundled speaker diarizer (default: on when bundled)")
+    transcribe.add_argument("--no-diarize", dest="diarize", action="store_false",
+                            help="Skip speaker diarization even when bundled")
+    transcribe.add_argument("--speakers", help='Rename speakers, e.g. "SPEAKER_00=Speaker A,SPEAKER_01=Speaker B"')
+    transcribe.add_argument("--glossary", type=Path, help="Optional 'wrong => right' glossary file")
     transcribe.add_argument("--format-commands", action="store_true", help="Apply only explicit spoken punctuation commands")
     args = parser.parse_args(argv)
     _options(args.threads, args.timeout)
-    scratch = private_temp_root(args.temp_root)
-    adapter = Transcriber(args.manifest, expected_sha256=args.expect_manifest)
     if args.command == "serve":
+        scratch = private_temp_root(args.temp_root)
+        adapter = Transcriber(args.manifest, expected_sha256=args.expect_manifest)
         with make_server(adapter, temp_root=scratch, threads=args.threads, timeout=args.timeout, port=args.port) as server:
             print("http://" + server.host + "/#" + server.token, flush=True)
             try:
@@ -163,18 +172,79 @@ def main(argv=None):
                 pass
         return 0
     target = _output_path(args.output)
-    if target.resolve().is_relative_to(adapter.root):
+    if target.resolve().is_relative_to(args.manifest.resolve().parent):
         raise ValueError("output_must_be_outside_assets")
-    try:
-        result = adapter.transcribe(args.audio, language="en", timestamps="auto", threads=args.threads,
-                                    timeout=args.timeout, temp_root=scratch)
-    except TranscriptionError as error:
-        print("Transcription failed: " + error_code(error), file=sys.stderr)
-        return 2
-    formatting = format_dictation(result["text"]) if args.format_commands else {"text": result["text"], "edits": []}
+    speaker_map = parse_speaker_map(args.speakers)
+    if args.from_json is not None:
+        loaded = json.loads(args.from_json.read_text(encoding="utf-8"))
+        result = loaded.get("transcription", loaded)
+        browser_audio = loaded.get("browser_audio") if isinstance(loaded, dict) else None
+        saved_doc = loaded.get("document") if isinstance(loaded, dict) else None
+        if isinstance(saved_doc, dict) and isinstance(saved_doc.get("text"), str):
+            base_text = saved_doc["text"]
+            edits = saved_doc.get("formatting_edits", [])
+        else:
+            base_text = result.get("text", "")
+            edits = []
+        formatting = (format_dictation(base_text) if args.format_commands
+                      else {"text": base_text, "edits": edits})
+    else:
+        browser_audio = None
+        if args.audio is None:
+            raise ValueError("audio_path_required")
+        scratch = private_temp_root(args.temp_root)
+        adapter = Transcriber(args.manifest, expected_sha256=args.expect_manifest)
+        if target.resolve().is_relative_to(adapter.root):
+            raise ValueError("output_must_be_outside_assets")
+        try:
+            result = adapter.transcribe(args.audio, language="en", timestamps="auto", threads=args.threads,
+                                        timeout=args.timeout, temp_root=scratch, diarize=args.diarize)
+        except TranscriptionError as error:
+            print("Transcription failed: " + error_code(error), file=sys.stderr)
+            return 2
+        formatting = format_dictation(result["text"]) if args.format_commands else {"text": result["text"], "edits": []}
+    raw_turns = result.get("turns")
+    if raw_turns is not None:
+        turns = [
+            {**t, "speaker": speaker_map.get(t["speaker"], t["speaker"]),
+             "text": apply_glossary(t["text"], args.glossary) if args.glossary else t["text"]}
+            for t in raw_turns
+        ]
+        result = {**result, "turns": turns}
+        exported_turns = (
+            [{**t, "text": format_dictation(t["text"])["text"]} for t in turns]
+            if args.format_commands else turns
+        )
+    else:
+        turns = None
+        exported_turns = None
+    doc_text = apply_glossary(formatting["text"], args.glossary) if args.glossary else formatting["text"]
     document = {"schema_version": 1, "transcription": result,
-                "document": {"text": formatting["text"], "reviewed": False, "formatting_edits": formatting["edits"]}}
-    content = json.dumps(document, ensure_ascii=False, allow_nan=False, indent=2) if args.format == "json" else formatting["text"]
+                "document": {"text": doc_text, "reviewed": False, "formatting_edits": formatting["edits"]}}
+    if browser_audio is not None:
+        document["browser_audio"] = browser_audio
+    if args.format == "json":
+        content = json.dumps(document, ensure_ascii=False, allow_nan=False, indent=2)
+    elif args.format == "md" and exported_turns is not None:
+        content = turns_to_markdown(exported_turns)
+    elif args.format == "srt":
+        if exported_turns is not None:
+            content = turns_to_srt(exported_turns)
+        else:
+            segments = result.get("segments") or []
+            if not segments or any(seg.get("start") is None or seg.get("end") is None for seg in segments):
+                raise ValueError("srt_requires_timestamps")
+            seg_turns = [
+                {"start": seg["start"], "end": seg["end"],
+                 "speaker": speaker_map.get(seg.get("speaker") or "", seg.get("speaker") or "Speaker"),
+                 "text": (format_dictation(apply_glossary(seg.get("text", ""), args.glossary) if args.glossary else seg.get("text", ""))["text"]
+                          if args.format_commands
+                          else (apply_glossary(seg.get("text", ""), args.glossary) if args.glossary else seg.get("text", "")))}
+                for seg in segments
+            ]
+            content = turns_to_srt(seg_turns)
+    else:
+        content = doc_text
     descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     identity = os.fstat(descriptor)
     try:
