@@ -6,7 +6,7 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
-rusqlite = { version = "=0.44.0", features = ["serialize"] }
+rusqlite = { version = "=0.41.1", features = ["serialize"] }
 flate2 = "=1.1.11"
 quick-xml = "=0.42.0"
 process_mining = { version = "=0.7.1", features = ["ocel-sqlite"] }
