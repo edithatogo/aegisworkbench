@@ -24,6 +24,20 @@ desktop hook, browser extension or mailbox connection is performed. The explicit
 `collect-activitywatch` and `observe-activitywatch` commands make bounded loopback
 GET requests to a selected running server.
 
+For optional cross-platform desktop UI role context without adding dependencies
+to Motion's stdlib core, see [examples/collect_xa11y.py](examples/collect_xa11y.py).
+It runs externally (via `uv` and `xa11y`), strips element names/values/typed text
+by default, and emits `aegis-motion/1` `focus` observations (`source: "xa11y-roles-only"`):
+
+```sh
+uv run examples/collect_xa11y.py \
+  --output /private/tmp/session.json \
+  --provider-exec /path/to/selected-python \
+  --expect-provider-sha256 <64-hex-sha256> \
+  --actor operator --case session-1 --interval 10 --duration 30
+python motion.py analyse /private/tmp/session.json --data-root /private/tmp/aegis-data --run-id xa11y-demo
+```
+
 Each completed run contains `events.json`, `report.json`, `events.ocel.json` and
 `events.xes`; stdout returns their SHA256 digests and output location. An interrupted
 write can leave a partial run directory; only a successful completion receipt
