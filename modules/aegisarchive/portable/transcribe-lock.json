@@ -111,6 +111,41 @@
           "bytes": 27455
         }
       }
+    },
+    "parakeet-tdt-0.6b-v2": {
+      "id": "handy-computer/parakeet-tdt-0.6b-v2-gguf",
+      "revision": "58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "multilingual": false,
+      "timestamps": "token",
+      "qualification": "accuracy-candidate-unqualified",
+      "artifacts": {
+        "model": {
+          "filename": "parakeet-tdt-0.6b-v2-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/resolve/58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb/parakeet-tdt-0.6b-v2-Q8_0.gguf",
+          "sha256": "f0d0e99cebb6d3b83f1f7069b82b5d3c2e39a54545b0da039cb4bafd9c4e5caa",
+          "bytes": 729574912
+        },
+        "license": {
+          "filename": "PARAKEET-V2-LICENSE",
+          "url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/resolve/58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb/LICENSE",
+          "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+          "bytes": 18657
+        },
+        "upstream_license": {
+          "filename": "PARAKEET-V2-NOTICE",
+          "url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/resolve/58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb/NOTICE",
+          "sha256": "c4b87d5f924d4f800d0492a902769f10af3117d242b9a7f27227923497d3dab3",
+          "bytes": 400
+        },
+        "card": {
+          "filename": "PARAKEET-V2-README.md",
+          "url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/resolve/58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb/README.md",
+          "sha256": "b080224f9b615e377e6f078ea56fe8fd94a665abfe95caf81b4bfc5545dc7487",
+          "bytes": 24876
+        }
+      }
     }
   },
   "diarizers": {
