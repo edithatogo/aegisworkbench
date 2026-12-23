@@ -26,6 +26,7 @@ from pathlib import Path
 
 MAX_EVENTS = 10000
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
+TOKEN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$")
 
 ALLOWED_ROLES = frozenset({
     "window", "dialog", "sheet", "alert", "tab", "button", "text_field", "table", "menu",
@@ -155,6 +156,8 @@ def main() -> int:
         return 0
     if not args.output:
         p.error("--output is required")
+    if not TOKEN.fullmatch(args.actor) or not TOKEN.fullmatch(args.case):
+        p.error("--actor and --case must match [A-Za-z0-9][A-Za-z0-9._:-]{0,159}")
     if args.interval < 1 or args.duration < 1:
         p.error("--interval and --duration must be positive integers")
     if math.ceil(args.duration / args.interval) > MAX_EVENTS:
