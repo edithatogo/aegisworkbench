@@ -223,9 +223,15 @@ class TranscriptionTests(unittest.TestCase):
         self.assertIn("00:00:00,000 --> 00:00:01,000\nA: Is it ready?", turns_to_srt(kept))
 
     def test_merge_diar_turns_preserves_intervening_speakers(self):
-        from portable.transcription import _merge_diar_turns
+        from portable.transcription import _merge_diar_turns, merge_turns
         merged = _merge_diar_turns([(0.0, 1.0, "A"), (1.0, 1.5, "B"), (1.5, 3.0, "A")])
         self.assertEqual(merged, [(0.0, 1.0, "A"), (1.0, 1.5, "B"), (1.5, 3.0, "A")])
+        spaced = merge_turns([
+            {"start": 0.0, "end": 1.0, "speaker": "A", "text": "First."},
+            {"start": 60.0, "end": 61.0, "speaker": "A", "text": "Later."},
+        ])
+        self.assertEqual(len(spaced), 2)
+        self.assertEqual((spaced[0]["end"], spaced[1]["start"]), (1.0, 60.0))
 
     def test_metal_runner_enforces_output_limit(self):
         from portable.transcription import _run_transcribe_tool

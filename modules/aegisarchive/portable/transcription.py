@@ -351,7 +351,10 @@ class Transcriber(AssetBundle):
                         ]
                         result["turns"] = smooth_boundary_flips(merge_turns(raw_turns))
                     else:
-                        result["turns"] = []
+                        if result.get("text", "").strip():
+                            result.setdefault("warnings", []).append("diarization_returned_no_turns")
+                        else:
+                            result["turns"] = []
             except subprocess.TimeoutExpired:
                 raise TranscriptionError("transcription_timed_out") from None
             except subprocess.CalledProcessError:
@@ -405,18 +408,23 @@ def format_dictation(text):
     return {"text": "".join(parts), "edits": edits}
 
 
-def merge_turns(items):
+def merge_turns(items, max_gap=0.8):
     turns = []
     for item in items:
         text = item["text"].strip()
         if not text:
             continue
-        if turns and turns[-1]["speaker"] == item["speaker"]:
+        prev = turns[-1] if turns else None
+        same_speaker = prev is not None and prev["speaker"] == item["speaker"]
+        prev_end = prev.get("end") if prev is not None else None
+        cur_start = item.get("start")
+        within_gap = (prev_end is None or cur_start is None or cur_start - prev_end <= max_gap)
+        if same_speaker and within_gap:
             if item.get("end") is not None:
-                turns[-1]["end"] = max(turns[-1]["end"] or 0.0, item["end"])
-            turns[-1]["text"] += " " + text
+                prev["end"] = max(prev["end"] or 0.0, item["end"])
+            prev["text"] += " " + text
         else:
-            turns.append({"start": item.get("start"), "end": item.get("end"),
+            turns.append({"start": cur_start, "end": item.get("end"),
                           "speaker": item["speaker"], "text": text})
     return turns
 
