@@ -30,7 +30,11 @@ It runs externally (via `uv` and `xa11y`), strips element names/values/typed tex
 by default, and emits `aegis-motion/1` `focus` observations (`source: "xa11y-roles-only"`):
 
 ```sh
-uv run examples/collect_xa11y.py --output /private/tmp/session.json --actor operator --case session-1 --interval 10 --duration 30
+uv run examples/collect_xa11y.py \
+  --output /private/tmp/session.json \
+  --provider-exec /path/to/selected-python \
+  --expect-provider-sha256 <64-hex-sha256> \
+  --actor operator --case session-1 --interval 10 --duration 30
 python motion.py analyse /private/tmp/session.json --data-root /private/tmp/aegis-data --run-id xa11y-demo
 ```
 

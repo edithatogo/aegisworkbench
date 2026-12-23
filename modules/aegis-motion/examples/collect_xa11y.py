@@ -94,11 +94,8 @@ def sample_foreground() -> tuple[str, list[str]]:
     if app is None:
         raise xa11y.SelectorNotMatchedError("No active foreground application found")
     name = (app.name or "unknown").strip()
-    try:
-        cap = app.capture(max_depth=4)
-        roles = [getattr(node, "role", "") for node in (cap.nodes or [])]
-    except xa11y.XA11yError:
-        roles = []
+    cap = app.capture(max_depth=4)
+    roles = [getattr(node, "role", "") for node in (cap.nodes or [])]
     return name, roles
 
 
