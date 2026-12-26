@@ -348,3 +348,21 @@ are in the [verification ledger](./verification.md#accessibility-statement--15-d
   including keyboard, screen reader, focus, contrast, zoom, reflow and progress
   checks across representative tasks. Recheck the statement, rendered issue
   instructions and private reporting route on the receiving revision.
+
+## Conflict observer maintenance — 26 December 2026
+
+At `acdbb9f9687ba34aab238e0ad0c3adc5e65bbbc8`, the wildcard selected all
+completed workflows. The most recent 100 completion-triggered observer runs
+included 51 cancellations. Concurrency and unrelated activity may both
+contribute. The count alone does not establish the cause.
+
+Select `Module acceptance` because it runs for every pull request. A local
+comparison of the active workflow names selected that one completion and
+excluded 27 others. The daily, push and manual paths remain available.
+Permissions and concurrency are unchanged. The source check before editing
+reported four intact module trees, zero findings and zero mutations.
+
+Verify the clean commit and cross-module synthetic tests before transfer.
+Require receiving CI and a live recurrence sample before claiming savings.
+Revert this work package to restore the previous caller and pin. The module
+tree remains `e19516c3e0a179fe733f38275dcaa457c3d465e5`.
