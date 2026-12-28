@@ -19,3 +19,21 @@ tests passed, including that case.
 When updating an installer, test the requested runtime with an empty managed
 directory. A hosted preview and target-native acceptance are separate evidence.
 No model, provider or device capability is promoted by these checks.
+
+## Retaining the privacy action
+
+The previous action revision no longer belonged to a standards branch or tag.
+The merged revision `ed8070a3d95364b00d197471378febc46ff1ec87` has identical
+action, script, privacy and lockfile contents. The only workflow edit is the
+commit ID. Reverting that edit restores the file at `ee70b40`.
+
+The suite rejected a modified working directory with `checkout_changes`.
+That run had 20 failures and one error. In a clean checkout of the proposed
+workflow, all four module trees matched the base. The synthetic maintenance
+check reported no findings or autonomous source changes. The 19 focused
+tests passed. On Linux with Python 3.15.3 and Node 24.22.3, the cross-module
+suite ran 238 tests and skipped the Windows command-interpreter case.
+All three bundled Archive profiles validated.
+
+Verify the committed tree and hosted jobs separately. These checks make no
+native desktop, provider, deployment or release claim.
