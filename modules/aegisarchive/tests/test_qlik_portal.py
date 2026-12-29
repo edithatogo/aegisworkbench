@@ -271,6 +271,26 @@ class QlikPortalTests(unittest.TestCase):
         self.assertFalse(recipe["secret_brokerage"]["persist_secrets_on_edge_device"])
         self.assertTrue(recipe["secret_brokerage"]["exact_host_cookies"])
 
+    def test_export_manifest_from_inventory_groups_and_flags_cookie_isolation(self) -> None:
+        inv = qlik_portal.parse_portal_nav(
+            SAMPLE_HTML,
+            base_url="https://qlikview.intranet.local/portal.htm",
+        )
+        manifest = qlik_portal.export_manifest_from_inventory(inv, output_dir="sealed-out")
+        self.assertEqual(manifest["kind"], "portal_export_manifest")
+        self.assertTrue(manifest["sealed_writes_only"])
+        self.assertEqual(manifest["summary"]["static_count"], 1)
+        self.assertEqual(manifest["summary"]["qlikview_doc_count"], 3)
+        self.assertEqual(manifest["summary"]["qliksense_app_count"], 3)
+        self.assertTrue(all(a["exact_host_cookies"] for a in manifest["qliksense_exports"]))
+
+        req = qlik_portal.qliksense_export_data_request(object_handle=7, fmt="CSV_C")
+        self.assertEqual(req["method"], "ExportData")
+        self.assertEqual(req["handle"], 7)
+        self.assertEqual(req["params"], ["CSV_C", "/qHyperCubeDef"])
+        with self.assertRaises(ValueError):
+            qlik_portal.qliksense_export_data_request(object_handle=7, fmt="BAD")
+
     def test_qlik_portal_profile_matches_schema_contract(self) -> None:
         schema = json.loads((MODULE_ROOT / "profiles" / "schema.json").read_text(encoding="utf-8"))
         profile = json.loads((MODULE_ROOT / "profiles" / "qlik_portal_example.json").read_text(encoding="utf-8"))

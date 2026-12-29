@@ -402,13 +402,113 @@ def build_isolated_probe_plan(inventory: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def qliksense_export_data_request(object_handle: int, *, fmt: str = "OOXML") -> dict[str, Any]:
+    """Return a read-only QIX Engine ExportData JSON-RPC 2.0 request."""
+    allowed = {"OOXML", "CSV_C", "CSV_T"}
+    if fmt not in allowed:
+        raise ValueError(f"Unsupported export format {fmt!r}; expected one of {sorted(allowed)}")
+    return {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "ExportData",
+        "handle": object_handle,
+        "params": [fmt, "/qHyperCubeDef"],
+    }
+
+
+def export_manifest_from_inventory(
+    inventory: dict[str, Any],
+    *,
+    output_dir: str = "sealed-exports",
+) -> dict[str, Any]:
+    """Build a grouped, cookie-safe bulk-export manifest from a portal inventory.
+
+    Groups QlikView targets by unique ``.qvw`` document and Qlik Sense targets
+    by unique ``app_id``, separating static downloads and flagging Qlik Sense
+    jobs with ``exact_host_cookies: true`` to prevent ``HTTP 431`` header bloat.
+    """
+    static_downloads: list[dict[str, Any]] = []
+    qv_groups: dict[str, list[dict[str, Any]]] = {}
+    qs_groups: dict[str, list[dict[str, Any]]] = {}
+
+    for item in inventory.get("items") or []:
+        backend = item.get("backend")
+        url = str(item.get("resolved_url") or item.get("href") or "")
+        entry = {
+            "category": item.get("category"),
+            "submenu": item.get("submenu"),
+            "title": item.get("title"),
+            "url": url,
+        }
+        if backend == "static":
+            static_downloads.append(entry)
+        elif backend == "qlikview":
+            doc = str(item.get("document") or url)
+            sheet_entry = {
+                **entry,
+                "viewer": item.get("viewer"),
+                "sheet": item.get("sheet"),
+                "bookmark": item.get("bookmark"),
+                "select": item.get("select"),
+            }
+            qv_groups.setdefault(doc, []).append(sheet_entry)
+        elif backend == "qliksense":
+            app_id = str(item.get("app_id") or url)
+            app_entry = {
+                **entry,
+                "sheet": item.get("sheet"),
+                "view": item.get("view"),
+            }
+            qs_groups.setdefault(app_id, []).append(app_entry)
+
+    qlikview_exports = [
+        {
+            "document": doc,
+            "sheet_count": len(entries),
+            "export_method": "ajax_dom_or_send_to_excel",
+            "probe_js": qlikview_probe_js(),
+            "targets": entries,
+        }
+        for doc, entries in sorted(qv_groups.items())
+    ]
+    qliksense_exports = [
+        {
+            "app_id": app_id,
+            "target_count": len(entries),
+            "exact_host_cookies": True,
+            "export_method": "qix_engine_export_data",
+            "probe_requests": qliksense_qix_probe_requests(app_id),
+            "export_template": qliksense_export_data_request(object_handle=2, fmt="OOXML"),
+            "targets": entries,
+        }
+        for app_id, entries in sorted(qs_groups.items())
+    ]
+
+    return {
+        "kind": "portal_export_manifest",
+        "source": inventory.get("base_url"),
+        "output_dir": output_dir,
+        "sealed_writes_only": True,
+        "summary": {
+            "static_count": len(static_downloads),
+            "qlikview_doc_count": len(qlikview_exports),
+            "qliksense_app_count": len(qliksense_exports),
+        },
+        "static_downloads": static_downloads,
+        "qlikview_exports": qlikview_exports,
+        "qliksense_exports": qliksense_exports,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
+    usage = (
+        "Usage: qlik_portal.py {parse <shell.htm> [--base-url URL] | "
+        "diff <before.json> <after.json> | graph <inventory.json> | "
+        "manifest <inventory.json> [--output-dir DIR]}"
+    )
     if not args:
-        print(
-            "Usage: qlik_portal.py {parse <shell.htm> [--base-url URL] | diff <before.json> <after.json> | graph <inventory.json>}",
-            file=sys.stderr,
-        )
+        print(usage, file=sys.stderr)
         return 1
     cmd = args[0]
     if cmd == "parse" and len(args) >= 2:
@@ -431,10 +531,18 @@ def main(argv: list[str] | None = None) -> int:
         inventory = json.loads(Path(args[1]).read_text(encoding="utf-8"))
         print(json.dumps(portal_to_graph_records(inventory), indent=2))
         return 0
-    print(
-        "Usage: qlik_portal.py {parse <shell.htm> [--base-url URL] | diff <before.json> <after.json> | graph <inventory.json>}",
-        file=sys.stderr,
-    )
+    if cmd == "manifest" and len(args) >= 2:
+        output_dir = "sealed-exports"
+        if "--output-dir" in args:
+            idx = args.index("--output-dir")
+            if idx + 1 >= len(args):
+                print("Missing value for --output-dir", file=sys.stderr)
+                return 1
+            output_dir = args[idx + 1]
+        inventory = json.loads(Path(args[1]).read_text(encoding="utf-8"))
+        print(json.dumps(export_manifest_from_inventory(inventory, output_dir=output_dir), indent=2))
+        return 0
+    print(usage, file=sys.stderr)
     return 1
 
 
