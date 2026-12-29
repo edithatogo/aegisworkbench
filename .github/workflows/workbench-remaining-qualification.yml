@@ -13,7 +13,7 @@ permissions:
 jobs:
   valuation:
     name: Dapane native known answer
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 35
     env:
       REVISION: b6aa4fae15a2b87654f9eab779fda19d24772fb9
@@ -58,7 +58,7 @@ jobs:
 
   simulation:
     name: Kairos native replay known answer
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 35
     env:
       REVISION: 5562bbfc2da9a0149c94de60ace847809ebc103a
@@ -110,7 +110,7 @@ jobs:
 
   models:
     name: Pinned neural inference benchmark
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     env:
       PYTHONDONTWRITEBYTECODE: '1'
