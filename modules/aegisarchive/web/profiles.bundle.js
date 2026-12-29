@@ -176,6 +176,62 @@
       }
     ]
   },
+  "qlik_portal_example": {
+    "archival": {
+      "deduplicate_payloads": true,
+      "enable_opfs_streaming": true,
+      "generate_cdx": true,
+      "operator": "Enterprise Records Officer",
+      "organization": "Enterprise Records & Compliance",
+      "warc_prefix": "qlik_portal"
+    },
+    "authentication": {
+      "allowed_domains": [
+        "qlikview.intranet.local",
+        "qliksense.intranet.local"
+      ],
+      "mode": "browser_handoff"
+    },
+    "description": "Low-impact mapping profile template for authorised hybrid QlikView and Qlik Sense intranet portals using browser handoff authentication.",
+    "politeness": {
+      "adaptive_ewma_backoff": true,
+      "burst_limit": 3,
+      "concurrency": 1,
+      "consecutive_error_tripwire": 3,
+      "cooldown_seconds": 90,
+      "jitter_distribution": "gaussian",
+      "max_delay_ms": 3500,
+      "max_requests_per_minute": 20,
+      "min_delay_ms": 1500,
+      "respect_retry_after": true
+    },
+    "profile_id": "qlik_portal_example",
+    "profile_name": "Hybrid QlikView / Qlik Sense Portal",
+    "target": {
+      "allowed_domains": [
+        "qlikview.intranet.local",
+        "qliksense.intranet.local"
+      ],
+      "asset_extensions": [
+        ".pdf",
+        ".doc",
+        ".docx",
+        ".xlsx",
+        ".csv"
+      ],
+      "max_depth": 4,
+      "max_pages": 500,
+      "path_blacklist_regex": "login\\.htm|login_fail\\.htm|Authenticate\\.aspx",
+      "path_whitelist_regex": "",
+      "seed_urls": {
+        "tier_1_core": [
+          "https://qlikview.intranet.local/portal.htm"
+        ],
+        "tier_2_breadth": [],
+        "tier_3_discovery": []
+      }
+    }
+  },
   "rapid_research": {
     "archival": {
       "deduplicate_payloads": true,
