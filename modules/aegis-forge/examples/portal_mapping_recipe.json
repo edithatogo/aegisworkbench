@@ -1,0 +1,57 @@
+{
+  "recipe_id": "readonly_portal_mapping",
+  "title": "Read-only hybrid BI portal mapping",
+  "mode": "read_only",
+  "secret_brokerage": {
+    "strategy": "host_os_keychain",
+    "persist_secrets_on_edge_device": false,
+    "exact_host_cookies": true
+  },
+  "steps": [
+    {
+      "id": "verify_session",
+      "action": "check_auth_handoff",
+      "fail_on": "login_redirect",
+      "notes": "Confirm authenticated browser context and host-scoped cookies before mapping."
+    },
+    {
+      "id": "parse_shell",
+      "command": [
+        "python3",
+        "modules/aegisarchive/cli/qlik_portal.py",
+        "parse",
+        "${SHELL_HTML}",
+        "--base-url",
+        "${PORTAL_URL}"
+      ],
+      "output": "${RUN_DIR}/inventory.json"
+    },
+    {
+      "id": "export_graph",
+      "command": [
+        "python3",
+        "modules/aegisarchive/cli/qlik_portal.py",
+        "graph",
+        "${RUN_DIR}/inventory.json"
+      ],
+      "output": "${RUN_DIR}/graph.json"
+    },
+    {
+      "id": "diff_previous",
+      "optional": true,
+      "command": [
+        "python3",
+        "modules/aegisarchive/cli/qlik_portal.py",
+        "diff",
+        "${PREVIOUS_INVENTORY_JSON}",
+        "${RUN_DIR}/inventory.json"
+      ],
+      "output": "${RUN_DIR}/diff.json"
+    }
+  ],
+  "receipt": {
+    "hash_algorithm": "sha256",
+    "include_outputs": true,
+    "redact_sensitive_headers": true
+  }
+}

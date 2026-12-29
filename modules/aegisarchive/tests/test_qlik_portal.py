@@ -195,6 +195,82 @@ class QlikPortalTests(unittest.TestCase):
         )
         self.assertEqual(strict_headers["Cookie"], "host_tok=1")
 
+    def test_write_metadata_attachment_and_isolated_probe_plan(self) -> None:
+        import tempfile
+
+        inv = qlik_portal.parse_portal_nav(
+            SAMPLE_HTML,
+            base_url="https://qlikview.intranet.local/portal.htm",
+        )
+        plan = qlik_portal.build_isolated_probe_plan(inv)
+        self.assertEqual(plan["origin_count"], 2)
+        self.assertEqual(plan["job_count"], 7)
+        self.assertTrue(
+            all(
+                job["exact_host_cookies"]
+                for jobs in plan["origins"].values()
+                for job in jobs
+            )
+        )
+        self.assertTrue(
+            all(j["probe"]["kind"] == "dom_js" for j in plan["origins"]["qlikview.intranet.local"])
+        )
+        self.assertTrue(
+            all(j["probe"]["kind"] == "qix_ws" for j in plan["origins"]["qliksense.intranet.local"])
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            receipt = qlik_portal.write_metadata_attachment(
+                tmp,
+                "https://qlikview.intranet.local/portal.htm",
+                plan,
+                kind="probe_plan",
+            )
+            self.assertEqual(len(receipt["sha256"]), 64)
+            self.assertTrue(Path(receipt["path"]).is_file())
+            self.assertGreater(receipt["bytes"], 100)
+
+    def test_knowledge_snapshot_motion_ocel_and_forge_recipe(self) -> None:
+        repo_root = MODULE_ROOT.parent.parent
+        sys.path.insert(0, str(repo_root / "modules" / "aegis-knowledge"))
+        sys.path.insert(0, str(repo_root / "modules" / "aegis-motion"))
+        import portal_import  # noqa: E402
+        import portal_telemetry  # noqa: E402
+
+        inv = qlik_portal.parse_portal_nav(
+            SAMPLE_HTML,
+            base_url="https://qlikview.intranet.local/portal.htm",
+        )
+        graph = qlik_portal.portal_to_graph_records(inv)
+        snap1 = portal_import.build_portal_snapshot(graph, snapshot_id="snap-1")
+        snap2 = portal_import.build_portal_snapshot(
+            {**graph, "nodes": graph["nodes"][:-1]},
+            snapshot_id="snap-2",
+            previous_snapshot=snap1,
+        )
+        self.assertEqual(len(snap1["sha256"]), 64)
+        self.assertEqual(len(snap2["removed_node_ids"]), 1)
+        self.assertEqual(snap2["previous_snapshot_id"], "snap-1")
+
+        ocel = portal_telemetry.crawl_events_to_ocel(
+            [
+                {"event": "captured", "url": "https://qlikview.intranet.local/portal.htm", "status": 200, "elapsed_ms": 120},
+                {"event": "failed", "url": "https://qliksense.intranet.local/app/x", "status": 431, "elapsed_ms": 50},
+                {"event": "auth_handoff_required", "url": "https://qlikview.intranet.local/a", "reason": "login_redirect"},
+            ]
+        )
+        self.assertEqual(ocel["ocel_version"], "2.0")
+        self.assertEqual(ocel["summary"]["http_431"], 1)
+        self.assertEqual(ocel["summary"]["auth_handoff_required"], 1)
+        self.assertEqual(ocel["summary"]["failed"], 1)
+
+        recipe = json.loads(
+            (repo_root / "modules" / "aegis-forge" / "examples" / "portal_mapping_recipe.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(recipe["mode"], "read_only")
+        self.assertFalse(recipe["secret_brokerage"]["persist_secrets_on_edge_device"])
+        self.assertTrue(recipe["secret_brokerage"]["exact_host_cookies"])
+
     def test_qlik_portal_profile_matches_schema_contract(self) -> None:
         schema = json.loads((MODULE_ROOT / "profiles" / "schema.json").read_text(encoding="utf-8"))
         profile = json.loads((MODULE_ROOT / "profiles" / "qlik_portal_example.json").read_text(encoding="utf-8"))

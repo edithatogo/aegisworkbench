@@ -1,6 +1,6 @@
 # Enterprise Portal Mapping & Session Resilience
 
-- **Status:** In progress (core generic helpers implemented; live SSO/browser qualification remains gated)
+- **Status:** Completed locally in PR #180 (Phases 1–3 implemented; live SSO/browser qualification remains gated)
 - **Specification:** [spec.md](./spec.md)
 - **Plan:** [plan.md](./plan.md)
 - **Metadata:** [metadata.json](./metadata.json)

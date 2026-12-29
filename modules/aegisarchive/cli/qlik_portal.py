@@ -9,6 +9,7 @@ contexts without requiring third-party dependencies.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -336,6 +337,68 @@ def portal_to_graph_records(inventory: dict[str, Any]) -> dict[str, Any]:
         "edge_count": len(unique_edges),
         "nodes": list(nodes.values()),
         "edges": unique_edges,
+    }
+
+
+def write_metadata_attachment(
+    output_dir: str | Path,
+    source_url: str,
+    payload: dict[str, Any],
+    *,
+    kind: str = "portal_metadata",
+) -> dict[str, Any]:
+    """Persist a canonical JSON metadata attachment with a SHA-256 receipt."""
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    raw = json.dumps(payload, indent=2, sort_keys=True).encode("utf-8")
+    digest = hashlib.sha256(raw).hexdigest()
+    filename = f"{kind}_{digest[:12]}.json"
+    dest = out_dir / filename
+    dest.write_bytes(raw)
+    return {
+        "kind": kind,
+        "source_url": source_url,
+        "path": str(dest),
+        "bytes": len(raw),
+        "sha256": digest,
+    }
+
+
+def build_isolated_probe_plan(inventory: dict[str, Any]) -> dict[str, Any]:
+    """Build per-origin read-only probe jobs using isolated cookie scopes.
+
+    Groups QlikView and Qlik Sense targets by origin so browser adapters can
+    create one minimal cookie context per host (avoiding ``HTTP 431`` header
+    overflow from accumulated parent-domain SSO cookies).
+    """
+    origins: dict[str, list[dict[str, Any]]] = {}
+    for item in inventory.get("items") or []:
+        backend = item.get("backend")
+        if backend not in ("qlikview", "qliksense"):
+            continue
+        url = str(item.get("resolved_url") or item.get("href") or "")
+        parsed = urlparse(url)
+        origin = parsed.hostname or backend
+        job: dict[str, Any] = {
+            "title": item.get("title"),
+            "backend": backend,
+            "url": url,
+            "exact_host_cookies": True,
+        }
+        if backend == "qlikview":
+            job["probe"] = {"kind": "dom_js", "script": qlikview_probe_js()}
+        else:
+            app_id = item.get("app_id")
+            job["probe"] = {
+                "kind": "qix_ws",
+                "requests": qliksense_qix_probe_requests(str(app_id)) if app_id else [],
+            }
+        origins.setdefault(origin, []).append(job)
+
+    return {
+        "origin_count": len(origins),
+        "job_count": sum(len(jobs) for jobs in origins.values()),
+        "origins": {host: jobs for host, jobs in sorted(origins.items())},
     }
 
 

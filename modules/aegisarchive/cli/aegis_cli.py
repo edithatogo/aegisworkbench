@@ -502,10 +502,20 @@ def main():
                     continue
                 headers = normalize_headers(resp.headers.items())
                 status = resp.status
+                content_type = headers.get('content-type', '')
+                final_url = resp.geturl() if hasattr(resp, 'geturl') else url
+                if authentication.get('pause_on_login_redirect') or authentication.get('mode') in ('browser_session', 'browser_handoff'):
+                    from qlik_portal import is_login_redirect
+                    sample = body.decode('utf-8', errors='replace') if 'html' in content_type.lower() else ''
+                    if is_login_redirect(final_url, sample):
+                        outcomes[url].update(state='paused', reason='login_redirect', final_url=final_url, status=status)
+                        event('auth_handoff_required', url=url, final_url=final_url, reason='login_redirect')
+                        limitations.append({'source': url, 'reason': 'login_redirect', 'final_url': final_url})
+                        queue.appendleft((url, depth, retries))
+                        break
                 archive_response(url, status, headers, body, dict(req.header_items()))
                 politeness.record_success(url, int((time.time() - start_t) * 1000))
                 outcomes[url].update(state='captured', reason=None, status=status, sha256=hashlib.sha256(body).hexdigest(), bytes=len(body))
-                content_type = headers.get('content-type', '')
                 if not decision['traverse']:
                     continue
                 if kind == 'sitemap':
