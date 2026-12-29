@@ -26,3 +26,7 @@ for outstanding release checks.
 - [ ] **Track: Unified diarization & personal NAS offload**
   *Link: [Requirements, design and plan](./tracks/dictation_diarization_nas_20261223/index.md)*
   *Status: In progress in [PR #173](https://github.com/edithatogo/aegisworkbench/pull/173). Unifies local Mac and `aegisworkbench` onto pinned `transcribe.cpp` v0.6.0 (`parakeet-tdt-0.6b-v2/v3` + `sortformer-v2.1` F16 + optional macOS Metal), preserves `local_assets.py` SHA-256 and `Aegis Dictate` non-agentic boundaries, and records the minimal Docker/Tailscale NAS setup. G2 remains open.*
+
+- [ ] **Track: Enterprise portal mapping & session resilience**
+  *Link: [Specification and plan](./tracks/enterprise_portal_mapping_20261229/index.md)*
+  *Status: In progress in [PR #180](https://github.com/edithatogo/aegisworkbench/pull/180). Phase 1 delivers generic hybrid QlikView/Qlik Sense nav parsing, opt-in `exact_host_cookies` (`HTTP 431` mitigation), login-redirect detection, drift/migration diffing, and Knowledge graph record export. Phase 2 (live crawl pause/resume & isolated browser adapter) and Phase 3 (Motion/Forge integration) remain open.*

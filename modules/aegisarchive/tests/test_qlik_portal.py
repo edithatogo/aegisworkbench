@@ -124,6 +124,77 @@ class QlikPortalTests(unittest.TestCase):
         reqs = qlik_portal.qliksense_qix_probe_requests("00000000-0000-4000-8000-000000000001")
         self.assertEqual([r["method"] for r in reqs], ["OpenDoc", "GetAllInfos", "GetAppLayout"])
 
+    def test_diff_portal_inventories_tracks_added_removed_moved_and_migrated(self) -> None:
+        before = {
+            "items": [
+                {"category": "Ops", "submenu": None, "title": "Summary", "backend": "qlikview", "href": "/old"},
+                {"category": "Ops", "submenu": None, "title": "Retired", "backend": "qlikview", "href": "/gone"},
+                {"category": "Finance", "submenu": None, "title": "Billing", "backend": "qliksense", "href": "/bill"},
+            ]
+        }
+        after = {
+            "items": [
+                {"category": "Ops", "submenu": None, "title": "Summary", "backend": "qliksense", "href": "/new"},
+                {"category": "Ops", "submenu": None, "title": "New View", "backend": "qliksense", "href": "/added"},
+                {"category": "Revenue", "submenu": "Core", "title": "Billing", "backend": "qliksense", "href": "/bill"},
+            ]
+        }
+        diff = qlik_portal.diff_portal_inventories(before, after)
+        self.assertEqual(diff["added_count"], 1)
+        self.assertEqual(diff["removed_count"], 1)
+        self.assertEqual(diff["moved_count"], 1)
+        self.assertEqual(diff["migrated_count"], 1)
+        self.assertEqual(diff["migrated"][0]["title"], "Summary")
+        self.assertEqual(diff["moved"][0]["to"], ["Revenue", "Core"])
+
+    def test_portal_to_graph_records_builds_source_linked_hierarchy(self) -> None:
+        inv = qlik_portal.parse_portal_nav(
+            SAMPLE_HTML,
+            base_url="https://qlikview.intranet.local/portal.htm",
+        )
+        graph = qlik_portal.portal_to_graph_records(inv)
+        self.assertEqual(graph["kind"], "portal_graph")
+        self.assertEqual(graph["source"], "https://qlikview.intranet.local/portal.htm")
+        self.assertGreater(graph["node_count"], 10)
+        self.assertGreater(graph["edge_count"], 10)
+        relations = {edge["relation"] for edge in graph["edges"]}
+        self.assertEqual(relations, {"has_category", "has_submenu", "links_to"})
+
+    def test_auth_exact_host_cookies_excludes_parent_domain_cookies(self) -> None:
+        import auth  # noqa: E402
+
+        storage_state = json.dumps(
+            {
+                "cookies": [
+                    {"name": "host_tok", "value": "1", "domain": "qliksense.intranet.local", "path": "/", "secure": True},
+                    {"name": "parent_tok", "value": "2", "domain": ".intranet.local", "path": "/", "secure": True},
+                ]
+            }
+        )
+        default_headers = auth.request_headers(
+            {
+                "mode": "browser_session",
+                "source": storage_state,
+                "allowed_domains": ["qliksense.intranet.local"],
+            },
+            "https://qliksense.intranet.local/sense/app/x",
+            now=100.0,
+        )
+        self.assertIn("host_tok=1", default_headers["Cookie"])
+        self.assertIn("parent_tok=2", default_headers["Cookie"])
+
+        strict_headers = auth.request_headers(
+            {
+                "mode": "browser_session",
+                "source": storage_state,
+                "allowed_domains": ["qliksense.intranet.local"],
+                "exact_host_cookies": True,
+            },
+            "https://qliksense.intranet.local/sense/app/x",
+            now=100.0,
+        )
+        self.assertEqual(strict_headers["Cookie"], "host_tok=1")
+
     def test_qlik_portal_profile_matches_schema_contract(self) -> None:
         schema = json.loads((MODULE_ROOT / "profiles" / "schema.json").read_text(encoding="utf-8"))
         profile = json.loads((MODULE_ROOT / "profiles" / "qlik_portal_example.json").read_text(encoding="utf-8"))

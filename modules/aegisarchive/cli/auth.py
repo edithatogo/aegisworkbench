@@ -28,7 +28,7 @@ def _browser_session(config):
         raise ValueError('browser session cookies must be a list')
     return headers, cookies
 
-def _session_cookie_header(cookies, url, now):
+def _session_cookie_header(cookies, url, now, exact_host_only=False):
     parsed = urlparse(url)
     host = (parsed.hostname or '').lower()
     path = parsed.path or '/'
@@ -36,8 +36,12 @@ def _session_cookie_header(cookies, url, now):
     for cookie in cookies:
         if not isinstance(cookie, dict) or not cookie.get('name'):
             continue
-        domain = str(cookie.get('domain', '')).lower().lstrip('.')
-        if not domain or (host != domain and (not str(cookie.get('domain', '')).startswith('.') or not host.endswith('.' + domain))):
+        raw_domain = str(cookie.get('domain', '')).lower()
+        domain = raw_domain.lstrip('.')
+        if exact_host_only:
+            if not domain or host != domain:
+                continue
+        elif not domain or (host != domain and (not raw_domain.startswith('.') or not host.endswith('.' + domain))):
             continue
         cookie_path = str(cookie.get('path') or '/')
         if cookie.get('secure') and parsed.scheme != 'https':
@@ -66,7 +70,12 @@ def request_headers(config, url, now=None):
     if mode == 'browser_session':
         session_headers, cookies = _browser_session(config)
         result = dict(session_headers)
-        cookie = _session_cookie_header(cookies, url, time.time() if now is None else now)
+        cookie = _session_cookie_header(
+            cookies,
+            url,
+            time.time() if now is None else now,
+            exact_host_only=bool(config.get('exact_host_cookies', False)),
+        )
         if cookie:
             result['Cookie'] = cookie
         return result

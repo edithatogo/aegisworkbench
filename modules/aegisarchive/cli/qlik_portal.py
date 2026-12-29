@@ -239,22 +239,140 @@ def qliksense_qix_probe_requests(app_id: str) -> list[dict[str, Any]]:
     ]
 
 
+def diff_portal_inventories(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
+    """Compare two portal inventories and report added, removed, moved, and migrated items."""
+    def _index(inv: dict[str, Any]) -> dict[str, dict[str, Any]]:
+        out: dict[str, dict[str, Any]] = {}
+        for item in inv.get("items") or []:
+            title = str(item.get("title") or "").strip()
+            if title:
+                out[title] = item
+        return out
+
+    old = _index(before)
+    new = _index(after)
+
+    added = [new[t] for t in sorted(new.keys() - old.keys())]
+    removed = [old[t] for t in sorted(old.keys() - new.keys())]
+    moved: list[dict[str, Any]] = []
+    migrated: list[dict[str, Any]] = []
+
+    for title in sorted(old.keys() & new.keys()):
+        prev = old[title]
+        curr = new[title]
+        prev_loc = (prev.get("category"), prev.get("submenu"))
+        curr_loc = (curr.get("category"), curr.get("submenu"))
+        if prev_loc != curr_loc:
+            moved.append({"title": title, "from": list(prev_loc), "to": list(curr_loc)})
+        if prev.get("backend") != curr.get("backend"):
+            migrated.append(
+                {
+                    "title": title,
+                    "from_backend": prev.get("backend"),
+                    "to_backend": curr.get("backend"),
+                    "from_href": prev.get("href"),
+                    "to_href": curr.get("href"),
+                }
+            )
+
+    return {
+        "added_count": len(added),
+        "removed_count": len(removed),
+        "moved_count": len(moved),
+        "migrated_count": len(migrated),
+        "added": added,
+        "removed": removed,
+        "moved": moved,
+        "migrated": migrated,
+    }
+
+
+def portal_to_graph_records(inventory: dict[str, Any]) -> dict[str, Any]:
+    """Convert a parsed portal inventory into source-linked graph nodes and edges."""
+    portal_id = str(inventory.get("base_url") or inventory.get("nav_id") or "portal")
+    nodes: dict[str, dict[str, Any]] = {
+        f"portal:{portal_id}": {"id": f"portal:{portal_id}", "type": "portal", "label": portal_id}
+    }
+    edges: list[dict[str, str]] = []
+
+    def _add_node(node_id: str, node_type: str, label: str, **meta: Any) -> None:
+        if node_id not in nodes:
+            nodes[node_id] = {"id": node_id, "type": node_type, "label": label, **meta}
+
+    for item in inventory.get("items") or []:
+        category = str(item.get("category") or "Uncategorized")
+        submenu = item.get("submenu")
+        title = str(item.get("title") or "Untitled")
+        backend = str(item.get("backend") or "unknown")
+        href = str(item.get("href") or "")
+
+        cat_id = f"category:{category}"
+        _add_node(cat_id, "category", category)
+        edges.append({"from": f"portal:{portal_id}", "to": cat_id, "relation": "has_category"})
+
+        parent_id = cat_id
+        if submenu:
+            sub_id = f"submenu:{category}/{submenu}"
+            _add_node(sub_id, "submenu", str(submenu))
+            edges.append({"from": cat_id, "to": sub_id, "relation": "has_submenu"})
+            parent_id = sub_id
+
+        item_id = f"item:{backend}:{href}"
+        _add_node(
+            item_id,
+            "portal_item",
+            title,
+            backend=backend,
+            href=href,
+            source=inventory.get("base_url"),
+        )
+        edges.append({"from": parent_id, "to": item_id, "relation": "links_to"})
+
+    unique_edges = list({(e["from"], e["to"], e["relation"]): e for e in edges}.values())
+    return {
+        "kind": "portal_graph",
+        "source": inventory.get("base_url"),
+        "node_count": len(nodes),
+        "edge_count": len(unique_edges),
+        "nodes": list(nodes.values()),
+        "edges": unique_edges,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    if len(args) < 2 or args[0] != "parse":
-        print("Usage: qlik_portal.py parse <path-to-shell.htm> [--base-url URL]", file=sys.stderr)
+    if not args:
+        print(
+            "Usage: qlik_portal.py {parse <shell.htm> [--base-url URL] | diff <before.json> <after.json> | graph <inventory.json>}",
+            file=sys.stderr,
+        )
         return 1
-    base_url: str | None = None
-    if "--base-url" in args:
-        idx = args.index("--base-url")
-        if idx + 1 >= len(args):
-            print("Missing value for --base-url", file=sys.stderr)
-            return 1
-        base_url = args[idx + 1]
-    raw = Path(args[1]).read_text(encoding="utf-8", errors="replace")
-    result = parse_portal_nav(raw, base_url=base_url)
-    print(json.dumps(result, indent=2))
-    return 0
+    cmd = args[0]
+    if cmd == "parse" and len(args) >= 2:
+        base_url: str | None = None
+        if "--base-url" in args:
+            idx = args.index("--base-url")
+            if idx + 1 >= len(args):
+                print("Missing value for --base-url", file=sys.stderr)
+                return 1
+            base_url = args[idx + 1]
+        raw = Path(args[1]).read_text(encoding="utf-8", errors="replace")
+        print(json.dumps(parse_portal_nav(raw, base_url=base_url), indent=2))
+        return 0
+    if cmd == "diff" and len(args) == 3:
+        before = json.loads(Path(args[1]).read_text(encoding="utf-8"))
+        after = json.loads(Path(args[2]).read_text(encoding="utf-8"))
+        print(json.dumps(diff_portal_inventories(before, after), indent=2))
+        return 0
+    if cmd == "graph" and len(args) == 2:
+        inventory = json.loads(Path(args[1]).read_text(encoding="utf-8"))
+        print(json.dumps(portal_to_graph_records(inventory), indent=2))
+        return 0
+    print(
+        "Usage: qlik_portal.py {parse <shell.htm> [--base-url URL] | diff <before.json> <after.json> | graph <inventory.json>}",
+        file=sys.stderr,
+    )
+    return 1
 
 
 if __name__ == "__main__":
