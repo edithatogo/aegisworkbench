@@ -11,6 +11,21 @@ BUILD = runpy.run_path(str(BRIDGE / "prepare.py"))
 
 
 class BridgeBuildTests(unittest.TestCase):
+    def test_exact_direct_versions_match_locked_bridge_edges(self):
+        manifest = tomllib.loads((BRIDGE / "Cargo.toml").read_text())
+        packages = tomllib.loads((BRIDGE / "Cargo.lock").read_text())["package"]
+        root = next(p for p in packages if p["name"] == manifest["package"]["name"])
+        for name, dep in manifest["dependencies"].items():
+            spec = dep if isinstance(dep, str) else dep["version"]
+            if not spec.startswith("="):
+                continue
+            with self.subTest(dependency=name):
+                versions = [p["version"] for p in packages if p["name"] == name]
+                self.assertIn(spec[1:], versions)
+                # Cargo distinguishes the direct edge when a provider uses another version.
+                edge = name if len(versions) == 1 else f"{name} {spec[1:]}"
+                self.assertIn(edge, root["dependencies"])
+
     def test_locked_sources_and_patches(self):
         packages = tomllib.loads((BRIDGE / "Cargo.lock").read_text())["package"]
         patches = tomllib.loads((BRIDGE / "Cargo.toml").read_text())["patch"]["crates-io"]
