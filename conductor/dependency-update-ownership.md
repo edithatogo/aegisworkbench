@@ -22,3 +22,11 @@ Local Renovate CLI and full preset-resolution service are unavailable. These sou
 - [Renovate: match-everything pattern](https://docs.renovatebot.com/string-pattern-matching/#special-case-match-everything): the single `*` pattern covers all package names.
 - [Renovate: ignorePaths](https://docs.renovatebot.com/configuration-options/#ignorepaths): this list replaces inherited exclusions.
 - [Renovate: GitHub Actions file matching](https://docs.renovatebot.com/modules/manager/github-actions/#file-matching): matching includes nested workflow paths.
+
+## Motion bridge dependency review on 29 December 2026
+
+PR #182 proposed two direct Cargo version changes without a matching lockfile. The bridge and the verified copy of `process_mining` 0.7.1 must use a compatible SQLite binding. Combining `rusqlite` 0.44.0 with the provider's 0.41.1 pulls in two crates that link the same native SQLite library. Cargo refused that combination.
+
+Retain the verified 0.41.1 patch and its existing archive checksum until the provider can move with it. The bridge can use `quick-xml` 0.43.0 alongside the provider's 0.42.0. Run Cargo in the disposable directory produced by `prepare.py` so the four verified patch sources exist. Review the resulting lockfile against the bridge's direct dependencies before updating the tracked copy.
+
+The regression test failed on both original pins. After repair, all 67 Motion tests passed with Python 3.15.3 on macOS. Cargo 1.101.0 built the bridge with `--locked --offline` and the synthetic bridge qualification passed. The hosted platform checks remain separate. If the XML update must be withdrawn, restore the bridge manifest and lockfile together from the pre-PR base, then repeat the same checks.
