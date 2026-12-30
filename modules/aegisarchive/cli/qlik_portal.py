@@ -9,12 +9,15 @@ contexts without requiring third-party dependencies.
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import html
 import json
 import re
+import shutil
 import sys
 from collections.abc import Iterable
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -500,48 +503,242 @@ def export_manifest_from_inventory(
     }
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _safe_token(value: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", value.strip()).strip("._-")
+    return cleaned or "item"
+
+
+def load_completed_periods(receipt_log: str | Path, dataset_id: str) -> set[str]:
+    """Return period tokens already sealed for ``dataset_id`` in a JSONL receipt log."""
+    path = Path(receipt_log)
+    if not path.is_file():
+        return set()
+    done: set[str] = set()
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if rec.get("dataset") == dataset_id and rec.get("period"):
+            done.add(str(rec["period"]))
+    return done
+
+
+def seal_export_file(
+    src_path: str | Path,
+    sealed_root: str | Path,
+    dataset_id: str,
+    period: str,
+    *,
+    receipt_log: str | Path,
+    run_date: str | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Copy a staged export once to an immutable dated path and append a SHA-256 receipt.
+
+    Prevents in-place overwrites inside versioned cloud sync folders (e.g.
+    OneDrive/SharePoint) and skips identical duplicates safely.
+    """
+    src = Path(src_path)
+    if not src.is_file():
+        raise FileNotFoundError(f"Export file not found: {src}")
+
+    safe_dataset = _safe_token(dataset_id)
+    safe_period = _safe_token(period)
+    stamp = run_date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    ext = src.suffix.lower() or ".xlsx"
+    sha256 = _sha256_file(src)
+    size = src.stat().st_size
+
+    dest_dir = Path(sealed_root) / safe_dataset
+    dest = dest_dir / f"{safe_dataset}_{safe_period}_{stamp}{ext}"
+    if dest.exists():
+        if _sha256_file(dest) == sha256:
+            return {
+                "status": "skipped_duplicate",
+                "dataset": safe_dataset,
+                "period": safe_period,
+                "file": str(dest),
+                "sha256": sha256,
+                "bytes": size,
+            }
+        dest = dest_dir / f"{safe_dataset}_{safe_period}_{stamp}_{sha256[:8]}{ext}"
+
+    receipt = {
+        "ts": datetime.now(timezone.utc).isoformat(),
+        "status": "dry_run" if dry_run else "sealed",
+        "dataset": safe_dataset,
+        "period": safe_period,
+        "file": str(dest),
+        "sha256": sha256,
+        "bytes": size,
+    }
+    if not dry_run:
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dest)
+        log_path = Path(receipt_log)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(receipt, separators=(",", ":")) + "\n")
+    return receipt
+
+
+def build_period_backfill_plan(
+    dataset_id: str,
+    source_url: str,
+    periods_csv_path: str | Path,
+    *,
+    receipt_log: str | Path | None = None,
+    sealed_root: str | Path | None = None,
+    browser_profile_dir: str | None = None,
+    run_date: str | None = None,
+) -> dict[str, Any]:
+    """Build a resumable per-period export plan for browser or PAD runners."""
+    safe_dataset = _safe_token(dataset_id)
+    stamp = run_date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    completed = load_completed_periods(receipt_log, safe_dataset) if receipt_log else set()
+    rows: list[dict[str, Any]] = []
+    skipped = 0
+
+    with Path(periods_csv_path).open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        for raw in reader:
+            period = str(raw.get("period") or "").strip()
+            if not period:
+                continue
+            search_filter = str(raw.get("qlik_search") or raw.get("search_filter") or "").strip()
+            csv_status = str(raw.get("status") or "").strip().lower()
+            already_done = (period in completed) or (csv_status == "done")
+            if already_done:
+                skipped += 1
+            safe_period = _safe_token(period)
+            target_name = f"{safe_dataset}_{safe_period}_{stamp}.xlsx"
+            target_path = (
+                str(Path(sealed_root) / safe_dataset / target_name) if sealed_root else target_name
+            )
+            rows.append(
+                {
+                    "period": period,
+                    "qlik_search": search_filter,
+                    "status": "skipped" if already_done else "pending",
+                    "target_file": target_path,
+                }
+            )
+
+    browser_args = ["--no-first-run"]
+    if browser_profile_dir:
+        browser_args.append(f"--user-data-dir={browser_profile_dir}")
+
+    return {
+        "kind": "portal_period_backfill_plan",
+        "dataset": safe_dataset,
+        "source_url": source_url,
+        "exact_host_cookies": True,
+        "sealed_writes_only": True,
+        "browser_launch_args": browser_args,
+        "total_periods": len(rows),
+        "skipped_count": skipped,
+        "pending_count": len(rows) - skipped,
+        "periods": rows,
+    }
+
+
+def _flag_value(args: list[str], flag: str, default: str | None = None) -> str | None:
+    if flag not in args:
+        return default
+    idx = args.index(flag)
+    if idx + 1 >= len(args):
+        raise ValueError(f"Missing value for {flag}")
+    return args[idx + 1]
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     usage = (
         "Usage: qlik_portal.py {parse <shell.htm> [--base-url URL] | "
         "diff <before.json> <after.json> | graph <inventory.json> | "
-        "manifest <inventory.json> [--output-dir DIR]}"
+        "manifest <inventory.json> [--output-dir DIR] | "
+        "backfill-plan --dataset-id ID --url URL --periods FILE.csv "
+        "[--receipt-log runs.jsonl] [--sealed-dir DIR] [--profile-dir DIR] [--date YYYY-MM-DD] | "
+        "seal --src FILE --sealed-dir DIR --dataset-id ID --period PERIOD "
+        "--receipt-log runs.jsonl [--date YYYY-MM-DD] [--dry-run]}"
     )
     if not args:
         print(usage, file=sys.stderr)
         return 1
     cmd = args[0]
-    if cmd == "parse" and len(args) >= 2:
-        base_url: str | None = None
-        if "--base-url" in args:
-            idx = args.index("--base-url")
-            if idx + 1 >= len(args):
-                print("Missing value for --base-url", file=sys.stderr)
+    try:
+        if cmd == "parse" and len(args) >= 2:
+            base_url = _flag_value(args, "--base-url")
+            raw = Path(args[1]).read_text(encoding="utf-8", errors="replace")
+            print(json.dumps(parse_portal_nav(raw, base_url=base_url), indent=2))
+            return 0
+        if cmd == "diff" and len(args) == 3:
+            before = json.loads(Path(args[1]).read_text(encoding="utf-8"))
+            after = json.loads(Path(args[2]).read_text(encoding="utf-8"))
+            print(json.dumps(diff_portal_inventories(before, after), indent=2))
+            return 0
+        if cmd == "graph" and len(args) == 2:
+            inventory = json.loads(Path(args[1]).read_text(encoding="utf-8"))
+            print(json.dumps(portal_to_graph_records(inventory), indent=2))
+            return 0
+        if cmd == "manifest" and len(args) >= 2:
+            output_dir = _flag_value(args, "--output-dir", "sealed-exports") or "sealed-exports"
+            inventory = json.loads(Path(args[1]).read_text(encoding="utf-8"))
+            print(json.dumps(export_manifest_from_inventory(inventory, output_dir=output_dir), indent=2))
+            return 0
+        if cmd == "backfill-plan":
+            dataset_id = _flag_value(args, "--dataset-id")
+            url = _flag_value(args, "--url")
+            periods_csv = _flag_value(args, "--periods")
+            if not dataset_id or not url or not periods_csv:
+                print(usage, file=sys.stderr)
                 return 1
-            base_url = args[idx + 1]
-        raw = Path(args[1]).read_text(encoding="utf-8", errors="replace")
-        print(json.dumps(parse_portal_nav(raw, base_url=base_url), indent=2))
-        return 0
-    if cmd == "diff" and len(args) == 3:
-        before = json.loads(Path(args[1]).read_text(encoding="utf-8"))
-        after = json.loads(Path(args[2]).read_text(encoding="utf-8"))
-        print(json.dumps(diff_portal_inventories(before, after), indent=2))
-        return 0
-    if cmd == "graph" and len(args) == 2:
-        inventory = json.loads(Path(args[1]).read_text(encoding="utf-8"))
-        print(json.dumps(portal_to_graph_records(inventory), indent=2))
-        return 0
-    if cmd == "manifest" and len(args) >= 2:
-        output_dir = "sealed-exports"
-        if "--output-dir" in args:
-            idx = args.index("--output-dir")
-            if idx + 1 >= len(args):
-                print("Missing value for --output-dir", file=sys.stderr)
+            plan = build_period_backfill_plan(
+                dataset_id,
+                url,
+                periods_csv,
+                receipt_log=_flag_value(args, "--receipt-log"),
+                sealed_root=_flag_value(args, "--sealed-dir"),
+                browser_profile_dir=_flag_value(args, "--profile-dir"),
+                run_date=_flag_value(args, "--date"),
+            )
+            print(json.dumps(plan, indent=2))
+            return 0
+        if cmd == "seal":
+            src = _flag_value(args, "--src")
+            sealed_dir = _flag_value(args, "--sealed-dir")
+            dataset_id = _flag_value(args, "--dataset-id")
+            period = _flag_value(args, "--period")
+            receipt_log = _flag_value(args, "--receipt-log")
+            if not src or not sealed_dir or not dataset_id or not period or not receipt_log:
+                print(usage, file=sys.stderr)
                 return 1
-            output_dir = args[idx + 1]
-        inventory = json.loads(Path(args[1]).read_text(encoding="utf-8"))
-        print(json.dumps(export_manifest_from_inventory(inventory, output_dir=output_dir), indent=2))
-        return 0
+            receipt = seal_export_file(
+                src,
+                sealed_dir,
+                dataset_id,
+                period,
+                receipt_log=receipt_log,
+                run_date=_flag_value(args, "--date"),
+                dry_run="--dry-run" in args,
+            )
+            print(json.dumps(receipt, indent=2))
+            return 0
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     print(usage, file=sys.stderr)
     return 1
 
