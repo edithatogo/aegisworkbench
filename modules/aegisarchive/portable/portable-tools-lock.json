@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "install_root_hint": "%LOCALAPPDATA%\\AegisArchiveData\\tools",
-  "note": "Keep portable binaries and caches outside cloud-synced folders (e.g. OneDrive/SharePoint). Windows 10/11 already includes curl.exe and tar.exe.",
+  "note": "Keep portable binaries and caches outside cloud-synced folders. Windows 10/11 already includes curl.exe and tar.exe.",
   "tools": [
     {
-      "id": "mingit",
-      "name": "MinGit (portable git.exe)",
+      "id": "portable-git",
+      "name": "Portable Git (standalone git.exe)",
       "platform": "windows-amd64",
       "optional": true,
       "purpose": "Zero-install Git CLI; supports custom ports natively via ssh://user@host:PORT/repo or http://host:PORT/repo URLs and git config.",
