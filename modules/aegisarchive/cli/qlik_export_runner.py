@@ -19,6 +19,10 @@ import time
 from pathlib import Path
 from typing import Any
 
+_CLI_DIR = str(Path(__file__).resolve().parent)
+if _CLI_DIR not in sys.path:
+    sys.path.insert(0, _CLI_DIR)
+
 import cdp_client
 import qlik_portal
 
