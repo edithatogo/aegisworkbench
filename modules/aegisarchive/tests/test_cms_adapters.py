@@ -74,6 +74,19 @@ class CmsAdaptersTests(unittest.TestCase):
             r3 = cms_adapters.record_asset_observation(ledger, links[0], http_status=200, sha256="bbb")
             self.assertEqual(r3["change"], "new_version")
 
+    def test_extract_dublin_core_meta_and_path_lineage(self) -> None:
+        html = (
+            '<meta name="DCTERMS.modified" content="2026-01-10 09:00:00">'
+            '<meta name="PathLineage" content="intranet/region/quality">'
+            '<meta name="dcterms.identifier" content="https://intranet.local/quality">'
+            '<meta name="viewport" content="width=device-width">'
+        )
+        meta = cms_adapters.extract_dublin_core_meta(html)
+        self.assertEqual(meta["dcterms.modified"], "2026-01-10 09:00:00")
+        self.assertEqual(meta["pathlineage"], "intranet/region/quality")
+        self.assertEqual(meta["dcterms.identifier"], "https://intranet.local/quality")
+        self.assertNotIn("viewport", meta)
+
 
 if __name__ == "__main__":
     unittest.main()

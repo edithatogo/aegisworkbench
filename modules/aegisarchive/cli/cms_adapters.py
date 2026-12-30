@@ -122,6 +122,28 @@ class _SquizLinkParser(HTMLParser):
             self._tr_links = []
 
 
+class _MetaParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.meta: dict[str, str] = {}
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() != "meta":
+            return
+        amap = {k.lower(): (v or "") for k, v in attrs}
+        name = amap.get("name", "").strip().lower()
+        content = amap.get("content", "").strip()
+        if name and content and (name.startswith(("dcterms.", "dc.")) or name == "pathlineage"):
+            self.meta[name] = content
+
+
+def extract_dublin_core_meta(html_text: str) -> dict[str, str]:
+    """Extract Dublin Core (``DCTERMS.*`` / ``DC.*``) and ``PathLineage`` meta tags."""
+    parser = _MetaParser()
+    parser.feed(html_text)
+    return parser.meta
+
+
 def extract_squiz_links_with_metadata(html_text: str, base_url: str) -> list[dict[str, Any]]:
     """Extract deduplicated Squiz Matrix asset links with optional table-row metadata."""
     parser = _SquizLinkParser(base_url)
