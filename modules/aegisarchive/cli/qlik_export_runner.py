@@ -238,7 +238,7 @@ def _run_cdp_job(
                 time.sleep(wait_s)
 
         filter_label = str(steps.get("filter_button_text") or "")
-        search_sel = str(steps.get("filter_search_selector") or ".QvSearchIcon, [title*='Search']")
+        search_sel = str(steps.get("filter_search_selector") or ".search-expand-icon, .QvSearchIcon, [title*='Search']")
         export_sel = str(steps.get("export_selector") or "[title='Send to Excel']")
         export_idx = int(steps.get("export_index", -1))
 
@@ -255,7 +255,9 @@ def _run_cdp_job(
                 _cdp_click_rect(cdp, _rect_js_for_selector(search_sel, 0), label=f"search icon {search_sel!r}")
                 time.sleep(0.6)
                 focus_js = (
-                    "(() => {const inp=document.querySelector('input[type=\"text\"]:focus,input.QvSearchInput');"
+                    "(() => {const inp=[...document.querySelectorAll("
+                    "'input.ui-autocomplete-input,input[type=\"text\"]:focus,input.QvSearchInput')]"
+                    ".find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});"
                     "if(!inp) return false; inp.focus(); inp.select(); return true;})()"
                 )
                 if not cdp.eval_js(focus_js):
