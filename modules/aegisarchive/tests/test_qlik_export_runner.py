@@ -139,7 +139,7 @@ class QlikExportRunnerTests(unittest.TestCase):
                     job["source_url"],  # location.href
                     {"x": 10, "y": 20},  # pre_click "Show All Data"
                     {"x": 30, "y": 40},  # filter button "Appt Date"
-                    None,  # listbox row not found -> fallback to search
+                    *([None] * 6),  # listbox row poll misses -> fallback to search
                     {"x": 50, "y": 60},  # search icon
                     False,  # search input missing!
                 ]
@@ -174,7 +174,7 @@ class QlikExportRunnerTests(unittest.TestCase):
                     job["source_url"],  # location.href
                     {"x": 10, "y": 20},  # pre_click
                     {"x": 30, "y": 40},  # filter button
-                    None,  # listbox row not found -> fallback to search
+                    *([None] * 6),  # listbox row poll misses -> fallback to search
                     {"x": 50, "y": 60},  # search icon
                     True,  # search input focused
                     {"x": 70, "y": 80},  # export icon

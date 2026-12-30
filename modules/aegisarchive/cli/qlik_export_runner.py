@@ -259,7 +259,6 @@ def _run_cdp_job(
                     _rect_js_for_text("div,button,span", filter_label),
                     label=f"filter button {filter_label!r}",
                 )
-                time.sleep(1.0)
                 label_text = _search_to_listbox_label(search_val)
                 row_js = (
                     "(() => {const e=[...document.querySelectorAll('.QvListbox div')]"
@@ -268,7 +267,14 @@ def _run_cdp_job(
                     "const r=e.getBoundingClientRect();"
                     "return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
                 )
-                row_rect = cdp.eval_js(row_js) if label_text else None
+                row_rect = None
+                for _ in range(6):
+                    time.sleep(0.5)
+                    if not label_text:
+                        break
+                    row_rect = cdp.eval_js(row_js)
+                    if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
+                        break
                 if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
                     cdp.click_at(float(row_rect["x"]), float(row_rect["y"]))
                 else:
