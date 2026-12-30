@@ -9,8 +9,12 @@ Currently supports **Squiz Matrix CMS** conventions:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import sys
+import urllib.error
+import urllib.request
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -207,3 +211,81 @@ def record_asset_observation(
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(entry, separators=(",", ":")) + "\n")
     return entry
+
+
+def scan_squiz_directory(
+    directory_url: str,
+    ledger_path: str | Path,
+    sealed_dir: str | Path,
+    *,
+    dry_run: bool = False,
+    max_assets: int | None = None,
+    timeout: float = 20.0,
+) -> dict[str, Any]:
+    """Incrementally scan a Squiz Matrix directory URL using conditional GETs."""
+    req = urllib.request.Request(directory_url, headers={"User-Agent": "AegisArchive/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
+        html_text = resp.read(4 * 1024 * 1024).decode("utf-8", errors="replace")
+
+    links = extract_squiz_links_with_metadata(html_text, directory_url)
+    if max_assets is not None:
+        links = links[: max(0, max_assets)]
+    if dry_run:
+        return {"status": "dry_run", "directory_url": directory_url, "asset_count": len(links), "assets": links}
+
+    state = load_asset_state(ledger_path)
+    out_root = Path(sealed_dir)
+    out_root.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    counts: dict[str, int] = {}
+
+    for item in links:
+        aid = str(item["asset_id"])
+        hdrs = {"User-Agent": "AegisArchive/1.0", **conditional_fetch_headers(state.get(aid))}
+        a_req = urllib.request.Request(item["canonical_url"], headers=hdrs)
+        try:
+            with urllib.request.urlopen(a_req, timeout=timeout) as a_resp:  # nosec B310
+                data = a_resp.read(32 * 1024 * 1024)
+                sha = hashlib.sha256(data).hexdigest()
+                etag = a_resp.headers.get("ETag")
+                lm = a_resp.headers.get("Last-Modified")
+                prev_sha = (state.get(aid) or {}).get("sha256")
+                sealed_path: str | None = None
+                if sha != prev_sha:
+                    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", str(item["filename"]))
+                    dest = out_root / f"{aid}_{stamp}_{safe_name}"
+                    if not dest.exists():
+                        dest.write_bytes(data)
+                    sealed_path = str(dest)
+                rec = record_asset_observation(
+                    ledger_path, item, http_status=200, sha256=sha, etag=etag, last_modified=lm, sealed_file=sealed_path
+                )
+        except urllib.error.HTTPError as exc:
+            rec = record_asset_observation(ledger_path, item, http_status=exc.code)
+        ch = rec["change"]
+        counts[ch] = counts.get(ch, 0) + 1
+
+    return {"status": "completed", "directory_url": directory_url, "asset_count": len(links), "changes": counts}
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    usage = "Usage: cms_adapters.py scan <url> --ledger <assets.jsonl> --out-dir <dir> [--dry-run] [--max-assets N]"
+    if len(args) < 2 or args[0] != "scan":
+        print(usage, file=sys.stderr)
+        return 1
+    try:
+        url = args[1]
+        ledger = args[args.index("--ledger") + 1]
+        out_dir = args[args.index("--out-dir") + 1]
+        max_assets = int(args[args.index("--max-assets") + 1]) if "--max-assets" in args else None
+        res = scan_squiz_directory(url, ledger, out_dir, dry_run="--dry-run" in args, max_assets=max_assets)
+    except (ValueError, IndexError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
