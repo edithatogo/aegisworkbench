@@ -175,7 +175,8 @@ class CDPClient:
         )
         exc = result.get("exceptionDetails")
         if exc:
-            raise RuntimeError(f"JS evaluation error: {exc.get('text') or exc}")
+            detail = (exc.get("exception") or {}).get("description") or exc.get("text") or str(exc)
+            raise RuntimeError(f"JS evaluation error: {detail}")
         return (result.get("result") or {}).get("value")
 
     def set_download_dir(self, download_dir: str) -> None:
