@@ -19,10 +19,12 @@ import time
 from pathlib import Path
 from typing import Any
 
+import cdp_client
 import qlik_portal
 
 _REQUIRED_TOP_KEYS = {"dataset_id", "backend", "source_url", "sealed_dir", "receipt_log"}
 _ALLOWED_BACKENDS = {"qlikview", "qliksense"}
+_ALLOWED_TRANSPORTS = {"cdp", "playwright"}
 
 
 def validate_job_config(job: dict[str, Any]) -> dict[str, Any]:
@@ -35,14 +37,21 @@ def validate_job_config(job: dict[str, Any]) -> dict[str, Any]:
     if backend not in _ALLOWED_BACKENDS:
         raise ValueError(f"Unsupported backend {backend!r}; expected one of {sorted(_ALLOWED_BACKENDS)}")
 
+    transport = str(job.get("transport") or "cdp").strip().lower()
+    if transport not in _ALLOWED_TRANSPORTS:
+        raise ValueError(f"Unsupported transport {transport!r}; expected one of {sorted(_ALLOWED_TRANSPORTS)}")
+
     normalized = dict(job)
     normalized["backend"] = backend
+    normalized["transport"] = transport
     normalized.setdefault("download_dir", "downloads")
     normalized.setdefault("browser_profile_dir", None)
     normalized.setdefault("browser_channel", "msedge")
+    normalized.setdefault("cdp_port", 9222)
     normalized.setdefault("headless", False)
     normalized.setdefault("timeout_ms", 120_000)
     normalized.setdefault("settle_ms", 4_000)
+    normalized.setdefault("pace_ms", 5_000)
     normalized.setdefault("auth", {})
     normalized.setdefault("steps", {})
     normalized.setdefault("periods_csv", None)
@@ -142,6 +151,115 @@ def _click_qlikview_export(page: Any, steps: dict[str, Any], timeout_ms: int) ->
     return dl_info.value
 
 
+def _wait_for_new_download(download_dir: Path, before: set[str], timeout_s: float) -> Path:
+    """Poll ``download_dir`` until a new completed ``.xlsx`` appears."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        for p in sorted(download_dir.glob("*.xlsx"), key=lambda x: x.stat().st_mtime, reverse=True):
+            if p.name not in before and not p.name.endswith(".crdownload"):
+                size1 = p.stat().st_size
+                time.sleep(1.0)
+                if p.exists() and p.stat().st_size == size1 and size1 > 0:
+                    return p
+        time.sleep(1.0)
+    raise TimeoutError(f"Timed out waiting for completed .xlsx download in {download_dir}")
+
+
+def _run_cdp_job(
+    cfg: dict[str, Any],
+    pending: list[dict[str, Any]],
+    *,
+    run_date: str | None,
+) -> dict[str, Any]:
+    """Execute a QlikView job over stdlib localhost CDP with zero installs."""
+    download_dir = Path(cfg["download_dir"])
+    download_dir.mkdir(parents=True, exist_ok=True)
+    steps = cfg["steps"]
+    settle_s = float(cfg["settle_ms"]) / 1000.0
+    pace_s = float(cfg["pace_ms"]) / 1000.0
+    timeout_s = float(cfg["timeout_ms"]) / 1000.0
+    ws_url = cdp_client.find_page_ws_url(debug_port=int(cfg["cdp_port"]))
+    receipts: list[dict[str, Any]] = []
+
+    with cdp_client.CDPClient(ws_url, timeout=max(30.0, timeout_s)) as cdp:
+        cdp.set_download_dir(str(download_dir.resolve()))
+        shell_url = str(cfg["auth"].get("shell_url") or cfg["source_url"])
+        cdp.navigate(shell_url, settle_s=settle_s)
+        cur_url = str(cdp.eval_js("location.href") or "")
+        if qlik_portal.is_login_redirect(cur_url):
+            raise RuntimeError(
+                "Session is on a login page. Sign in once in the isolated browser "
+                "window and re-run (fail-closed; no retries)."
+            )
+
+        cdp.navigate(cfg["source_url"], settle_s=settle_s + 2.0)
+        for pre_click in steps.get("pre_clicks") or []:
+            text = str(pre_click.get("text") or "")
+            wait_s = float(pre_click.get("wait_ms", cfg["settle_ms"])) / 1000.0
+            if text:
+                js = (
+                    f"(() => {{const el=[...document.querySelectorAll('button,a,div,span')]"
+                    f".find(e=>(e.innerText||'').trim()==={json.dumps(text)});"
+                    f"if(!el) return false; el.click(); return true;}})()"
+                )
+                cdp.eval_js(js)
+                time.sleep(wait_s)
+
+        filter_label = str(steps.get("filter_button_text") or "")
+        export_sel = str(steps.get("export_selector") or "[title='Send to Excel']")
+        export_idx = int(steps.get("export_index", -1))
+
+        for i, item in enumerate(pending):
+            period = str(item["period"])
+            search_val = str(item.get("qlik_search") or "")
+            if filter_label and search_val:
+                open_js = (
+                    f"(() => {{const el=[...document.querySelectorAll('div,button,span')]"
+                    f".find(e=>(e.innerText||'').trim()==={json.dumps(filter_label)});"
+                    f"if(!el) return false; el.click(); return true;}})()"
+                )
+                cdp.eval_js(open_js)
+                time.sleep(1.0)
+                search_js = (
+                    "(() => {const ic=document.querySelector('.QvSearchIcon,[title*=\"Search\"]');"
+                    "if(ic) ic.click(); const inp=document.querySelector('input[type=\"text\"]:focus,input.QvSearchInput');"
+                    f"if(!inp) return false; inp.value={json.dumps(search_val)};"
+                    "inp.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',keyCode:13,bubbles:true}));"
+                    "return true;})()"
+                )
+                cdp.eval_js(search_js)
+                time.sleep(settle_s)
+
+            before = {p.name for p in download_dir.glob("*.xlsx")}
+            click_js = (
+                f"(() => {{const els=[...document.querySelectorAll({json.dumps(export_sel)})];"
+                f"const t=els.at({export_idx}); if(!t) return false; t.click(); return true;}})()"
+            )
+            if not cdp.eval_js(click_js):
+                raise RuntimeError(f"Export icon not found for selector {export_sel!r} index {export_idx}")
+
+            dl_file = _wait_for_new_download(download_dir, before, timeout_s)
+            receipt = qlik_portal.seal_export_file(
+                dl_file,
+                cfg["sealed_dir"],
+                cfg["dataset_id"],
+                period,
+                receipt_log=cfg["receipt_log"],
+                run_date=run_date,
+            )
+            receipts.append(receipt)
+            if i + 1 < len(pending) and pace_s > 0:
+                time.sleep(pace_s)
+
+    return {
+        "status": "completed",
+        "transport": "cdp",
+        "dataset": cfg["dataset_id"],
+        "sealed_count": len(receipts),
+        "receipts": receipts,
+    }
+
+
 def run_export_job(
     job: dict[str, Any],
     *,
@@ -159,9 +277,11 @@ def run_export_job(
     if dry_run or not pending:
         return {
             "status": "dry_run" if dry_run else "nothing_pending",
+            "transport": cfg["transport"],
             "dataset": cfg["dataset_id"],
             "skipped_count": plan["skipped_count"],
             "pending_count": len(pending),
+            "pace_ms": cfg["pace_ms"],
             "items": pending,
         }
 
@@ -170,6 +290,9 @@ def run_export_job(
             "Qlik Sense automated browser export uses QIX ExportData via an authenticated "
             "WebSocket session; use qlik_portal.qliksense_export_data_request() with your adapter."
         )
+
+    if cfg["transport"] == "cdp":
+        return _run_cdp_job(cfg, pending, run_date=run_date)
 
     try:
         from playwright.sync_api import sync_playwright
