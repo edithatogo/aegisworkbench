@@ -19,14 +19,16 @@ from typing import Any
 from urllib.parse import urlparse
 
 
-def _encode_ws_text_frame(payload: str, mask_key: bytes | None = None) -> bytes:
-    """Encode a client-to-server masked RFC 6455 text frame."""
-    data = payload.encode("utf-8")
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def _encode_ws_frame(opcode: int, payload: bytes, mask_key: bytes | None = None) -> bytes:
+    """Encode a client-to-server masked RFC 6455 frame."""
     mask = mask_key if mask_key is not None else os.urandom(4)
     if len(mask) != 4:
         raise ValueError("WebSocket mask key must be exactly 4 bytes")
-    length = len(data)
-    header = bytearray([0x81])  # FIN + text opcode
+    length = len(payload)
+    header = bytearray([0x80 | (opcode & 0x0F)])
     if length < 126:
         header.append(0x80 | length)
     elif length < 65536:
@@ -36,8 +38,13 @@ def _encode_ws_text_frame(payload: str, mask_key: bytes | None = None) -> bytes:
         header.append(0x80 | 127)
         header.extend(struct.pack("!Q", length))
     header.extend(mask)
-    masked = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+    masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
     return bytes(header) + masked
+
+
+def _encode_ws_text_frame(payload: str, mask_key: bytes | None = None) -> bytes:
+    """Encode a client-to-server masked RFC 6455 text frame."""
+    return _encode_ws_frame(0x1, payload.encode("utf-8"), mask_key=mask_key)
 
 
 def _recv_exact(sock: socket.socket, count: int) -> bytes:
@@ -91,11 +98,14 @@ def find_page_ws_url(
 class CDPClient:
     """Synchronous stdlib CDP client for a single browser page target."""
 
-    def __init__(self, ws_url: str, *, timeout: float = 30.0) -> None:
+    def __init__(self, ws_url: str, *, timeout: float = 30.0, allow_remote: bool = False) -> None:
         parsed = urlparse(ws_url)
         if parsed.scheme != "ws":
-            raise ValueError(f"Only ws:// localhost CDP URLs are supported, got {parsed.scheme!r}")
-        self._host = parsed.hostname or "127.0.0.1"
+            raise ValueError(f"Only loopback WebSocket CDP URLs are supported, got {parsed.scheme!r}")
+        host = (parsed.hostname or "127.0.0.1").lower()
+        if not allow_remote and host not in _LOOPBACK_HOSTS:
+            raise ValueError(f"Refusing non-loopback CDP host {host!r} without allow_remote=True")
+        self._host = host
         self._port = parsed.port or 9222
         self._path = parsed.path + (f"?{parsed.query}" if parsed.query else "")
         self._timeout = timeout
@@ -152,8 +162,8 @@ class CDPClient:
             opcode, payload = _read_ws_frame(self._sock)
             if opcode == 0x8:
                 raise ConnectionError("CDP WebSocket closed by browser")
-            if opcode == 0x9:  # ping -> pong
-                self._sock.sendall(_encode_ws_text_frame(payload.decode("latin1")))
+            if opcode == 0x9:  # ping -> pong (RFC 6455 opcode 0xA)
+                self._sock.sendall(_encode_ws_frame(0xA, payload))
                 continue
             if opcode != 0x1:
                 continue

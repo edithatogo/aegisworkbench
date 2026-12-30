@@ -49,6 +49,14 @@ class CDPClientTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cdp_client.CDPClient("https://example.local/devtools")
 
+    def test_cdp_client_rejects_non_loopback_host_by_default(self) -> None:
+        with self.assertRaises(ValueError):
+            cdp_client.CDPClient("ws://10.0.0.5:9222/devtools/page/1")
+
+    def test_encode_pong_frame_uses_opcode_0xA(self) -> None:
+        frame = cdp_client._encode_ws_frame(0xA, b"hi", mask_key=b"\x00\x00\x00\x00")
+        self.assertEqual(frame[0], 0x8A)
+
     def test_default_transport_is_cdp_with_pacing(self) -> None:
         import qlik_export_runner
 

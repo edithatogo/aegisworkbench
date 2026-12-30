@@ -160,11 +160,12 @@ def _wait_for_new_download(download_dir: Path, before: set[str], timeout_s: floa
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         for p in sorted(download_dir.glob("*.xlsx"), key=lambda x: x.stat().st_mtime, reverse=True):
-            if p.name not in before and not p.name.endswith(".crdownload"):
-                size1 = p.stat().st_size
-                time.sleep(1.0)
-                if p.exists() and p.stat().st_size == size1 and size1 > 0:
-                    return p
+            if p.name in before or p.name.startswith("~$") or p.name.endswith((".crdownload", ".tmp")):
+                continue
+            size1 = p.stat().st_size
+            time.sleep(1.0)
+            if p.exists() and p.stat().st_size == size1 and size1 > 0:
+                return p
         time.sleep(1.0)
     raise TimeoutError(f"Timed out waiting for completed .xlsx download in {download_dir}")
 
