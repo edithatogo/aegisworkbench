@@ -170,12 +170,17 @@ def _wait_for_new_download(download_dir: Path, before: set[str], timeout_s: floa
     raise TimeoutError(f"Timed out waiting for completed .xlsx download in {download_dir}")
 
 
-def _cdp_click_rect(cdp: Any, find_rect_js: str, *, label: str) -> None:
+def _cdp_click_rect(cdp: Any, find_rect_js: str, *, label: str, button: str = "left") -> None:
     """Resolve an element's viewport center in JS and dispatch a real CDP mouse click."""
     rect = cdp.eval_js(find_rect_js)
     if not isinstance(rect, dict) or "x" not in rect or "y" not in rect:
         raise RuntimeError(f"CDP target not found: {label}")
-    cdp.click_at(float(rect["x"]), float(rect["y"]))
+    cdp.click_at(float(rect["x"]), float(rect["y"]), button=button)
+
+
+def _search_to_listbox_label(search_val: str) -> str:
+    """Convert a Qlik wildcard like ``*Nov*2026*`` into a listbox label ``Nov 2026``."""
+    return " ".join(part for part in search_val.split("*") if part.strip())
 
 
 def _rect_js_for_text(tags: str, text: str) -> str:
@@ -242,6 +247,8 @@ def _run_cdp_job(
         search_sel = str(steps.get("filter_search_selector") or ".QvCaptionIcon[title='Search'], [title*='Search'], .QvSearchIcon")
         export_sel = str(steps.get("export_selector") or "[title='Send to Excel']")
         export_idx = int(steps.get("export_index", -1))
+        use_context_menu = bool(steps.get("use_context_menu", False))
+        table_sel = str(steps.get("table_selector") or ".QvFrame")
 
         for i, item in enumerate(pending):
             period = str(item["period"])
@@ -253,29 +260,55 @@ def _run_cdp_job(
                     label=f"filter button {filter_label!r}",
                 )
                 time.sleep(1.0)
-                _cdp_click_rect(cdp, _rect_js_for_selector(search_sel, 0), label=f"search icon {search_sel!r}")
-                time.sleep(0.6)
-                focus_js = (
-                    "(() => {const inp=[...document.querySelectorAll("
-                    "'input[type=\"text\"]:focus,input.QvSearchInput,.QvListbox input,input.ui-autocomplete-input')]"
-                    ".find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});"
-                    "if(!inp) return false; inp.focus(); inp.select(); return true;})()"
+                label_text = _search_to_listbox_label(search_val)
+                row_js = (
+                    "(() => {const e=[...document.querySelectorAll('.QvListbox div')]"
+                    f".find(x=>(x.innerText||'').trim()==={json.dumps(label_text)}&&!x.children.length);"
+                    "if(!e) return null; e.scrollIntoView({block:'center'});"
+                    "const r=e.getBoundingClientRect();"
+                    "return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
                 )
-                if not cdp.eval_js(focus_js):
-                    raise RuntimeError(
-                        f"Filter search input not found after opening {filter_label!r} for period {period!r}; "
-                        "refusing to export unfiltered/previous period."
+                row_rect = cdp.eval_js(row_js) if label_text else None
+                if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
+                    cdp.click_at(float(row_rect["x"]), float(row_rect["y"]))
+                else:
+                    _cdp_click_rect(cdp, _rect_js_for_selector(search_sel, 0), label=f"search icon {search_sel!r}")
+                    time.sleep(0.6)
+                    focus_js = (
+                        "(() => {const inp=[...document.querySelectorAll("
+                        "'input[type=\"text\"]:focus,input.QvSearchInput,.QvListbox input')]"
+                        ".find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});"
+                        "if(!inp) return false; inp.focus(); inp.select(); return true;})()"
                     )
-                cdp.insert_text(search_val)
-                cdp.press_enter()
+                    if not cdp.eval_js(focus_js):
+                        raise RuntimeError(
+                            f"Filter search input not found after opening {filter_label!r} for period {period!r}; "
+                            "refusing to export unfiltered/previous period."
+                        )
+                    cdp.insert_text(search_val)
+                    cdp.press_enter()
                 time.sleep(settle_s)
 
             before = {p.name for p in download_dir.glob("*.xlsx")}
-            _cdp_click_rect(
-                cdp,
-                _rect_js_for_selector(export_sel, export_idx),
-                label=f"export icon {export_sel!r}[{export_idx}]",
-            )
+            if use_context_menu:
+                _cdp_click_rect(
+                    cdp,
+                    _rect_js_for_selector(table_sel, export_idx),
+                    label=f"table {table_sel!r}[{export_idx}]",
+                    button="right",
+                )
+                time.sleep(0.5)
+                _cdp_click_rect(
+                    cdp,
+                    _rect_js_for_text("div,a,li,span", "Send to Excel"),
+                    label="context menu 'Send to Excel'",
+                )
+            else:
+                _cdp_click_rect(
+                    cdp,
+                    _rect_js_for_selector(export_sel, export_idx),
+                    label=f"export icon {export_sel!r}[{export_idx}]",
+                )
 
             dl_file = _wait_for_new_download(download_dir, before, timeout_s)
             receipt = qlik_portal.seal_export_file(

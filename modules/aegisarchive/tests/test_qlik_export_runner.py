@@ -38,7 +38,7 @@ class _FakeCDPClient:
     def eval_js(self, _: str):
         return self._responses.pop(0)
 
-    def click_at(self, x: float, y: float) -> None:
+    def click_at(self, x: float, y: float, *, button: str = "left") -> None:
         self.clicks.append((x, y))
         if callable(self._on_click):
             self._on_click(len(self.clicks))
@@ -139,6 +139,7 @@ class QlikExportRunnerTests(unittest.TestCase):
                     job["source_url"],  # location.href
                     {"x": 10, "y": 20},  # pre_click "Show All Data"
                     {"x": 30, "y": 40},  # filter button "Appt Date"
+                    None,  # listbox row not found -> fallback to search
                     {"x": 50, "y": 60},  # search icon
                     False,  # search input missing!
                 ]
@@ -173,6 +174,7 @@ class QlikExportRunnerTests(unittest.TestCase):
                     job["source_url"],  # location.href
                     {"x": 10, "y": 20},  # pre_click
                     {"x": 30, "y": 40},  # filter button
+                    None,  # listbox row not found -> fallback to search
                     {"x": 50, "y": 60},  # search icon
                     True,  # search input focused
                     {"x": 70, "y": 80},  # export icon
