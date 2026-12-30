@@ -170,6 +170,34 @@ def _wait_for_new_download(download_dir: Path, before: set[str], timeout_s: floa
     raise TimeoutError(f"Timed out waiting for completed .xlsx download in {download_dir}")
 
 
+def _cdp_click_rect(cdp: Any, find_rect_js: str, *, label: str) -> None:
+    """Resolve an element's viewport center in JS and dispatch a real CDP mouse click."""
+    rect = cdp.eval_js(find_rect_js)
+    if not isinstance(rect, dict) or "x" not in rect or "y" not in rect:
+        raise RuntimeError(f"CDP target not found: {label}")
+    cdp.click_at(float(rect["x"]), float(rect["y"]))
+
+
+def _rect_js_for_text(tags: str, text: str) -> str:
+    return (
+        f"(() => {{const el=[...document.querySelectorAll({json.dumps(tags)})]"
+        f".find(e=>(e.innerText||'').trim()==={json.dumps(text)});"
+        "if(!el) return null; el.scrollIntoView({block:'center'});"
+        "const r=el.getBoundingClientRect();"
+        "return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
+    )
+
+
+def _rect_js_for_selector(selector: str, index: int = 0) -> str:
+    return (
+        f"(() => {{const els=[...document.querySelectorAll({json.dumps(selector)})];"
+        f"const el=els.at({index}); if(!el) return null;"
+        "el.scrollIntoView({block:'center'});"
+        "const r=el.getBoundingClientRect();"
+        "return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
+    )
+
+
 def _run_cdp_job(
     cfg: dict[str, Any],
     pending: list[dict[str, Any]],
@@ -200,17 +228,17 @@ def _run_cdp_job(
         cdp.navigate(cfg["source_url"], settle_s=settle_s + 2.0)
         for pre_click in steps.get("pre_clicks") or []:
             text = str(pre_click.get("text") or "")
+            selector = str(pre_click.get("selector") or "")
             wait_s = float(pre_click.get("wait_ms", cfg["settle_ms"])) / 1000.0
             if text:
-                js = (
-                    f"(() => {{const el=[...document.querySelectorAll('button,a,div,span')]"
-                    f".find(e=>(e.innerText||'').trim()==={json.dumps(text)});"
-                    f"if(!el) return false; el.click(); return true;}})()"
-                )
-                cdp.eval_js(js)
+                _cdp_click_rect(cdp, _rect_js_for_text("button,a,div,span", text), label=f"pre_click {text!r}")
+                time.sleep(wait_s)
+            elif selector:
+                _cdp_click_rect(cdp, _rect_js_for_selector(selector, 0), label=f"pre_click {selector!r}")
                 time.sleep(wait_s)
 
         filter_label = str(steps.get("filter_button_text") or "")
+        search_sel = str(steps.get("filter_search_selector") or ".QvSearchIcon, [title*='Search']")
         export_sel = str(steps.get("export_selector") or "[title='Send to Excel']")
         export_idx = int(steps.get("export_index", -1))
 
@@ -218,30 +246,33 @@ def _run_cdp_job(
             period = str(item["period"])
             search_val = str(item.get("qlik_search") or "")
             if filter_label and search_val:
-                open_js = (
-                    f"(() => {{const el=[...document.querySelectorAll('div,button,span')]"
-                    f".find(e=>(e.innerText||'').trim()==={json.dumps(filter_label)});"
-                    f"if(!el) return false; el.click(); return true;}})()"
+                _cdp_click_rect(
+                    cdp,
+                    _rect_js_for_text("div,button,span", filter_label),
+                    label=f"filter button {filter_label!r}",
                 )
-                cdp.eval_js(open_js)
                 time.sleep(1.0)
-                search_js = (
-                    "(() => {const ic=document.querySelector('.QvSearchIcon,[title*=\"Search\"]');"
-                    "if(ic) ic.click(); const inp=document.querySelector('input[type=\"text\"]:focus,input.QvSearchInput');"
-                    f"if(!inp) return false; inp.value={json.dumps(search_val)};"
-                    "inp.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',keyCode:13,bubbles:true}));"
-                    "return true;})()"
+                _cdp_click_rect(cdp, _rect_js_for_selector(search_sel, 0), label=f"search icon {search_sel!r}")
+                time.sleep(0.6)
+                focus_js = (
+                    "(() => {const inp=document.querySelector('input[type=\"text\"]:focus,input.QvSearchInput');"
+                    "if(!inp) return false; inp.focus(); inp.select(); return true;})()"
                 )
-                cdp.eval_js(search_js)
+                if not cdp.eval_js(focus_js):
+                    raise RuntimeError(
+                        f"Filter search input not found after opening {filter_label!r} for period {period!r}; "
+                        "refusing to export unfiltered/previous period."
+                    )
+                cdp.insert_text(search_val)
+                cdp.press_enter()
                 time.sleep(settle_s)
 
             before = {p.name for p in download_dir.glob("*.xlsx")}
-            click_js = (
-                f"(() => {{const els=[...document.querySelectorAll({json.dumps(export_sel)})];"
-                f"const t=els.at({export_idx}); if(!t) return false; t.click(); return true;}})()"
+            _cdp_click_rect(
+                cdp,
+                _rect_js_for_selector(export_sel, export_idx),
+                label=f"export icon {export_sel!r}[{export_idx}]",
             )
-            if not cdp.eval_js(click_js):
-                raise RuntimeError(f"Export icon not found for selector {export_sel!r} index {export_idx}")
 
             dl_file = _wait_for_new_download(download_dir, before, timeout_s)
             receipt = qlik_portal.seal_export_file(

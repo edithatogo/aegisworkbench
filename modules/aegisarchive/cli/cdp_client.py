@@ -191,3 +191,26 @@ class CDPClient:
 
     def set_download_dir(self, download_dir: str) -> None:
         self.call("Browser.setDownloadBehavior", {"behavior": "allow", "downloadPath": download_dir})
+
+    def click_at(self, x: float, y: float, *, button: str = "left") -> None:
+        """Dispatch real mouse events so Ajax handlers that ignore synthetic .click() fire."""
+        base = {"x": float(x), "y": float(y), "button": button, "clickCount": 1}
+        self.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": float(x), "y": float(y)})
+        self.call("Input.dispatchMouseEvent", {"type": "mousePressed", **base})
+        self.call("Input.dispatchMouseEvent", {"type": "mouseReleased", **base})
+
+    def insert_text(self, text: str) -> None:
+        self.call("Input.insertText", {"text": text})
+
+    def press_enter(self) -> None:
+        for ev_type in ("keyDown", "keyUp"):
+            self.call(
+                "Input.dispatchKeyEvent",
+                {
+                    "type": ev_type,
+                    "key": "Enter",
+                    "code": "Enter",
+                    "windowsVirtualKeyCode": 13,
+                    "nativeVirtualKeyCode": 13,
+                },
+            )

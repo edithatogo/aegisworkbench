@@ -7,11 +7,47 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 MODULE_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(MODULE_ROOT / "cli"))
 
 import qlik_export_runner  # noqa: E402
+
+
+class _FakeCDPClient:
+    def __init__(self, responses: list, *, on_click: object | None = None) -> None:
+        self._responses = list(responses)
+        self.clicks: list[tuple[float, float]] = []
+        self.inserted: list[str] = []
+        self.enter_count = 0
+        self._on_click = on_click
+
+    def __enter__(self) -> _FakeCDPClient:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def set_download_dir(self, _: str) -> None:
+        return None
+
+    def navigate(self, _: str, *, settle_s: float = 0.0) -> None:
+        return None
+
+    def eval_js(self, _: str):
+        return self._responses.pop(0)
+
+    def click_at(self, x: float, y: float) -> None:
+        self.clicks.append((x, y))
+        if callable(self._on_click):
+            self._on_click(len(self.clicks))
+
+    def insert_text(self, text: str) -> None:
+        self.inserted.append(text)
+
+    def press_enter(self) -> None:
+        self.enter_count += 1
 
 
 class QlikExportRunnerTests(unittest.TestCase):
@@ -92,6 +128,69 @@ class QlikExportRunnerTests(unittest.TestCase):
             self.assertEqual(plan["kind"], "portal_single_export_plan")
             self.assertEqual(plan["pending_count"], 1)
             self.assertEqual(plan["periods"][0]["period"], "snapshot")
+
+    def test_cdp_job_fails_loudly_when_search_input_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            job = qlik_export_runner.validate_job_config(self._sample_job(root))
+            job["settle_ms"] = 0
+            fake = _FakeCDPClient(
+                [
+                    job["source_url"],  # location.href
+                    {"x": 10, "y": 20},  # pre_click "Show All Data"
+                    {"x": 30, "y": 40},  # filter button "Appt Date"
+                    {"x": 50, "y": 60},  # search icon
+                    False,  # search input missing!
+                ]
+            )
+            with (
+                mock.patch.object(qlik_export_runner.cdp_client, "find_page_ws_url", return_value="ws://127.0.0.1:9222/x"),
+                mock.patch.object(qlik_export_runner.cdp_client, "CDPClient", return_value=fake),
+                mock.patch.object(qlik_export_runner.time, "sleep"),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "Filter search input not found"):
+                    qlik_export_runner._run_cdp_job(
+                        job, [{"period": "2026-11", "qlik_search": "*Nov*2026*"}], run_date="2026-12-30"
+                    )
+            self.assertEqual(fake.clicks, [(10.0, 20.0), (30.0, 40.0), (50.0, 60.0)])
+            self.assertEqual(fake.inserted, [])
+
+    def test_cdp_job_uses_real_clicks_and_insert_text_to_seal_download(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dl_dir = root / "downloads"
+            dl_dir.mkdir()
+            job = qlik_export_runner.validate_job_config(self._sample_job(root))
+            job["settle_ms"] = 0
+            job["pace_ms"] = 0
+
+            def _drop_xlsx(click_num: int) -> None:
+                if click_num == 4:
+                    (dl_dir / "export.xlsx").write_bytes(b"PK\x03\x04fake-xlsx-bytes")
+
+            fake = _FakeCDPClient(
+                [
+                    job["source_url"],  # location.href
+                    {"x": 10, "y": 20},  # pre_click
+                    {"x": 30, "y": 40},  # filter button
+                    {"x": 50, "y": 60},  # search icon
+                    True,  # search input focused
+                    {"x": 70, "y": 80},  # export icon
+                ],
+                on_click=_drop_xlsx,
+            )
+            with (
+                mock.patch.object(qlik_export_runner.cdp_client, "find_page_ws_url", return_value="ws://127.0.0.1:9222/x"),
+                mock.patch.object(qlik_export_runner.cdp_client, "CDPClient", return_value=fake),
+                mock.patch.object(qlik_export_runner.time, "sleep"),
+            ):
+                res = qlik_export_runner._run_cdp_job(
+                    job, [{"period": "2026-11", "qlik_search": "*Nov*2026*"}], run_date="2026-12-30"
+                )
+            self.assertEqual(res["sealed_count"], 1)
+            self.assertEqual(fake.inserted, ["*Nov*2026*"])
+            self.assertEqual(fake.enter_count, 1)
+            self.assertEqual(fake.clicks[-1], (70.0, 80.0))
 
 
 if __name__ == "__main__":
