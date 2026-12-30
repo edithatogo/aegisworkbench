@@ -38,6 +38,42 @@ class CmsAdaptersTests(unittest.TestCase):
             "https://intranet.local/policies?page=2",
         )
 
+    def test_extract_links_and_incremental_version_ledger(self) -> None:
+        import tempfile
+
+        html = """
+        <table>
+          <tr>
+            <td><a href="/__data/assets/pdf_file/0008/12345/policy.pdf?SQ_DESIGN_NAME=print">Clinical Policy</a></td>
+            <td>v3.2</td><td>Review 2027-06</td>
+          </tr>
+          <tr>
+            <td><a href="/__data/assets/pdf_file/0008/12345/policy.pdf">Duplicate Alias</a></td>
+          </tr>
+        </table>
+        """
+        links = cms_adapters.extract_squiz_links_with_metadata(html, "https://intranet.local/dir/")
+        self.assertEqual(len(links), 1)
+        self.assertEqual(links[0]["asset_id"], "12345")
+        self.assertIn("v3.2", links[0]["row_text"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp) / "assets.jsonl"
+            r1 = cms_adapters.record_asset_observation(
+                ledger, links[0], http_status=200, sha256="aaa", etag='"e1"', last_modified="Mon, 01 Jan 2026 00:00:00 GMT"
+            )
+            self.assertEqual(r1["change"], "new_asset")
+
+            hdrs = cms_adapters.conditional_fetch_headers(cms_adapters.load_asset_state(ledger)["12345"])
+            self.assertEqual(hdrs["If-None-Match"], '"e1"')
+            self.assertIn("If-Modified-Since", hdrs)
+
+            r2 = cms_adapters.record_asset_observation(ledger, links[0], http_status=304)
+            self.assertEqual(r2["change"], "unchanged_304")
+
+            r3 = cms_adapters.record_asset_observation(ledger, links[0], http_status=200, sha256="bbb")
+            self.assertEqual(r3["change"], "new_version")
+
 
 if __name__ == "__main__":
     unittest.main()
