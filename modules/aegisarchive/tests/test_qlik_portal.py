@@ -291,6 +291,64 @@ class QlikPortalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             qlik_portal.qliksense_export_data_request(object_handle=7, fmt="BAD")
 
+    def test_seal_export_file_and_resumable_backfill_plan(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "raw.xlsx"
+            src.write_bytes(b"sample-xlsx-v1")
+            sealed_dir = root / "sealed"
+            receipt_log = root / "runs.jsonl"
+
+            r1 = qlik_portal.seal_export_file(
+                src, sealed_dir, "demo_dataset", "2026-12", receipt_log=receipt_log, run_date="2026-12-30"
+            )
+            self.assertEqual(r1["status"], "sealed")
+            self.assertTrue(Path(r1["file"]).is_file())
+            self.assertEqual(len(r1["sha256"]), 64)
+
+            # Identical file is skipped cleanly (no overwrite)
+            r2 = qlik_portal.seal_export_file(
+                src, sealed_dir, "demo_dataset", "2026-12", receipt_log=receipt_log, run_date="2026-12-30"
+            )
+            self.assertEqual(r2["status"], "skipped_duplicate")
+
+            # Different content for same period/date gets a hash suffix (immutable write)
+            src2 = root / "raw2.xlsx"
+            src2.write_bytes(b"sample-xlsx-v2")
+            r3 = qlik_portal.seal_export_file(
+                src2, sealed_dir, "demo_dataset", "2026-12", receipt_log=receipt_log, run_date="2026-12-30"
+            )
+            self.assertEqual(r3["status"], "sealed")
+            self.assertNotEqual(r3["file"], r1["file"])
+            self.assertIn(r3["sha256"][:8], r3["file"])
+
+            # Resumable backfill plan skips sealed period and CSV-done period
+            periods_csv = root / "periods.csv"
+            periods_csv.write_text(
+                "period,qlik_search,status\n"
+                "2026-12,*Dec*2026*,pending\n"
+                "2026-11,*Nov*2026*,done\n"
+                "2026-10,*Oct*2026*,pending\n",
+                encoding="utf-8",
+            )
+            plan = qlik_portal.build_period_backfill_plan(
+                "demo_dataset",
+                "https://qlikview.intranet.local/QvAJAXZfc/opendoc.htm?document=Ops%2FDemo.qvw",
+                periods_csv,
+                receipt_log=receipt_log,
+                sealed_root=sealed_dir,
+                browser_profile_dir="isolated-profile",
+                run_date="2026-12-30",
+            )
+            self.assertEqual(plan["total_periods"], 3)
+            self.assertEqual(plan["skipped_count"], 2)
+            self.assertEqual(plan["pending_count"], 1)
+            self.assertEqual(plan["periods"][2]["period"], "2026-10")
+            self.assertEqual(plan["periods"][2]["status"], "pending")
+            self.assertIn("--user-data-dir=isolated-profile", plan["browser_launch_args"])
+
     def test_qlik_portal_profile_matches_schema_contract(self) -> None:
         schema = json.loads((MODULE_ROOT / "profiles" / "schema.json").read_text(encoding="utf-8"))
         profile = json.loads((MODULE_ROOT / "profiles" / "qlik_portal_example.json").read_text(encoding="utf-8"))
