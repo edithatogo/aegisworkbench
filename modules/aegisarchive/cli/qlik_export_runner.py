@@ -194,7 +194,7 @@ def _rect_js_for_text(tags: str, text: str) -> str:
 
 
 def _rect_js_for_selector(selector: str, index: int = 0, *, header: bool = False) -> str:
-    y_expr = "r.top+Math.min(52,r.height/2)" if header else "r.top+r.height/2"
+    y_expr = "r.top+Math.min(150,r.height/2)" if header else "r.top+r.height/2"
     return (
         f"(() => {{const els=[...document.querySelectorAll({json.dumps(selector)})]"
         ".filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});"
@@ -269,13 +269,20 @@ def _run_cdp_job(
                     "return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
                 )
                 row_rect = None
-                for _ in range(6):
+                for attempt in range(6):
                     time.sleep(0.5)
                     if not label_text:
                         break
                     row_rect = cdp.eval_js(row_js)
                     if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
                         break
+                    if attempt == 2:
+                        # Retry once in case QlikView dropped the first click during sheet settle.
+                        _cdp_click_rect(
+                            cdp,
+                            _rect_js_for_text("div,button,span", filter_label),
+                            label=f"filter button {filter_label!r}",
+                        )
                 if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
                     cdp.click_at(float(row_rect["x"]), float(row_rect["y"]))
                 else:
