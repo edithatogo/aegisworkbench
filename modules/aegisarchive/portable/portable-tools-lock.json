@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "install_root_hint": "%LOCALAPPDATA%\\AegisArchiveData\\tools",
+  "note": "Keep portable binaries and caches outside cloud-synced folders. Windows 10/11 already includes curl.exe and tar.exe.",
+  "tools": [
+    {
+      "id": "portable-git",
+      "name": "Portable Git (standalone git.exe)",
+      "platform": "windows-amd64",
+      "optional": true,
+      "purpose": "Zero-install Git CLI; supports custom ports natively via ssh://user@host:PORT/repo or http://host:PORT/repo URLs and git config.",
+      "upstream": "https://github.com/git-for-windows/git/releases",
+      "sha256": null
+    },
+    {
+      "id": "duckdb",
+      "name": "DuckDB CLI",
+      "platform": "windows-amd64",
+      "optional": true,
+      "purpose": "Single-binary local SQL engine for joining and inspecting multi-MB CSV/Parquet/XLSX extracts without Python packages.",
+      "upstream": "https://github.com/duckdb/duckdb/releases",
+      "sha256": null
+    },
+    {
+      "id": "jq",
+      "name": "jq",
+      "platform": "windows-amd64",
+      "optional": true,
+      "purpose": "Single-binary JSON/JSONL inspector for runs.jsonl receipts, backfill plans, and manifests.",
+      "upstream": "https://github.com/jqlang/jq/releases",
+      "sha256": null
+    },
+    {
+      "id": "ripgrep",
+      "name": "ripgrep (rg)",
+      "platform": "windows-amd64",
+      "optional": true,
+      "purpose": "Single-binary fast text search across logs, manifests, and extracted schemas.",
+      "upstream": "https://github.com/BurntSushi/ripgrep/releases",
+      "sha256": null
+    }
+  ],
+  "optional_remote_shells": [
+    {
+      "id": "mosh",
+      "default_bundle": false,
+      "recommended_for": "linux/macos/unrestricted ssh hosts only",
+      "requirements": "Requires UDP 60000-61000 open end-to-end and mosh-server on the remote host; no native Windows mosh-server.",
+      "enterprise_proxy_note": "Usually blocked on corporate/hospital networks that only allow outbound HTTP/HTTPS (443)."
+    },
+    {
+      "id": "et",
+      "name": "Eternal Terminal (et)",
+      "default_bundle": false,
+      "recommended_for": "linux/macos/unrestricted ssh hosts only",
+      "requirements": "Requires TCP 2022 (configurable) open end-to-end and etserver on the remote host.",
+      "enterprise_proxy_note": "Often blocked by strict outbound corporate proxies; prefer SSH over 443/ProxyCommand or Tailscale where permitted."
+    }
+  ]
+}

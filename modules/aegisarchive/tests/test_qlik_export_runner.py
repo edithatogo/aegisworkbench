@@ -19,6 +19,7 @@ class _FakeCDPClient:
     def __init__(self, responses: list, *, on_click: object | None = None) -> None:
         self._responses = list(responses)
         self.clicks: list[tuple[float, float]] = []
+        self.navigated: list[str] = []
         self.inserted: list[str] = []
         self.enter_count = 0
         self._on_click = on_click
@@ -32,8 +33,8 @@ class _FakeCDPClient:
     def set_download_dir(self, _: str) -> None:
         return None
 
-    def navigate(self, _: str, *, settle_s: float = 0.0) -> None:
-        return None
+    def navigate(self, url: str, *, settle_s: float = 0.0) -> None:
+        self.navigated.append(url)
 
     def eval_js(self, _: str):
         return self._responses.pop(0)
@@ -136,12 +137,11 @@ class QlikExportRunnerTests(unittest.TestCase):
             job["settle_ms"] = 0
             fake = _FakeCDPClient(
                 [
-                    job["source_url"],  # location.href
+                    job["source_url"],  # location.href (already on target sheet -> skip navigate)
                     {"x": 10, "y": 20},  # pre_click "Show All Data"
+                    False,  # listbox closed
                     {"x": 30, "y": 40},  # filter button "Appt Date"
-                    None, None, None,  # first 3 polls miss
-                    {"x": 30, "y": 40},  # retry filter button click
-                    None, None, None,  # next 3 polls miss -> fallback to search
+                    *([None] * 16),  # listbox row polls miss -> fallback to search
                     {"x": 50, "y": 60},  # search icon
                     False,  # search input missing!
                 ]
@@ -155,7 +155,8 @@ class QlikExportRunnerTests(unittest.TestCase):
                     qlik_export_runner._run_cdp_job(
                         job, [{"period": "2026-11", "qlik_search": "*Nov*2026*"}], run_date="2026-12-30"
                     )
-            self.assertEqual(fake.clicks, [(10.0, 20.0), (30.0, 40.0), (30.0, 40.0), (50.0, 60.0)])
+            self.assertEqual(fake.navigated, [])
+            self.assertEqual(fake.clicks, [(10.0, 20.0), (30.0, 40.0), (50.0, 60.0)])
             self.assertEqual(fake.inserted, [])
 
     def test_cdp_job_uses_real_clicks_and_insert_text_to_seal_download(self) -> None:
@@ -168,17 +169,16 @@ class QlikExportRunnerTests(unittest.TestCase):
             job["pace_ms"] = 0
 
             def _drop_xlsx(click_num: int) -> None:
-                if click_num == 5:
+                if click_num == 4:
                     (dl_dir / "export.xlsx").write_bytes(b"PK\x03\x04fake-xlsx-bytes")
 
             fake = _FakeCDPClient(
                 [
-                    job["source_url"],  # location.href
+                    job["source_url"],  # location.href (already on target sheet)
                     {"x": 10, "y": 20},  # pre_click
+                    False,  # listbox closed
                     {"x": 30, "y": 40},  # filter button
-                    None, None, None,  # first 3 polls miss
-                    {"x": 30, "y": 40},  # retry filter button click
-                    None, None, None,  # next 3 polls miss -> fallback to search
+                    *([None] * 16),  # listbox row polls miss -> fallback to search
                     {"x": 50, "y": 60},  # search icon
                     True,  # search input focused
                     {"x": 70, "y": 80},  # export icon
