@@ -193,16 +193,34 @@ def _rect_js_for_text(tags: str, text: str) -> str:
     )
 
 
-def _rect_js_for_selector(selector: str, index: int = 0, *, header: bool = False) -> str:
-    y_expr = "r.top+Math.min(150,r.height/2)" if header else "r.top+r.height/2"
+def _rect_js_for_selector(selector: str, index: int = 0, *, context_body: bool = False) -> str:
+    # Right-click in the table body away from left-most ID columns so QlikView opens the full export menu.
+    x_expr = "r.left+r.width*0.65" if context_body else "r.left+r.width/2"
+    y_expr = "r.top+Math.min(150,r.height/2)" if context_body else "r.top+r.height/2"
     return (
         f"(() => {{const els=[...document.querySelectorAll({json.dumps(selector)})]"
         ".filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});"
         f"const el=els.at({index}); if(!el) return null;"
         "el.scrollIntoView({block:'center'});"
         "const r=el.getBoundingClientRect();"
-        f"return {{x:r.left+r.width/2,y:{y_expr}}};}})()"
+        f"return {{x:{x_expr},y:{y_expr}}};}})()"
     )
+
+
+def _same_portal_sheet(current_url: str, target_url: str) -> bool:
+    """Return True when ``current_url`` already points at the same portal document/sheet."""
+    from urllib.parse import parse_qs, urlsplit
+
+    cur = urlsplit(current_url or "")
+    tgt = urlsplit(target_url or "")
+    if not cur.netloc or (cur.scheme, cur.netloc.lower(), cur.path) != (tgt.scheme, tgt.netloc.lower(), tgt.path):
+        return False
+    cur_q = parse_qs(cur.query)
+    tgt_q = parse_qs(tgt.query)
+    for key in ("document", "sheet"):
+        if cur_q.get(key) != tgt_q.get(key):
+            return False
+    return True
 
 
 def _run_cdp_job(
@@ -223,8 +241,6 @@ def _run_cdp_job(
 
     with cdp_client.CDPClient(ws_url, timeout=max(30.0, timeout_s)) as cdp:
         cdp.set_download_dir(str(download_dir.resolve()))
-        shell_url = str(cfg["auth"].get("shell_url") or cfg["source_url"])
-        cdp.navigate(shell_url, settle_s=settle_s)
         cur_url = str(cdp.eval_js("location.href") or "")
         if qlik_portal.is_login_redirect(cur_url):
             raise RuntimeError(
@@ -232,7 +248,16 @@ def _run_cdp_job(
                 "window and re-run (fail-closed; no retries)."
             )
 
-        cdp.navigate(cfg["source_url"], settle_s=settle_s + 2.0)
+        if not _same_portal_sheet(cur_url, cfg["source_url"]):
+            shell_url = str(cfg["auth"].get("shell_url") or cfg["source_url"])
+            cdp.navigate(shell_url, settle_s=settle_s)
+            cur_url = str(cdp.eval_js("location.href") or "")
+            if qlik_portal.is_login_redirect(cur_url):
+                raise RuntimeError(
+                    "Session is on a login page. Sign in once in the isolated browser "
+                    "window and re-run (fail-closed; no retries)."
+                )
+            cdp.navigate(cfg["source_url"], settle_s=settle_s + 2.0)
         for pre_click in steps.get("pre_clicks") or []:
             text = str(pre_click.get("text") or "")
             selector = str(pre_click.get("selector") or "")
@@ -255,34 +280,33 @@ def _run_cdp_job(
             period = str(item["period"])
             search_val = str(item.get("qlik_search") or "")
             if filter_label and search_val:
-                _cdp_click_rect(
-                    cdp,
-                    _rect_js_for_text("div,button,span", filter_label),
-                    label=f"filter button {filter_label!r}",
+                lb_open_js = (
+                    "(() => [...document.querySelectorAll('.QvListbox')]"
+                    ".some(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;}))()"
                 )
+                if not cdp.eval_js(lb_open_js):
+                    _cdp_click_rect(
+                        cdp,
+                        _rect_js_for_text("div,button,span", filter_label),
+                        label=f"filter button {filter_label!r}",
+                    )
                 label_text = _search_to_listbox_label(search_val)
                 row_js = (
-                    "(() => {const e=[...document.querySelectorAll('.QvListbox div')]"
-                    f".find(x=>(x.innerText||'').trim()==={json.dumps(label_text)}&&!x.children.length);"
+                    "(() => {const target=" + json.dumps(label_text.lower()) + ";"
+                    "const e=[...document.querySelectorAll('.QvListbox div')]"
+                    ".find(x=>!x.children.length&&(x.innerText||'').replace(/\\s+/g,' ').trim().toLowerCase()===target);"
                     "if(!e) return null; e.scrollIntoView({block:'center'});"
                     "const r=e.getBoundingClientRect();"
                     "return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
                 )
                 row_rect = None
-                for attempt in range(6):
+                for _ in range(16):
                     time.sleep(0.5)
                     if not label_text:
                         break
                     row_rect = cdp.eval_js(row_js)
                     if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
                         break
-                    if attempt == 2:
-                        # Retry once in case QlikView dropped the first click during sheet settle.
-                        _cdp_click_rect(
-                            cdp,
-                            _rect_js_for_text("div,button,span", filter_label),
-                            label=f"filter button {filter_label!r}",
-                        )
                 if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
                     cdp.click_at(float(row_rect["x"]), float(row_rect["y"]))
                 else:
@@ -307,7 +331,7 @@ def _run_cdp_job(
             if use_context_menu:
                 _cdp_click_rect(
                     cdp,
-                    _rect_js_for_selector(table_sel, export_idx, header=True),
+                    _rect_js_for_selector(table_sel, export_idx, context_body=True),
                     label=f"table {table_sel!r}[{export_idx}]",
                     button="right",
                 )
