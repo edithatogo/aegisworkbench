@@ -118,7 +118,9 @@
       "asset_extensions": [
         ".pdf",
         ".docx",
+        ".dotx",
         ".xlsx",
+        ".xlsm",
         ".pptx",
         ".csv",
         ".zip"
