@@ -19,10 +19,16 @@ import time
 from pathlib import Path
 from typing import Any
 
+_CLI_DIR = str(Path(__file__).resolve().parent)
+if _CLI_DIR not in sys.path:
+    sys.path.insert(0, _CLI_DIR)
+
+import cdp_client
 import qlik_portal
 
 _REQUIRED_TOP_KEYS = {"dataset_id", "backend", "source_url", "sealed_dir", "receipt_log"}
 _ALLOWED_BACKENDS = {"qlikview", "qliksense"}
+_ALLOWED_TRANSPORTS = {"cdp", "playwright"}
 
 
 def validate_job_config(job: dict[str, Any]) -> dict[str, Any]:
@@ -35,14 +41,21 @@ def validate_job_config(job: dict[str, Any]) -> dict[str, Any]:
     if backend not in _ALLOWED_BACKENDS:
         raise ValueError(f"Unsupported backend {backend!r}; expected one of {sorted(_ALLOWED_BACKENDS)}")
 
+    transport = str(job.get("transport") or "cdp").strip().lower()
+    if transport not in _ALLOWED_TRANSPORTS:
+        raise ValueError(f"Unsupported transport {transport!r}; expected one of {sorted(_ALLOWED_TRANSPORTS)}")
+
     normalized = dict(job)
     normalized["backend"] = backend
+    normalized["transport"] = transport
     normalized.setdefault("download_dir", "downloads")
     normalized.setdefault("browser_profile_dir", None)
     normalized.setdefault("browser_channel", "msedge")
+    normalized.setdefault("cdp_port", 9222)
     normalized.setdefault("headless", False)
     normalized.setdefault("timeout_ms", 120_000)
     normalized.setdefault("settle_ms", 4_000)
+    normalized.setdefault("pace_ms", 5_000)
     normalized.setdefault("auth", {})
     normalized.setdefault("steps", {})
     normalized.setdefault("periods_csv", None)
@@ -142,6 +155,197 @@ def _click_qlikview_export(page: Any, steps: dict[str, Any], timeout_ms: int) ->
     return dl_info.value
 
 
+def _wait_for_new_download(download_dir: Path, before: set[str], timeout_s: float) -> Path:
+    """Poll ``download_dir`` until a new completed ``.xlsx`` appears."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        for p in sorted(download_dir.glob("*.xlsx"), key=lambda x: x.stat().st_mtime, reverse=True):
+            if p.name in before or p.name.startswith("~$") or p.name.endswith((".crdownload", ".tmp")):
+                continue
+            size1 = p.stat().st_size
+            time.sleep(1.0)
+            if p.exists() and p.stat().st_size == size1 and size1 > 0:
+                return p
+        time.sleep(1.0)
+    raise TimeoutError(f"Timed out waiting for completed .xlsx download in {download_dir}")
+
+
+def _cdp_click_rect(cdp: Any, find_rect_js: str, *, label: str, button: str = "left") -> None:
+    """Resolve an element's viewport center in JS and dispatch a real CDP mouse click."""
+    rect = cdp.eval_js(find_rect_js)
+    if not isinstance(rect, dict) or "x" not in rect or "y" not in rect:
+        raise RuntimeError(f"CDP target not found: {label}")
+    cdp.click_at(float(rect["x"]), float(rect["y"]), button=button)
+
+
+def _search_to_listbox_label(search_val: str) -> str:
+    """Convert a Qlik wildcard like ``*Nov*2026*`` into a listbox label ``Nov 2026``."""
+    return " ".join(part for part in search_val.split("*") if part.strip())
+
+
+def _rect_js_for_text(tags: str, text: str) -> str:
+    return (
+        f"(() => {{const el=[...document.querySelectorAll({json.dumps(tags)})]"
+        f".find(e=>(e.innerText||'').trim()==={json.dumps(text)});"
+        "if(!el) return null; el.scrollIntoView({block:'center'});"
+        "const r=el.getBoundingClientRect();"
+        "return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
+    )
+
+
+def _rect_js_for_selector(selector: str, index: int = 0, *, header: bool = False) -> str:
+    y_expr = "r.top+Math.min(150,r.height/2)" if header else "r.top+r.height/2"
+    return (
+        f"(() => {{const els=[...document.querySelectorAll({json.dumps(selector)})]"
+        ".filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});"
+        f"const el=els.at({index}); if(!el) return null;"
+        "el.scrollIntoView({block:'center'});"
+        "const r=el.getBoundingClientRect();"
+        f"return {{x:r.left+r.width/2,y:{y_expr}}};}})()"
+    )
+
+
+def _run_cdp_job(
+    cfg: dict[str, Any],
+    pending: list[dict[str, Any]],
+    *,
+    run_date: str | None,
+) -> dict[str, Any]:
+    """Execute a QlikView job over stdlib localhost CDP with zero installs."""
+    download_dir = Path(cfg["download_dir"])
+    download_dir.mkdir(parents=True, exist_ok=True)
+    steps = cfg["steps"]
+    settle_s = float(cfg["settle_ms"]) / 1000.0
+    pace_s = float(cfg["pace_ms"]) / 1000.0
+    timeout_s = float(cfg["timeout_ms"]) / 1000.0
+    ws_url = cdp_client.find_page_ws_url(debug_port=int(cfg["cdp_port"]))
+    receipts: list[dict[str, Any]] = []
+
+    with cdp_client.CDPClient(ws_url, timeout=max(30.0, timeout_s)) as cdp:
+        cdp.set_download_dir(str(download_dir.resolve()))
+        shell_url = str(cfg["auth"].get("shell_url") or cfg["source_url"])
+        cdp.navigate(shell_url, settle_s=settle_s)
+        cur_url = str(cdp.eval_js("location.href") or "")
+        if qlik_portal.is_login_redirect(cur_url):
+            raise RuntimeError(
+                "Session is on a login page. Sign in once in the isolated browser "
+                "window and re-run (fail-closed; no retries)."
+            )
+
+        cdp.navigate(cfg["source_url"], settle_s=settle_s + 2.0)
+        for pre_click in steps.get("pre_clicks") or []:
+            text = str(pre_click.get("text") or "")
+            selector = str(pre_click.get("selector") or "")
+            wait_s = float(pre_click.get("wait_ms", cfg["settle_ms"])) / 1000.0
+            if text:
+                _cdp_click_rect(cdp, _rect_js_for_text("button,a,div,span", text), label=f"pre_click {text!r}")
+                time.sleep(wait_s)
+            elif selector:
+                _cdp_click_rect(cdp, _rect_js_for_selector(selector, 0), label=f"pre_click {selector!r}")
+                time.sleep(wait_s)
+
+        filter_label = str(steps.get("filter_button_text") or "")
+        search_sel = str(steps.get("filter_search_selector") or ".QvCaptionIcon[title='Search'], [title*='Search'], .QvSearchIcon")
+        export_sel = str(steps.get("export_selector") or "[title='Send to Excel']")
+        export_idx = int(steps.get("export_index", -1))
+        use_context_menu = bool(steps.get("use_context_menu", False))
+        table_sel = str(steps.get("table_selector") or ".QvFrame")
+
+        for i, item in enumerate(pending):
+            period = str(item["period"])
+            search_val = str(item.get("qlik_search") or "")
+            if filter_label and search_val:
+                _cdp_click_rect(
+                    cdp,
+                    _rect_js_for_text("div,button,span", filter_label),
+                    label=f"filter button {filter_label!r}",
+                )
+                label_text = _search_to_listbox_label(search_val)
+                row_js = (
+                    "(() => {const e=[...document.querySelectorAll('.QvListbox div')]"
+                    f".find(x=>(x.innerText||'').trim()==={json.dumps(label_text)}&&!x.children.length);"
+                    "if(!e) return null; e.scrollIntoView({block:'center'});"
+                    "const r=e.getBoundingClientRect();"
+                    "return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
+                )
+                row_rect = None
+                for attempt in range(6):
+                    time.sleep(0.5)
+                    if not label_text:
+                        break
+                    row_rect = cdp.eval_js(row_js)
+                    if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
+                        break
+                    if attempt == 2:
+                        # Retry once in case QlikView dropped the first click during sheet settle.
+                        _cdp_click_rect(
+                            cdp,
+                            _rect_js_for_text("div,button,span", filter_label),
+                            label=f"filter button {filter_label!r}",
+                        )
+                if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
+                    cdp.click_at(float(row_rect["x"]), float(row_rect["y"]))
+                else:
+                    _cdp_click_rect(cdp, _rect_js_for_selector(search_sel, 0), label=f"search icon {search_sel!r}")
+                    time.sleep(0.6)
+                    focus_js = (
+                        "(() => {const inp=[...document.querySelectorAll("
+                        "'input[type=\"text\"]:focus,input.QvSearchInput,.QvListbox input')]"
+                        ".find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});"
+                        "if(!inp) return false; inp.focus(); inp.select(); return true;})()"
+                    )
+                    if not cdp.eval_js(focus_js):
+                        raise RuntimeError(
+                            f"Filter search input not found after opening {filter_label!r} for period {period!r}; "
+                            "refusing to export unfiltered/previous period."
+                        )
+                    cdp.insert_text(search_val)
+                    cdp.press_enter()
+                time.sleep(settle_s)
+
+            before = {p.name for p in download_dir.glob("*.xlsx")}
+            if use_context_menu:
+                _cdp_click_rect(
+                    cdp,
+                    _rect_js_for_selector(table_sel, export_idx, header=True),
+                    label=f"table {table_sel!r}[{export_idx}]",
+                    button="right",
+                )
+                time.sleep(0.5)
+                _cdp_click_rect(
+                    cdp,
+                    _rect_js_for_text("div,a,li,span", "Send to Excel"),
+                    label="context menu 'Send to Excel'",
+                )
+            else:
+                _cdp_click_rect(
+                    cdp,
+                    _rect_js_for_selector(export_sel, export_idx),
+                    label=f"export icon {export_sel!r}[{export_idx}]",
+                )
+
+            dl_file = _wait_for_new_download(download_dir, before, timeout_s)
+            receipt = qlik_portal.seal_export_file(
+                dl_file,
+                cfg["sealed_dir"],
+                cfg["dataset_id"],
+                period,
+                receipt_log=cfg["receipt_log"],
+                run_date=run_date,
+            )
+            receipts.append(receipt)
+            if i + 1 < len(pending) and pace_s > 0:
+                time.sleep(pace_s)
+
+    return {
+        "status": "completed",
+        "transport": "cdp",
+        "dataset": cfg["dataset_id"],
+        "sealed_count": len(receipts),
+        "receipts": receipts,
+    }
+
+
 def run_export_job(
     job: dict[str, Any],
     *,
@@ -159,9 +363,11 @@ def run_export_job(
     if dry_run or not pending:
         return {
             "status": "dry_run" if dry_run else "nothing_pending",
+            "transport": cfg["transport"],
             "dataset": cfg["dataset_id"],
             "skipped_count": plan["skipped_count"],
             "pending_count": len(pending),
+            "pace_ms": cfg["pace_ms"],
             "items": pending,
         }
 
@@ -170,6 +376,9 @@ def run_export_job(
             "Qlik Sense automated browser export uses QIX ExportData via an authenticated "
             "WebSocket session; use qlik_portal.qliksense_export_data_request() with your adapter."
         )
+
+    if cfg["transport"] == "cdp":
+        return _run_cdp_job(cfg, pending, run_date=run_date)
 
     try:
         from playwright.sync_api import sync_playwright
