@@ -139,7 +139,9 @@ class QlikExportRunnerTests(unittest.TestCase):
                     job["source_url"],  # location.href
                     {"x": 10, "y": 20},  # pre_click "Show All Data"
                     {"x": 30, "y": 40},  # filter button "Appt Date"
-                    *([None] * 6),  # listbox row poll misses -> fallback to search
+                    None, None, None,  # first 3 polls miss
+                    {"x": 30, "y": 40},  # retry filter button click
+                    None, None, None,  # next 3 polls miss -> fallback to search
                     {"x": 50, "y": 60},  # search icon
                     False,  # search input missing!
                 ]
@@ -153,7 +155,7 @@ class QlikExportRunnerTests(unittest.TestCase):
                     qlik_export_runner._run_cdp_job(
                         job, [{"period": "2026-11", "qlik_search": "*Nov*2026*"}], run_date="2026-12-30"
                     )
-            self.assertEqual(fake.clicks, [(10.0, 20.0), (30.0, 40.0), (50.0, 60.0)])
+            self.assertEqual(fake.clicks, [(10.0, 20.0), (30.0, 40.0), (30.0, 40.0), (50.0, 60.0)])
             self.assertEqual(fake.inserted, [])
 
     def test_cdp_job_uses_real_clicks_and_insert_text_to_seal_download(self) -> None:
@@ -166,7 +168,7 @@ class QlikExportRunnerTests(unittest.TestCase):
             job["pace_ms"] = 0
 
             def _drop_xlsx(click_num: int) -> None:
-                if click_num == 4:
+                if click_num == 5:
                     (dl_dir / "export.xlsx").write_bytes(b"PK\x03\x04fake-xlsx-bytes")
 
             fake = _FakeCDPClient(
@@ -174,7 +176,9 @@ class QlikExportRunnerTests(unittest.TestCase):
                     job["source_url"],  # location.href
                     {"x": 10, "y": 20},  # pre_click
                     {"x": 30, "y": 40},  # filter button
-                    *([None] * 6),  # listbox row poll misses -> fallback to search
+                    None, None, None,  # first 3 polls miss
+                    {"x": 30, "y": 40},  # retry filter button click
+                    None, None, None,  # next 3 polls miss -> fallback to search
                     {"x": 50, "y": 60},  # search icon
                     True,  # search input focused
                     {"x": 70, "y": 80},  # export icon
