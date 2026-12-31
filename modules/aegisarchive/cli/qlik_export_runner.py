@@ -194,7 +194,7 @@ def _rect_js_for_text(tags: str, text: str) -> str:
 
 
 def _rect_js_for_selector(selector: str, index: int = 0, *, header: bool = False) -> str:
-    y_expr = "r.top+Math.min(52,r.height/2)" if header else "r.top+r.height/2"
+    y_expr = "r.top+Math.min(150,r.height/2)" if header else "r.top+r.height/2"
     return (
         f"(() => {{const els=[...document.querySelectorAll({json.dumps(selector)})]"
         ".filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});"
