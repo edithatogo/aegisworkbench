@@ -193,14 +193,15 @@ def _rect_js_for_text(tags: str, text: str) -> str:
     )
 
 
-def _rect_js_for_selector(selector: str, index: int = 0) -> str:
+def _rect_js_for_selector(selector: str, index: int = 0, *, header: bool = False) -> str:
+    y_expr = "r.top+Math.min(18,r.height/2)" if header else "r.top+r.height/2"
     return (
         f"(() => {{const els=[...document.querySelectorAll({json.dumps(selector)})]"
         ".filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});"
         f"const el=els.at({index}); if(!el) return null;"
         "el.scrollIntoView({block:'center'});"
         "const r=el.getBoundingClientRect();"
-        "return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
+        f"return {{x:r.left+r.width/2,y:{y_expr}}};}})()"
     )
 
 
@@ -299,7 +300,7 @@ def _run_cdp_job(
             if use_context_menu:
                 _cdp_click_rect(
                     cdp,
-                    _rect_js_for_selector(table_sel, export_idx),
+                    _rect_js_for_selector(table_sel, export_idx, header=True),
                     label=f"table {table_sel!r}[{export_idx}]",
                     button="right",
                 )
