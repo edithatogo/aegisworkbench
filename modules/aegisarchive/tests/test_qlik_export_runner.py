@@ -53,6 +53,9 @@ class _FakeCDPClient:
     def press_enter(self) -> None:
         self.enter_count += 1
 
+    def press_escape(self) -> None:
+        return None
+
 
 class QlikExportRunnerTests(unittest.TestCase):
     def _sample_job(self, root: Path, periods_csv: Path | None = None) -> dict:

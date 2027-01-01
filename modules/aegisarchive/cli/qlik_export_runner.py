@@ -351,6 +351,9 @@ def _run_cdp_job(
 
             before = {p.name for p in download_dir.glob("*.xlsx")}
             if use_context_menu:
+                # Dismiss any stray floating toolbar/bookmark menu before opening the table menu.
+                cdp.press_escape()
+                time.sleep(0.2)
                 _cdp_click_rect(
                     cdp,
                     _rect_js_for_selector(table_sel, export_idx, context_body=True),
