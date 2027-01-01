@@ -327,6 +327,13 @@ def _run_cdp_job(
                     cdp.insert_text(search_val)
                     cdp.press_enter()
                 time.sleep(settle_s)
+                if cdp.eval_js(lb_open_js):
+                    _cdp_click_rect(
+                        cdp,
+                        _rect_js_for_text("div,button,span", filter_label),
+                        label=f"close filter button {filter_label!r}",
+                    )
+                    time.sleep(0.5)
 
             before = {p.name for p in download_dir.glob("*.xlsx")}
             if use_context_menu:
