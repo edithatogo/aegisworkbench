@@ -155,10 +155,18 @@ def _click_qlikview_export(page: Any, steps: dict[str, Any], timeout_ms: int) ->
     return dl_info.value
 
 
-def _wait_for_new_download(download_dir: Path, before: set[str], timeout_s: float) -> Path:
+def _wait_for_new_download(
+    download_dir: Path,
+    before: set[str],
+    timeout_s: float,
+    *,
+    check_abort: Any = None,
+) -> Path:
     """Poll ``download_dir`` until a new completed ``.xlsx`` appears."""
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
+        if callable(check_abort):
+            check_abort()
         for p in sorted(download_dir.glob("*.xlsx"), key=lambda x: x.stat().st_mtime, reverse=True):
             if p.name in before or p.name.startswith("~$") or p.name.endswith((".crdownload", ".tmp")):
                 continue
@@ -327,6 +335,24 @@ def _run_cdp_job(
                     cdp.insert_text(search_val)
                     cdp.press_enter()
                 time.sleep(settle_s)
+                if label_text:
+                    selected_js = (
+                        "(() => [...document.querySelectorAll('.QvListbox .QvSelected')]"
+                        ".map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim()).filter(Boolean))()"
+                    )
+                    selected_vals = cdp.eval_js(selected_js)
+                    if not isinstance(selected_vals, list) or not selected_vals:
+                        raise RuntimeError(
+                            f"Could not verify active filter selection ({selected_vals!r}) for "
+                            f"period {label_text!r} ({period!r}); refusing to export mislabeled data."
+                        )
+                    norm_target = " ".join(label_text.lower().split())
+                    norm_selected = [" ".join(str(v).lower().split()) for v in selected_vals]
+                    if norm_target not in norm_selected:
+                        raise RuntimeError(
+                            f"Active filter selection {selected_vals!r} does not match expected "
+                            f"period {label_text!r} ({period!r}); refusing to export mislabeled data."
+                        )
                 if cdp.eval_js(lb_open_js):
                     _cdp_click_rect(
                         cdp,
@@ -337,6 +363,9 @@ def _run_cdp_job(
 
             before = {p.name for p in download_dir.glob("*.xlsx")}
             if use_context_menu:
+                # Dismiss any stray floating toolbar/bookmark menu before opening the table menu.
+                cdp.press_escape()
+                time.sleep(0.2)
                 _cdp_click_rect(
                     cdp,
                     _rect_js_for_selector(table_sel, export_idx, context_body=True),
@@ -356,7 +385,21 @@ def _run_cdp_job(
                     label=f"export icon {export_sel!r}[{export_idx}]",
                 )
 
-            dl_file = _wait_for_new_download(download_dir, before, timeout_s)
+            def _check_export_limit() -> None:
+                hit = cdp.eval_js(
+                    "(() => (document.body.innerText||'').includes('exceeded the limits imposed by the QlikView Administrator'))()"
+                )
+                if hit:
+                    raise RuntimeError(
+                        f"Export for period {period!r} exceeded QlikView Administrator limits; split into smaller batches."
+                    )
+
+            dl_file = _wait_for_new_download(
+                download_dir,
+                before,
+                timeout_s,
+                check_abort=_check_export_limit,
+            )
             receipt = qlik_portal.seal_export_file(
                 dl_file,
                 cfg["sealed_dir"],

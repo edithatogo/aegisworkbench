@@ -208,14 +208,20 @@ class CDPClient:
         self.call("Input.insertText", {"text": text})
 
     def press_enter(self) -> None:
+        self._press_key("Enter", "Enter", 13)
+
+    def press_escape(self) -> None:
+        self._press_key("Escape", "Escape", 27)
+
+    def _press_key(self, key: str, code: str, vk: int) -> None:
         for ev_type in ("keyDown", "keyUp"):
             self.call(
                 "Input.dispatchKeyEvent",
                 {
                     "type": ev_type,
-                    "key": "Enter",
-                    "code": "Enter",
-                    "windowsVirtualKeyCode": 13,
-                    "nativeVirtualKeyCode": 13,
+                    "key": key,
+                    "code": code,
+                    "windowsVirtualKeyCode": vk,
+                    "nativeVirtualKeyCode": vk,
                 },
             )

@@ -53,6 +53,9 @@ class _FakeCDPClient:
     def press_enter(self) -> None:
         self.enter_count += 1
 
+    def press_escape(self) -> None:
+        return None
+
 
 class QlikExportRunnerTests(unittest.TestCase):
     def _sample_job(self, root: Path, periods_csv: Path | None = None) -> dict:
@@ -184,8 +187,10 @@ class QlikExportRunnerTests(unittest.TestCase):
                     *([None] * 16),  # listbox row polls miss -> fallback to search
                     {"x": 50, "y": 60},  # search icon
                     True,  # search input focused
+                    ["Nov 2026"],  # active QvSelected matches period
                     False,  # listbox already closed before export
                     {"x": 70, "y": 80},  # export icon
+                    False,  # no QlikView export limit dialog
                 ],
                 on_click=_drop_xlsx,
             )
@@ -201,6 +206,66 @@ class QlikExportRunnerTests(unittest.TestCase):
             self.assertEqual(fake.inserted, ["*Nov*2026*"])
             self.assertEqual(fake.enter_count, 1)
             self.assertEqual(fake.clicks[-1], (70.0, 80.0))
+
+    def test_cdp_job_fails_loudly_on_mismatched_selected_period(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            job = qlik_export_runner.validate_job_config(self._sample_job(root))
+            job["settle_ms"] = 0
+            fake = _FakeCDPClient(
+                [
+                    job["source_url"],  # already on target sheet
+                    {"x": 10, "y": 20},  # pre_click
+                    False,  # listbox closed
+                    {"x": 30, "y": 40},  # filter button
+                    {"x": 55, "y": 65},  # matching row rect
+                    ["Oct 2025"],  # WRONG sticky selection on server!
+                ]
+            )
+            with (
+                mock.patch.object(qlik_export_runner.cdp_client, "find_page_ws_url", return_value="ws://127.0.0.1:9222/x"),
+                mock.patch.object(qlik_export_runner.cdp_client, "CDPClient", return_value=fake),
+                mock.patch.object(qlik_export_runner.time, "sleep"),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "refusing to export mislabeled data"):
+                    qlik_export_runner._run_cdp_job(
+                        job, [{"period": "2026-10", "qlik_search": "*Oct*2026*"}], run_date="2027-01-01"
+                    )
+
+    def test_run_cdp_job_aborts_on_missing_or_empty_selected_period(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            job = qlik_export_runner.validate_job_config(self._sample_job(root))
+            job["settle_ms"] = 0
+            for bad_selection in (None, [], "Oct 2026"):
+                with self.subTest(bad_selection=bad_selection):
+                    fake = _FakeCDPClient(
+                        [
+                            job["source_url"],
+                            {"x": 10, "y": 20},
+                            False,
+                            {"x": 30, "y": 40},
+                            {"x": 55, "y": 65},
+                            bad_selection,
+                        ]
+                    )
+                    with (
+                        mock.patch.object(
+                            qlik_export_runner.cdp_client,
+                            "find_page_ws_url",
+                            return_value="ws://127.0.0.1:9222/x",
+                        ),
+                        mock.patch.object(
+                            qlik_export_runner.cdp_client, "CDPClient", return_value=fake
+                        ),
+                        mock.patch.object(qlik_export_runner.time, "sleep"),
+                    ):
+                        with self.assertRaisesRegex(RuntimeError, "Could not verify active filter selection"):
+                            qlik_export_runner._run_cdp_job(
+                                job,
+                                [{"period": "2026-10", "qlik_search": "*Oct*2026*"}],
+                                run_date="2027-01-01",
+                            )
 
 
 if __name__ == "__main__":
