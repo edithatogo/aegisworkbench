@@ -190,6 +190,7 @@ class QlikExportRunnerTests(unittest.TestCase):
                     ["Nov 2026"],  # active QvSelected matches period
                     False,  # listbox already closed before export
                     {"x": 70, "y": 80},  # export icon
+                    False,  # no QlikView export limit dialog
                 ],
                 on_click=_drop_xlsx,
             )

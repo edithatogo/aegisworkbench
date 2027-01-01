@@ -155,10 +155,18 @@ def _click_qlikview_export(page: Any, steps: dict[str, Any], timeout_ms: int) ->
     return dl_info.value
 
 
-def _wait_for_new_download(download_dir: Path, before: set[str], timeout_s: float) -> Path:
+def _wait_for_new_download(
+    download_dir: Path,
+    before: set[str],
+    timeout_s: float,
+    *,
+    check_abort: Any = None,
+) -> Path:
     """Poll ``download_dir`` until a new completed ``.xlsx`` appears."""
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
+        if callable(check_abort):
+            check_abort()
         for p in sorted(download_dir.glob("*.xlsx"), key=lambda x: x.stat().st_mtime, reverse=True):
             if p.name in before or p.name.startswith("~$") or p.name.endswith((".crdownload", ".tmp")):
                 continue
@@ -373,7 +381,21 @@ def _run_cdp_job(
                     label=f"export icon {export_sel!r}[{export_idx}]",
                 )
 
-            dl_file = _wait_for_new_download(download_dir, before, timeout_s)
+            def _check_export_limit() -> None:
+                hit = cdp.eval_js(
+                    "(() => (document.body.innerText||'').includes('exceeded the limits imposed by the QlikView Administrator'))()"
+                )
+                if hit:
+                    raise RuntimeError(
+                        f"Export for period {period!r} exceeded QlikView Administrator limits; split into smaller batches."
+                    )
+
+            dl_file = _wait_for_new_download(
+                download_dir,
+                before,
+                timeout_s,
+                check_abort=_check_export_limit,
+            )
             receipt = qlik_portal.seal_export_file(
                 dl_file,
                 cfg["sealed_dir"],
