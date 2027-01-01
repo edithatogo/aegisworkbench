@@ -33,6 +33,9 @@ class _FakeCDPClient:
     def set_download_dir(self, _: str) -> None:
         return None
 
+    def call(self, *_: object, **__: object) -> dict:
+        return {}
+
     def navigate(self, url: str, *, settle_s: float = 0.0) -> None:
         self.navigated.append(url)
 

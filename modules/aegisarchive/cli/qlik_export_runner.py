@@ -241,6 +241,7 @@ def _run_cdp_job(
 
     with cdp_client.CDPClient(ws_url, timeout=max(30.0, timeout_s)) as cdp:
         cdp.set_download_dir(str(download_dir.resolve()))
+        cdp.call("Page.enable")
         cur_url = str(cdp.eval_js("location.href") or "")
         if qlik_portal.is_login_redirect(cur_url):
             raise RuntimeError(
