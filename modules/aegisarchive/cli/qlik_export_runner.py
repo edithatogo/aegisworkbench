@@ -341,14 +341,18 @@ def _run_cdp_job(
                         ".map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim()).filter(Boolean))()"
                     )
                     selected_vals = cdp.eval_js(selected_js)
-                    if isinstance(selected_vals, list) and selected_vals:
-                        norm_target = " ".join(label_text.lower().split())
-                        norm_selected = [" ".join(str(v).lower().split()) for v in selected_vals]
-                        if norm_target not in norm_selected:
-                            raise RuntimeError(
-                                f"Active filter selection {selected_vals!r} does not match expected "
-                                f"period {label_text!r} ({period!r}); refusing to export mislabeled data."
-                            )
+                    if not isinstance(selected_vals, list) or not selected_vals:
+                        raise RuntimeError(
+                            f"Could not verify active filter selection ({selected_vals!r}) for "
+                            f"period {label_text!r} ({period!r}); refusing to export mislabeled data."
+                        )
+                    norm_target = " ".join(label_text.lower().split())
+                    norm_selected = [" ".join(str(v).lower().split()) for v in selected_vals]
+                    if norm_target not in norm_selected:
+                        raise RuntimeError(
+                            f"Active filter selection {selected_vals!r} does not match expected "
+                            f"period {label_text!r} ({period!r}); refusing to export mislabeled data."
+                        )
                 if cdp.eval_js(lb_open_js):
                     _cdp_click_rect(
                         cdp,

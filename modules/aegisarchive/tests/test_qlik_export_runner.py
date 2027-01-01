@@ -232,6 +232,41 @@ class QlikExportRunnerTests(unittest.TestCase):
                         job, [{"period": "2026-10", "qlik_search": "*Oct*2026*"}], run_date="2027-01-01"
                     )
 
+    def test_run_cdp_job_aborts_on_missing_or_empty_selected_period(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            job = qlik_export_runner.validate_job_config(self._sample_job(root))
+            job["settle_ms"] = 0
+            for bad_selection in (None, [], "Oct 2026"):
+                with self.subTest(bad_selection=bad_selection):
+                    fake = _FakeCDPClient(
+                        [
+                            job["source_url"],
+                            {"x": 10, "y": 20},
+                            False,
+                            {"x": 30, "y": 40},
+                            {"x": 55, "y": 65},
+                            bad_selection,
+                        ]
+                    )
+                    with (
+                        mock.patch.object(
+                            qlik_export_runner.cdp_client,
+                            "find_page_ws_url",
+                            return_value="ws://127.0.0.1:9222/x",
+                        ),
+                        mock.patch.object(
+                            qlik_export_runner.cdp_client, "CDPClient", return_value=fake
+                        ),
+                        mock.patch.object(qlik_export_runner.time, "sleep"),
+                    ):
+                        with self.assertRaisesRegex(RuntimeError, "Could not verify active filter selection"):
+                            qlik_export_runner._run_cdp_job(
+                                job,
+                                [{"period": "2026-10", "qlik_search": "*Oct*2026*"}],
+                                run_date="2027-01-01",
+                            )
+
 
 if __name__ == "__main__":
     unittest.main()
