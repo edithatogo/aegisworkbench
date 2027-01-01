@@ -184,6 +184,7 @@ class QlikExportRunnerTests(unittest.TestCase):
                     *([None] * 16),  # listbox row polls miss -> fallback to search
                     {"x": 50, "y": 60},  # search icon
                     True,  # search input focused
+                    False,  # listbox already closed before export
                     {"x": 70, "y": 80},  # export icon
                 ],
                 on_click=_drop_xlsx,
