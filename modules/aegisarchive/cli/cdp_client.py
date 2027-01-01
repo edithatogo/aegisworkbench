@@ -168,6 +168,11 @@ class CDPClient:
             if opcode != 0x1:
                 continue
             data = json.loads(payload.decode("utf-8"))
+            if data.get("method") == "Page.javascriptDialogOpening":
+                dialog_msg = str((data.get("params") or {}).get("message") or "").strip()
+                raise RuntimeError(
+                    f"Browser modal dialog blocked CDP execution (check session login): {dialog_msg!r}"
+                )
             if data.get("id") == cmd_id:
                 if "error" in data:
                     raise RuntimeError(f"CDP {method} error: {data['error']}")

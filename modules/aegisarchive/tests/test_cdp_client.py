@@ -57,6 +57,27 @@ class CDPClientTests(unittest.TestCase):
         frame = cdp_client._encode_ws_frame(0xA, b"hi", mask_key=b"\x00\x00\x00\x00")
         self.assertEqual(frame[0], 0x8A)
 
+    def test_call_fails_loudly_on_javascript_dialog_event(self) -> None:
+        import json
+
+        event = json.dumps(
+            {
+                "method": "Page.javascriptDialogOpening",
+                "params": {"message": "Failed to open document, You don't have access to this document."},
+            }
+        ).encode("utf-8")
+        header = bytes([0x81, len(event)]) if len(event) < 126 else bytes([0x81, 126]) + struct.pack("!H", len(event))
+        frame = header + event
+
+        class _SendableFakeSock(_FakeSock):
+            def sendall(self, _: bytes) -> None:
+                return None
+
+        client = cdp_client.CDPClient("ws://127.0.0.1:9222/devtools/page/1")
+        client._sock = _SendableFakeSock(frame)  # type: ignore[assignment]
+        with self.assertRaisesRegex(RuntimeError, "modal dialog blocked CDP execution"):
+            client.call("Runtime.evaluate", {"expression": "location.href"})
+
     def test_default_transport_is_cdp_with_pacing(self) -> None:
         import qlik_export_runner
 
