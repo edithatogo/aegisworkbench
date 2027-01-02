@@ -232,6 +232,51 @@ class QlikExportRunnerTests(unittest.TestCase):
                         job, [{"period": "2026-10", "qlik_search": "*Oct*2026*"}], run_date="2027-01-01"
                     )
 
+    def test_cdp_job_applies_extra_filters_before_period_filter(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dl_dir = root / "downloads"
+            dl_dir.mkdir()
+            job = qlik_export_runner.validate_job_config(self._sample_job(root))
+            job["settle_ms"] = 0
+            job["pace_ms"] = 0
+            job["steps"]["extra_filters"] = [{"button_text": "Facility", "value": "Cairns"}]
+
+            def _drop_xlsx(click_num: int) -> None:
+                if click_num == 6:
+                    (dl_dir / "export.xlsx").write_bytes(b"PK\x03\x04fake-xlsx-bytes")
+
+            fake = _FakeCDPClient(
+                [
+                    job["source_url"],  # already on target sheet
+                    {"x": 10, "y": 20},  # pre_click
+                    False,  # extra filter listbox closed
+                    {"x": 15, "y": 25},  # Facility button
+                    {"x": 18, "y": 28},  # Cairns row
+                    ["Cairns"],  # verified QvSelected
+                    False,  # extra filter listbox closed
+                    False,  # period listbox closed
+                    {"x": 30, "y": 40},  # Appt Date button
+                    {"x": 35, "y": 45},  # Oct 2026 row
+                    ["Oct 2026"],  # verified QvSelected
+                    False,  # period listbox closed
+                    {"x": 70, "y": 80},  # export icon
+                    False,  # no export limit dialog
+                ],
+                on_click=_drop_xlsx,
+            )
+            with (
+                mock.patch.object(qlik_export_runner.cdp_client, "find_page_ws_url", return_value="ws://127.0.0.1:9222/x"),
+                mock.patch.object(qlik_export_runner.cdp_client, "CDPClient", return_value=fake),
+                mock.patch.object(qlik_export_runner.time, "sleep"),
+            ):
+                res = qlik_export_runner._run_cdp_job(
+                    job, [{"period": "2026-10", "qlik_search": "*Oct*2026*"}], run_date="2027-01-02"
+                )
+            self.assertEqual(res["sealed_count"], 1)
+            self.assertEqual(fake.clicks[1], (15.0, 25.0))
+            self.assertEqual(fake.clicks[2], (18.0, 28.0))
+
     def test_run_cdp_job_aborts_on_missing_or_empty_selected_period(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
