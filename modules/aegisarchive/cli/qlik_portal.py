@@ -594,6 +594,67 @@ def seal_export_file(
     return receipt
 
 
+def latest_sealed_date(receipt_log: str | Path, dataset_id: str) -> str | None:
+    """Return the latest ISO ``YYYY-MM-DD`` end date sealed for ``dataset_id``."""
+    latest: str | None = None
+    for token in load_completed_periods(receipt_log, dataset_id):
+        matches = re.findall(r"\d{4}-\d{2}-\d{2}", token)
+        if not matches:
+            continue
+        candidate = max(matches)
+        if latest is None or candidate > latest:
+            latest = candidate
+    return latest
+
+
+def build_adaptive_catchup_windows(
+    last_date: str | None,
+    today: str | None = None,
+    *,
+    max_chunk_days: int = 7,
+) -> list[dict[str, str]]:
+    """Build daily or weekly-chunked catch-up windows from ``last_date`` to ``today``.
+
+    When the gap is ``<= max_chunk_days``, emits one ``daily`` window. When the
+    machine has been off longer (gap ``> max_chunk_days``), chunks the backfill
+    into contiguous ``weekly_catchup`` windows of at most ``max_chunk_days`` days
+    so no single export exceeds server-side limits.
+    """
+    from datetime import date, timedelta
+
+    if max_chunk_days < 1:
+        raise ValueError("max_chunk_days must be >= 1")
+    end = date.fromisoformat(today) if today else datetime.now(timezone.utc).date()
+    start = (date.fromisoformat(last_date) + timedelta(days=1)) if last_date else end
+    if start > end:
+        return []
+
+    total_days = (end - start).days + 1
+    mode = "daily" if total_days <= max_chunk_days else "weekly_catchup"
+    windows: list[dict[str, str]] = []
+    cur = start
+    while cur <= end:
+        chunk_end = min(end, cur + timedelta(days=max_chunk_days - 1))
+        if cur == chunk_end:
+            period = cur.isoformat()
+            qlik_search = cur.strftime("%d-%b-%Y")
+        else:
+            period = f"{cur.isoformat()}_to_{chunk_end.isoformat()}"
+            qlik_search = f">={cur.strftime('%d-%b-%Y')}<={chunk_end.strftime('%d-%b-%Y')}"
+        windows.append(
+            {
+                "period": period,
+                "start_date": cur.isoformat(),
+                "end_date": chunk_end.isoformat(),
+                "mode": mode,
+                "qlik_search": qlik_search,
+                "status": "pending",
+            }
+        )
+        cur = chunk_end + timedelta(days=1)
+    return windows
+
+
 def build_period_backfill_plan(
     dataset_id: str,
     source_url: str,
@@ -697,6 +758,47 @@ def main(argv: list[str] | None = None) -> int:
             output_dir = _flag_value(args, "--output-dir", "sealed-exports") or "sealed-exports"
             inventory = json.loads(Path(args[1]).read_text(encoding="utf-8"))
             print(json.dumps(export_manifest_from_inventory(inventory, output_dir=output_dir), indent=2))
+            return 0
+        if cmd == "catchup-plan":
+            dataset_id = _flag_value(args, "--dataset-id")
+            if not dataset_id:
+                print(usage, file=sys.stderr)
+                return 1
+            last_date = _flag_value(args, "--last-date")
+            receipt_log = _flag_value(args, "--receipt-log")
+            if not last_date and receipt_log:
+                last_date = latest_sealed_date(receipt_log, dataset_id)
+            max_days = int(_flag_value(args, "--max-chunk-days", "7") or "7")
+            windows = build_adaptive_catchup_windows(
+                last_date,
+                _flag_value(args, "--today"),
+                max_chunk_days=max_days,
+            )
+            out_csv = _flag_value(args, "--output-csv")
+            if out_csv:
+                out_path = Path(out_csv)
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                with out_path.open("w", encoding="utf-8", newline="") as handle:
+                    writer = csv.DictWriter(
+                        handle,
+                        fieldnames=["period", "qlik_search", "status", "start_date", "end_date", "mode"],
+                    )
+                    writer.writeheader()
+                    writer.writerows(windows)
+            print(
+                json.dumps(
+                    {
+                        "kind": "adaptive_catchup_plan",
+                        "dataset": _safe_token(dataset_id),
+                        "last_date": last_date,
+                        "max_chunk_days": max_days,
+                        "window_count": len(windows),
+                        "mode": windows[0]["mode"] if windows else "up_to_date",
+                        "windows": windows,
+                    },
+                    indent=2,
+                )
+            )
             return 0
         if cmd == "backfill-plan":
             dataset_id = _flag_value(args, "--dataset-id")
