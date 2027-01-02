@@ -8,6 +8,13 @@
       "name": "Portable Git (standalone git.exe)",
       "platform": "windows-amd64",
       "optional": true,
+      "min_version": "2.98.0",
+      "recommended_config": {
+        "init.defaultBranch": "main",
+        "core.repositoryFormatVersion": "1",
+        "extensions.objectFormat": "sha256 (only when remote accepts SHA-256 repos)"
+      },
+      "non_interactive_workflows": ["git history", "git replay --onto", "git checkout -m", "git add --resolved"],
       "purpose": "Zero-install Git CLI; supports custom ports natively via ssh://user@host:PORT/repo or http://host:PORT/repo URLs and git config.",
       "upstream": "https://github.com/git-for-windows/git/releases",
       "sha256": null
