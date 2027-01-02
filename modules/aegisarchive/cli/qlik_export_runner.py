@@ -231,6 +231,89 @@ def _same_portal_sheet(current_url: str, target_url: str) -> bool:
     return True
 
 
+def _select_qlikview_filter(
+    cdp: Any,
+    filter_label: str,
+    search_val: str,
+    *,
+    search_sel: str,
+    settle_s: float,
+    context_label: str,
+) -> None:
+    """Open a QlikView listbox filter, select a value, verify ``.QvSelected``, and close."""
+    lb_open_js = (
+        "(() => [...document.querySelectorAll('.QvListbox')]"
+        ".some(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;}))()"
+    )
+    if not cdp.eval_js(lb_open_js):
+        _cdp_click_rect(
+            cdp,
+            _rect_js_for_text("div,button,span", filter_label),
+            label=f"filter button {filter_label!r}",
+        )
+    label_text = _search_to_listbox_label(search_val)
+    row_js = (
+        "(() => {const target=" + json.dumps(label_text.lower()) + ";"
+        "const e=[...document.querySelectorAll('.QvListbox div')]"
+        ".find(x=>!x.children.length&&(x.innerText||'').replace(/\\s+/g,' ').trim().toLowerCase()===target);"
+        "if(!e) return null; e.scrollIntoView({block:'center'});"
+        "const r=e.getBoundingClientRect();"
+        "return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
+    )
+    row_rect = None
+    for _ in range(16):
+        time.sleep(0.5)
+        if not label_text:
+            break
+        row_rect = cdp.eval_js(row_js)
+        if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
+            break
+    if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
+        cdp.click_at(float(row_rect["x"]), float(row_rect["y"]))
+    else:
+        _cdp_click_rect(cdp, _rect_js_for_selector(search_sel, 0), label=f"search icon {search_sel!r}")
+        time.sleep(0.6)
+        focus_js = (
+            "(() => {const inp=[...document.querySelectorAll("
+            "'input[type=\"text\"]:focus,input.QvSearchInput,.QvListbox input')]"
+            ".find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});"
+            "if(!inp) return false; inp.focus(); inp.select(); return true;})()"
+        )
+        if not cdp.eval_js(focus_js):
+            raise RuntimeError(
+                f"Filter search input not found after opening {filter_label!r} for {context_label}; "
+                "refusing to export unfiltered/previous period."
+            )
+        cdp.insert_text(search_val)
+        cdp.press_enter()
+    time.sleep(settle_s)
+    if label_text:
+        selected_js = (
+            "(() => [...document.querySelectorAll('.QvListbox .QvSelected')]"
+            ".map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim()).filter(Boolean))()"
+        )
+        selected_vals = cdp.eval_js(selected_js)
+        if not isinstance(selected_vals, list) or not selected_vals:
+            raise RuntimeError(
+                f"Could not verify active filter selection ({selected_vals!r}) for "
+                f"{label_text!r} ({context_label}); refusing to export mislabeled data."
+            )
+        norm_target = " ".join(label_text.lower().split())
+        norm_selected = [" ".join(str(v).lower().split()) for v in selected_vals]
+        if norm_target not in norm_selected:
+            raise RuntimeError(
+                f"Active filter selection {selected_vals!r} does not match expected "
+                f"{label_text!r} ({context_label}); refusing to export mislabeled data."
+            )
+    if cdp.eval_js(lb_open_js):
+        _cdp_click_rect(
+            cdp,
+            _rect_js_for_text("div,button,span", filter_label),
+            label=f"close filter button {filter_label!r}",
+        )
+        time.sleep(0.5)
+
+
 def _run_cdp_job(
     cfg: dict[str, Any],
     pending: list[dict[str, Any]],
@@ -285,81 +368,31 @@ def _run_cdp_job(
         use_context_menu = bool(steps.get("use_context_menu", False))
         table_sel = str(steps.get("table_selector") or ".QvFrame")
 
+        for extra in steps.get("extra_filters") or []:
+            btn = str(extra.get("button_text") or "").strip()
+            val = str(extra.get("value") or "").strip()
+            if btn and val:
+                _select_qlikview_filter(
+                    cdp,
+                    btn,
+                    val,
+                    search_sel=search_sel,
+                    settle_s=settle_s,
+                    context_label=f"extra_filter {btn}={val}",
+                )
+
         for i, item in enumerate(pending):
             period = str(item["period"])
             search_val = str(item.get("qlik_search") or "")
             if filter_label and search_val:
-                lb_open_js = (
-                    "(() => [...document.querySelectorAll('.QvListbox')]"
-                    ".some(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;}))()"
+                _select_qlikview_filter(
+                    cdp,
+                    filter_label,
+                    search_val,
+                    search_sel=search_sel,
+                    settle_s=settle_s,
+                    context_label=f"period {period!r}",
                 )
-                if not cdp.eval_js(lb_open_js):
-                    _cdp_click_rect(
-                        cdp,
-                        _rect_js_for_text("div,button,span", filter_label),
-                        label=f"filter button {filter_label!r}",
-                    )
-                label_text = _search_to_listbox_label(search_val)
-                row_js = (
-                    "(() => {const target=" + json.dumps(label_text.lower()) + ";"
-                    "const e=[...document.querySelectorAll('.QvListbox div')]"
-                    ".find(x=>!x.children.length&&(x.innerText||'').replace(/\\s+/g,' ').trim().toLowerCase()===target);"
-                    "if(!e) return null; e.scrollIntoView({block:'center'});"
-                    "const r=e.getBoundingClientRect();"
-                    "return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
-                )
-                row_rect = None
-                for _ in range(16):
-                    time.sleep(0.5)
-                    if not label_text:
-                        break
-                    row_rect = cdp.eval_js(row_js)
-                    if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
-                        break
-                if isinstance(row_rect, dict) and "x" in row_rect and "y" in row_rect:
-                    cdp.click_at(float(row_rect["x"]), float(row_rect["y"]))
-                else:
-                    _cdp_click_rect(cdp, _rect_js_for_selector(search_sel, 0), label=f"search icon {search_sel!r}")
-                    time.sleep(0.6)
-                    focus_js = (
-                        "(() => {const inp=[...document.querySelectorAll("
-                        "'input[type=\"text\"]:focus,input.QvSearchInput,.QvListbox input')]"
-                        ".find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});"
-                        "if(!inp) return false; inp.focus(); inp.select(); return true;})()"
-                    )
-                    if not cdp.eval_js(focus_js):
-                        raise RuntimeError(
-                            f"Filter search input not found after opening {filter_label!r} for period {period!r}; "
-                            "refusing to export unfiltered/previous period."
-                        )
-                    cdp.insert_text(search_val)
-                    cdp.press_enter()
-                time.sleep(settle_s)
-                if label_text:
-                    selected_js = (
-                        "(() => [...document.querySelectorAll('.QvListbox .QvSelected')]"
-                        ".map(e=>(e.innerText||'').replace(/\\s+/g,' ').trim()).filter(Boolean))()"
-                    )
-                    selected_vals = cdp.eval_js(selected_js)
-                    if not isinstance(selected_vals, list) or not selected_vals:
-                        raise RuntimeError(
-                            f"Could not verify active filter selection ({selected_vals!r}) for "
-                            f"period {label_text!r} ({period!r}); refusing to export mislabeled data."
-                        )
-                    norm_target = " ".join(label_text.lower().split())
-                    norm_selected = [" ".join(str(v).lower().split()) for v in selected_vals]
-                    if norm_target not in norm_selected:
-                        raise RuntimeError(
-                            f"Active filter selection {selected_vals!r} does not match expected "
-                            f"period {label_text!r} ({period!r}); refusing to export mislabeled data."
-                        )
-                if cdp.eval_js(lb_open_js):
-                    _cdp_click_rect(
-                        cdp,
-                        _rect_js_for_text("div,button,span", filter_label),
-                        label=f"close filter button {filter_label!r}",
-                    )
-                    time.sleep(0.5)
 
             before = {p.name for p in download_dir.glob("*.xlsx")}
             if use_context_menu:
