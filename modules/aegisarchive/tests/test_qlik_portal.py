@@ -349,6 +349,39 @@ class QlikPortalTests(unittest.TestCase):
             self.assertEqual(plan["periods"][2]["status"], "pending")
             self.assertIn("--user-data-dir=isolated-profile", plan["browser_launch_args"])
 
+    def test_adaptive_catchup_windows_daily_and_weekly(self) -> None:
+        import tempfile
+
+        # Up to date -> no windows
+        self.assertEqual(qlik_portal.build_adaptive_catchup_windows("2027-01-02", "2027-01-02"), [])
+
+        # Gap <= 7 days -> single daily window
+        daily = qlik_portal.build_adaptive_catchup_windows("2026-12-30", "2027-01-02")
+        self.assertEqual(len(daily), 1)
+        self.assertEqual(daily[0]["mode"], "daily")
+        self.assertEqual(daily[0]["start_date"], "2026-12-31")
+        self.assertEqual(daily[0]["end_date"], "2027-01-02")
+        self.assertEqual(daily[0]["qlik_search"], ">=31-Dec-2026<=02-Jan-2027")
+
+        # Gap > 7 days (18 days) -> 3 weekly_catchup chunks (7, 7, 4)
+        weekly = qlik_portal.build_adaptive_catchup_windows("2026-12-15", "2027-01-02")
+        self.assertEqual(len(weekly), 3)
+        self.assertTrue(all(w["mode"] == "weekly_catchup" for w in weekly))
+        self.assertEqual(weekly[0]["period"], "2026-12-16_to_2026-12-22")
+        self.assertEqual(weekly[1]["period"], "2026-12-23_to_2026-12-29")
+        self.assertEqual(weekly[2]["period"], "2026-12-30_to_2027-01-02")
+
+        # latest_sealed_date reads the newest ISO date token from runs.jsonl
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "runs.jsonl"
+            log.write_text(
+                '{"dataset":"ops_daily","period":"2026-12-16_to_2026-12-22"}\n'
+                '{"dataset":"ops_daily","period":"2026-12-28"}\n'
+                '{"dataset":"other","period":"2027-01-01"}\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(qlik_portal.latest_sealed_date(log, "ops_daily"), "2026-12-28")
+
     def test_qlik_portal_profile_matches_schema_contract(self) -> None:
         schema = json.loads((MODULE_ROOT / "profiles" / "schema.json").read_text(encoding="utf-8"))
         profile = json.loads((MODULE_ROOT / "profiles" / "qlik_portal_example.json").read_text(encoding="utf-8"))
